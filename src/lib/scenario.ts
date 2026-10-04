@@ -1,3 +1,4 @@
+import { parseGeneratedReference } from './railRouting'
 import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
 import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
 import { VIRTUAL_LINE_COLOR } from '../config'
@@ -36,9 +37,10 @@ function checkStationsAlong(stations: ScenarioStation[], segments: Coordinate[][
 export function parseScenario(value: unknown): Scenario {
   if (!value || typeof value !== 'object') throw Error('올바른 시나리오 파일이 아닙니다.')
   const data = value as Record<string, unknown>
-  if (data.schemaVersion !== 1 || !id(data.id) || typeof data.name !== 'string' || typeof data.updatedAt !== 'string' || typeof data.dataVersion !== 'string' || !Array.isArray(data.routes) || data.routes.length !== 1) throw Error('시나리오에는 노선이 정확히 하나 있어야 합니다.')
+  if (data.schemaVersion !== 1 || !id(data.id) || typeof data.name !== 'string' || typeof data.updatedAt !== 'string' || typeof data.dataVersion !== 'string' || !Array.isArray(data.routes) || data.routes.length < 1 || data.routes.length > 50) throw Error('시나리오에는 노선이 1개 이상 50개 이하 있어야 합니다.')
   if (data.name.length > 100 || data.dataVersion.length > 100) throw Error('시나리오 정보가 너무 깁니다.')
   if (Number.isNaN(Date.parse(data.updatedAt))) throw Error('시나리오 수정 시각이 올바르지 않습니다.')
+  if (JSON.stringify(data).length > 4 * 1024 * 1024 || data.routes.reduce((n: number, r: ScenarioRoute) => n + (r?.geometry?.coordinates?.length ?? 0), 0) > 20_000) throw Error('시나리오 크기 상한을 넘었습니다.')
   const routeIds = new Set<string>()
   const routes = data.routes.map((route): ScenarioRoute => {
     if (!route || typeof route !== 'object' || !id(route.id) || typeof route.name !== 'string' || route.name.length > 100 || !route.geometry || route.geometry.type !== 'LineString' || !Array.isArray(route.geometry.coordinates) || route.geometry.coordinates.length > MAX_POINTS || !route.geometry.coordinates.every(isCoordinate) || !Array.isArray(route.stations) || route.stations.length > MAX_STATIONS) throw Error('노선 또는 좌표 형식이 잘못되었습니다.')
@@ -59,7 +61,7 @@ export function parseScenario(value: unknown): Scenario {
       if (expected.length !== route.geometry.coordinates.length || expected.some((point, index) => point[0] !== route.geometry.coordinates[index][0] || point[1] !== route.geometry.coordinates[index][1])) throw Error('곡선 편집 정보와 표시 선형이 일치하지 않습니다.')
     }
     if (stations.some(station => station.along)) checkStationsAlong(stations, sampleAlignmentSegments(alignment ?? routeAlignment(route as ScenarioRoute)))
-    return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }) }
+    return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }) }
   })
   return { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes }
 }

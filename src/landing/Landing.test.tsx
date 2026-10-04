@@ -3,20 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Landing from './Landing'
 import { VISUAL_TOKENS } from '../config'
-import { contrastTextColor } from '../lib/colorContrast'
+import { contrastRatio } from '../lib/colorContrast'
 import { decorativePunctuation, joinedSentences, textOf } from '../lib/koreanText'
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`../../public/data/${name}.json`, import.meta.url), 'utf8'))
 const base = import.meta.env.BASE_URL
-const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-const contrastRatio = (foreground: string, background: string) => {
-  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
-  return (lighter + 0.05) / (darker + 0.05)
-}
-
 describe('landing page (#63)', () => {
   it('computes the baseline scale from the static data at build time', () => {
     const coverage = data('coverage')
@@ -36,29 +27,30 @@ describe('landing page (#63)', () => {
   })
   it('colours decorative entry icons with official Seoul metro 1, 2 and 3 line tokens', () => {
     const html = renderToStaticMarkup(<Landing/>)
-    for (const color of [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]) expect(html).toContain(`background-color:${color};color:${contrastTextColor(color)}`)
+    for (const color of [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]) expect(html).toContain(`background-color:${color};color:#ffffff`)
   })
   it('keeps shared icon foreground contrast above 4.5:1 in both themes', () => {
     const html = renderToStaticMarkup(<Landing/>)
-    const lineColors = [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]
+    const lineColors = [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]
     for (const theme of ['dark', 'light']) {
       for (const color of lineColors) {
-        expect(html).toContain(`background-color:${color};color:${contrastTextColor(color)}`)
-        expect(contrastRatio(contrastTextColor(color), color), `${theme} ${color}`).toBeGreaterThanOrEqual(4.5)
+        expect(html).toContain(`background-color:${color};color:#ffffff`)
+        expect(contrastRatio('#ffffff', color), `${theme} ${color}`).toBeGreaterThanOrEqual(4.5)
       }
     }
   })
   it('uses identical official hues for each card icon and its CTA', () => {
     const html = renderToStaticMarkup(<Landing/>)
     const cards = [...html.matchAll(/<article class="landing-card tone-[^"]+">([\s\S]*?)<\/article>/g)].map(match => match[1])
-    const colors = [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]
+    const colors = [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]
     expect(cards).toHaveLength(3)
     cards.forEach((card, index) => {
       const icon = card.match(/class="rail-icon landing-chip" style="background-color:([^;]+);color:([^"]+)/)!
       const cta = card.match(/class="landing-cta"[^>]*style="background-color:([^;]+);color:([^"]+)"/)!
       expect(icon[1]).toBe(colors[index])
       expect(cta[1]).toBe(icon[1])
-      expect(cta[2]).toBe(icon[2])
+      expect(icon[2]).toBe('#ffffff')
+      expect(cta[2]).toBe('#ffffff')
     })
   })
   it('keeps decorative, internal or technical copy off the landing (#65)', () => {

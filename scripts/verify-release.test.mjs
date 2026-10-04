@@ -15,7 +15,9 @@ async function file(path, text = 'ok') {
 }
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'rail-release-fixture-'))
-  for (const name of ['coverage', 'rail-lines', 'stations', 'track-segments']) await file(`data/${name}.json`, '{}')
+  for (const name of ['rail-lines', 'stations', 'track-segments']) await file(`data/${name}.json`, '[]')
+  await file('data/coverage.json', JSON.stringify({ asOf: 'fixture' }))
+  await file('data/routing-network.json', JSON.stringify({ schemaVersion: 1, dataVersion: 'fixture', completeness: 'draft', services: [], patterns: [], rideEdges: [], transfers: [], continuations: [], coverage: { supportedStationIds: [], unsupportedStationIds: [] } }))
   await file('index.html', '<script type="module" src="/assets/index-a1.js"></script><link href="/assets/index-a1.css"><link href="/favicon.svg"><a href="/editor">편집기</a><a href="/data-sources">출처</a>')
   await file('editor.html', '<script type="module" src="/assets/app-a1.js"></script><link href="/assets/app-a1.css"><link href="/favicon.svg"><a href="/">대문</a>')
   for (const path of ['assets/index-a1.js', 'favicon.svg', 'maplibre-gl-shared.mjs']) await file(path)
@@ -39,7 +41,7 @@ describe('static release bundle gate', () => {
     expect(result.expectedMime['.mjs']).toBe('text/javascript')
     expect(result.limitation).toContain('별도 확인')
   })
-  it.each(['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs', '404.html', 'editor.html', 'data-sources.html', 'assets/app-a1.js', 'assets/sources-a1.css', ...FONT_FILES, 'data/obstacles/waterway/tiles/0_0.json'])('rejects missing required or referenced asset %s', async path => {
+  it.each(['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs', '404.html', 'editor.html', 'data-sources.html', 'assets/app-a1.js', 'assets/sources-a1.css', ...FONT_FILES, 'data/obstacles/waterway/tiles/0_0.json', 'data/routing-network.json'])('rejects missing required or referenced asset %s', async path => {
     await unlink(join(dir, path))
     await expect(verifyRelease(dir)).rejects.toThrow('누락')
   })

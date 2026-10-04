@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LINE_COLORS } from '../config'
-import { contrastTextColor } from '../lib/colorContrast'
+import { contrastRatio, contrastTextColor } from '../lib/colorContrast'
 import { bindThemeToggle } from './main'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -67,14 +67,18 @@ describe('data sources page (#63)', () => {
     const theme = read('../../src/theme.css')
     const sourceCss = read('./sources.css')
     const colors = [LINE_COLORS['seoul-metro-1'].color, LINE_COLORS['seoul-metro-2'].color, LINE_COLORS['seoul-metro-3'].color]
-    for (const [token, color] of [['--rail-line-1', colors[0]], ['--rail-line-2', colors[1]], ['--rail-line-3', colors[2]]]) {
+    for (const [index, token] of ['--rail-line-1', '--rail-line-2', '--rail-line-3'].entries()) {
+      const color = colors[index]
       expect(theme).toContain(`${token}: ${color}`)
-      expect(sourceCss).toContain(`background: var(${token})`)
+      expect(sourceCss).toContain(`background: var(${token}-surface)`)
     }
-    const chipStyles = ['.cat-chip.tone-blue { color: #fff; background: var(--rail-line-1); }', '.cat-chip.tone-green { color: #000000; background: var(--rail-line-2); }', '.cat-chip.tone-amber { color: #000000; background: var(--rail-line-3); }']
-    for (const [index, foreground] of ['#ffffff', '#000000', '#000000'].entries()) {
+    const chipStyles = ['.cat-chip.tone-blue { color: var(--on-cat); background: var(--rail-line-1-surface); }', '.cat-chip.tone-green { color: var(--on-cat); background: var(--rail-line-2-surface); }', '.cat-chip.tone-amber { color: var(--on-cat); background: var(--rail-line-3-surface); }']
+    for (const [index, foreground] of ['#ffffff', '#ffffff', '#ffffff'].entries()) {
       expect(sourceCss).toContain(chipStyles[index])
-      expect(contrastTextColor(colors[index])).toBe(foreground)
+      const surface = ['#004A85', '#007D35', '#B94F00'][index]
+      expect(theme).toContain(`--rail-line-${index + 1}-surface: ${surface}`)
+      expect(contrastTextColor(surface)).toBe(foreground)
+      expect(contrastRatio(foreground, surface)).toBeGreaterThanOrEqual(4.5)
     }
     expect(sourceCss).toMatch(/\.sources-mark\s*\{[^}]*background:\s*var\(--rail-line-1\)/)
   })

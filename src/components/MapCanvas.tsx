@@ -158,12 +158,12 @@ export default function MapCanvas(props: Props) {
     props.mapRef.current = map
     map.on('movestart', event => { if ((event as { originalEvent?: unknown }).originalEvent) userMoved.current = true })
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>' }), 'bottom-left')
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>' }), 'bottom-right')
     // 테마를 바꾸면 setStyle 이 사용자 레이어를 지우므로 스타일이 올 때마다 다시 올린다.
     map.on('style.load', () => { backgroundText.current.clear(); for (const layer of map.getStyle().layers) if (layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined) backgroundText.current.set(layer.id, layer.layout['text-field']); addOverlay(map, latest.current.theme); refreshBaseline(map); applySelection(map); refreshScenario(map); applyView(map) })
     loadBackground(map, theme)
     // setStyle ~ style.load 사이에는 사용자 레이어가 없으므로 조회 전에 확인한다.
-    const hitEditPoints = (point: maplibregl.PointLike) => EDIT_LAYERS.every(id => map.getLayer(id)) ? map.queryRenderedFeatures(point, { layers: EDIT_LAYERS }) : []
+    const hitEditPoints = (point: maplibregl.PointLike) => EDIT_LAYERS.every(id => map.getLayer(id)) ? map.queryRenderedFeatures(point, { layers: EDIT_LAYERS }).filter(feature => !feature.properties?.inactive) : []
     const hitExistingStation = (point: maplibregl.PointLike) => {
       const layers = ['selected-existing-station', 'selected-existing-station-label', 'existing-stations', 'existing-station-labels'].filter(id => map.getLayer(id))
       return layers.length ? map.queryRenderedFeatures(point, { layers })[0] : undefined
@@ -193,7 +193,7 @@ export default function MapCanvas(props: Props) {
         latest.current.onSelect(drag.current)
       } else {
         // 기존 역 클릭은 그대로 두고, 가상 선 몸통만 전체 이동 대상으로 잡는다.
-        if (hitExistingStation(event.point) || !map.getLayer('virtual-line') || !map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).length) return
+        if (hitExistingStation(event.point) || !map.getLayer('virtual-line') || !map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === latest.current.scenario.routes[0].id)) return
         drag.current = { kind: 'route', origin: [event.lngLat.lng, event.lngLat.lat] }
       }
       dragHasMoved.current = false
@@ -216,7 +216,7 @@ export default function MapCanvas(props: Props) {
       } else if (!hitEditPoints(event.point).length) {
         const id = hitExistingStation(event.point)?.properties?.id as string | undefined
         if (id) current.onSelectExistingStation(id)
-        else if (map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).length) {
+        else if (map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === latest.current.scenario.routes[0].id)) {
           const index = nearestRouteSegment(current.scenario.routes[0], point)
           current.onSelect(index === null ? null : { kind: 'segment', index })
         } else { current.onSelect(null); current.onSelectExistingStation(null) }

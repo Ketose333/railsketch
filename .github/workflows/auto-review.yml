@@ -21,6 +21,7 @@ jobs:
         run: |
           if [[ -f scripts/validate_baseline.py ]]; then
             python scripts/validate_baseline.py
+            python scripts/validate_routing_network.py
             python -m unittest discover -s tests -v
           fi
 

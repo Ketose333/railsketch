@@ -22,10 +22,12 @@ it('rejects too many points or stations', () => {
   expect(() => parseScenario(sts)).toThrow()
 })
 
-it('requires exactly one route', () => {
+it('requires one to fifty routes', () => {
   const none = make(); none.routes = []
   expect(() => parseScenario(none)).toThrow()
   const two = make(); two.routes = [two.routes[0], { ...two.routes[0], id: 'r2' }]
+  expect(parseScenario(two).routes).toHaveLength(2)
+  two.routes = Array.from({ length: 51 }, (_, i) => ({ ...two.routes[0], id: `r${i}` }))
   expect(() => parseScenario(two)).toThrow()
 })
 

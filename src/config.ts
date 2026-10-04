@@ -66,6 +66,10 @@ export const VISUAL_TOKENS = {
   seoulMetro1: LINE_COLORS['seoul-metro-1'].color,
   seoulMetro2: LINE_COLORS['seoul-metro-2'].color,
   seoulMetro3: LINE_COLORS['seoul-metro-3'].color,
+  /** 흰색 아이콘·버튼 글자를 안정적으로 읽도록 공식 노선색 계열을 어둡게 조정한 공통 표면색. */
+  seoulMetro1Surface: '#004A85',
+  seoulMetro2Surface: '#007D35',
+  seoulMetro3Surface: '#B94F00',
   unassignedTrack: '#6B7280',
 } as const
 export const UNASSIGNED_TRACK_COLOR = VISUAL_TOKENS.unassignedTrack

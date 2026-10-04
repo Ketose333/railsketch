@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState, type ComponentType, type ReactNode } fro
 import { ArrowRight, BookOpen, FolderOpen, Info, Moon, PencilRuler, Sun, TrainFront, type LucideProps } from 'lucide-react'
 import { SITE_PATHS } from '../lib/site'
 import { loadTheme, saveTheme, type Theme } from '../lib/theme'
-import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
 import RailIcon from '../components/RailIcon'
 
@@ -11,9 +10,9 @@ export type BaselineStats = typeof __BASELINE_STATS__
 type Card = { tone: 'blue' | 'green' | 'amber'; icon: ComponentType<LucideProps>; color: string; title: string; body: readonly string[]; cta: string; href: string }
 
 const CARDS: readonly Card[] = [
-  { tone: 'blue', icon: PencilRuler, color: VISUAL_TOKENS.seoulMetro1, title: '새 노선 그리기', body: ['지도를 눌러 선형을 긋고 역을 놓습니다.', '곡선과 도로 따라가기로 모양을 다듬습니다.'], cta: '편집기 열기', href: SITE_PATHS.editor },
-  { tone: 'green', icon: FolderOpen, color: VISUAL_TOKENS.seoulMetro2, title: '저장한 작업 열기', body: ['이 브라우저에 저장한 시나리오를 엽니다.', '다른 기기의 작업은 JSON 파일로 가져오세요.'], cta: '작업 열기', href: SITE_PATHS.savedWork },
-  { tone: 'amber', icon: BookOpen, color: VISUAL_TOKENS.seoulMetro3, title: '자료 범위와 출처', body: ['공식 역 자료와 OpenStreetMap 출처,', '라이선스와 사용 한계를 확인합니다.'], cta: '출처 보기', href: SITE_PATHS.sources },
+  { tone: 'blue', icon: PencilRuler, color: VISUAL_TOKENS.seoulMetro1Surface, title: '새 노선 그리기', body: ['지도를 눌러 선형을 긋고 역을 놓습니다.', '곡선과 도로 따라가기로 모양을 다듬습니다.'], cta: '편집기 열기', href: SITE_PATHS.editor },
+  { tone: 'green', icon: FolderOpen, color: VISUAL_TOKENS.seoulMetro2Surface, title: '저장한 작업 열기', body: ['이 브라우저에 저장한 시나리오를 엽니다.', '다른 기기의 작업은 JSON 파일로 가져오세요.'], cta: '작업 열기', href: SITE_PATHS.savedWork },
+  { tone: 'amber', icon: BookOpen, color: VISUAL_TOKENS.seoulMetro3Surface, title: '자료 범위와 출처', body: ['공식 역 자료와 OpenStreetMap 출처,', '라이선스와 사용 한계를 확인합니다.'], cta: '출처 보기', href: SITE_PATHS.sources },
 ]
 
 /** 대문의 사용 안내는 한두 문장만 둔다. 상세한 범위·한계는 출처 페이지에 있다(#65). */
@@ -55,7 +54,7 @@ export default function Landing({ stats = __BASELINE_STATS__ }: { stats?: Baseli
             <h2>{title}</h2>
           </div>
           <p><Phrases parts={body}/></p>
-          <a className="landing-cta" href={href} style={{ backgroundColor: color, color: contrastTextColor(color) }}>{cta}<ArrowRight size={15} aria-hidden="true"/></a>
+          <a className="landing-cta" href={href} style={{ backgroundColor: color, color: '#ffffff' }}>{cta}<ArrowRight size={15} aria-hidden="true"/></a>
         </article>)}
       </section>
       <section className="landing-limits" aria-label="알아 두세요">

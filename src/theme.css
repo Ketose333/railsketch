@@ -22,6 +22,9 @@
   --rail-line-1: #004A85;
   --rail-line-2: #00A23F;
   --rail-line-3: #ED6C00;
+  --rail-line-1-surface: #004A85;
+  --rail-line-2-surface: #007D35;
+  --rail-line-3-surface: #B94F00;
 }
 :root,
 :root[data-theme='dark'] {

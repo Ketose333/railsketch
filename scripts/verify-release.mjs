@@ -1,3 +1,4 @@
+import { verifyRoutingRelease } from './verify-routing-release.mjs'
 import { readdir, readFile, lstat } from 'node:fs/promises'
 import { resolve, relative, dirname, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -179,11 +180,15 @@ export async function verifyRelease(directory, limits = {}) {
     if (extra) fail(`색인에 없는 도로 파일: ${extra}`)
     return `포함 — 타일 ${expected.size - 1}개 크기·SHA-256 확인, 합계 ${bytes} bytes`
   }
+  requireFile('data/routing-network.json')
+  if (files.get('data/routing-network.json') > 8 * 1024 * 1024) fail('운행 연결 자료 크기 초과')
+  const routingFiles = await Promise.all(['routing-network', 'rail-lines', 'stations', 'track-segments', 'coverage'].map(async name => JSON.parse(await readFile(resolve(root, `data/${name}.json`), 'utf8'))))
+  const routing = verifyRoutingRelease(...routingFiles)
   const waterway = await checkTiles('waterway', true)
   const building = await checkTiles('building', false)
   const roads = await checkRoads()
   const fonts = FONT_FILES.map(name => `${name} ${files.get(name)} bytes`)
-  return { fileCount: files.size, initialBytes, pages: [...HTML_PAGES], fonts, waterway, building, roads, expectedMime: EXPECTED_MIME, limitation: '정적 생성물 검사입니다. HTTP 상태·MIME 헤더·브라우저 동작은 별도 확인해야 합니다.' }
+  return { fileCount: files.size, initialBytes, pages: [...HTML_PAGES], fonts, waterway, building, roads, routing, expectedMime: EXPECTED_MIME, limitation: '정적 생성물 검사입니다. HTTP 상태·MIME 헤더·브라우저 동작은 별도 확인해야 합니다.' }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { console.log('Release verification PASS', JSON.stringify(await verifyRelease(process.argv[2] ?? 'dist'), null, 2)) }

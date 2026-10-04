@@ -40,9 +40,9 @@
 .tone-blue { color: var(--cat-blue-fg); background: var(--cat-blue-soft); }
 .tone-green { color: var(--cat-green-fg); background: var(--cat-green-soft); }
 .tone-amber { color: var(--cat-amber-fg); background: var(--cat-amber-soft); }
-.cat-chip.tone-blue { color: #fff; background: var(--rail-line-1); }
-.cat-chip.tone-green { color: #000000; background: var(--rail-line-2); }
-.cat-chip.tone-amber { color: #000000; background: var(--rail-line-3); }
+.cat-chip.tone-blue { color: var(--on-cat); background: var(--rail-line-1-surface); }
+.cat-chip.tone-green { color: var(--on-cat); background: var(--rail-line-2-surface); }
+.cat-chip.tone-amber { color: var(--on-cat); background: var(--rail-line-3-surface); }
 .tone-violet { color: var(--cat-violet-fg); background: var(--cat-violet-soft); }
 
 .card { padding: 18px 22px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-solid); }

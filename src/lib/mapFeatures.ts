@@ -250,6 +250,7 @@ export function scenarioPointFeatures(scenario: Scenario): Collection {
     })
     route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   }
+  for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   return { type: 'FeatureCollection', features }
 }
 

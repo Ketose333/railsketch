@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, useEffect, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Coordinate, Scenario } from './types'
@@ -13,16 +13,19 @@ import type { Map as MapInstance } from 'maplibre-gl'
 
 // 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다(#68).
 type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
+let generator: ComponentProps<typeof import('./components/GenerateRouteDialog').default>
+vi.mock('./components/GenerateRouteDialog', () => ({ default: (props: typeof generator) => { generator = props; return null } }))
 let map: MapProps
+let mapCanvasMountCount = 0
 let roadRequest: { signal: AbortSignal; resolve: (path: Coordinate[]) => void } | null = null
-vi.mock('./components/MapCanvas', () => ({ default: (props: MapProps) => { map = props; return null } }))
+vi.mock('./components/MapCanvas', () => ({ default: (props: MapProps) => { map = props; useEffect(() => { mapCanvasMountCount++ }, []); return null } }))
 vi.mock('./lib/baseline', async original => ({ ...await original<typeof import('./lib/baseline')>(), loadBaseline: () => Promise.resolve({ coverage: null, lines: [{ id: 'camera-line', name: '카메라 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['camera-track'], sourceName: '시험 자료', sourceUrl: 'https://example.com/line', sourceDate: null, verifiedAt: '2026-10-04', note: '' }], tracks: [{ id: 'camera-track', geometry: { type: 'LineString', coordinates: [[127.042, 37.51], [127.043, 37.51]] }, railway: 'subway', osmWayId: 1, sourceName: '시험 자료', sourceUrl: 'https://example.com/track', sourceDate: '2026-10-04' }], error: null, stations: [
   { id: 'camera-offset', name: '투영 역', coordinate: [127.04, 37.51], lineIds: ['camera-line'], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-a', name: '기준망 역', coordinate: [127.02, 37.51], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-mid', name: '중간 역', coordinate: [127.015, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-limit', name: '한도 경계 역', coordinate: [127.015005, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
 ] }) }))
-vi.mock('./lib/storage', async original => ({ ...await original<typeof import('./lib/storage')>(), listScenarios: () => Promise.resolve({ items: [], skipped: 0 }) }))
+vi.mock('./lib/storage', async original => ({ ...await original<typeof import('./lib/storage')>(), listScenarios: () => Promise.resolve({ items: [], skipped: 0 }), saveScenario: vi.fn(async () => {}) }))
 vi.mock('./lib/obstacleTiles', async original => {
   const actual = await original<typeof import('./lib/obstacleTiles')>()
   class QuietStore extends actual.ObstacleTileStore { start() {} request() {} }
@@ -34,6 +37,7 @@ const { default: App } = await import('./App')
 let container: HTMLDivElement
 let root: Root
 beforeEach(async () => {
+  mapCanvasMountCount = 0
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -46,6 +50,9 @@ const ids = () => route().stations.map(station => station.name)
 const run = async (fn: () => void) => { await act(async () => { fn() }) }
 const undo = async () => run(() => (container.querySelector('button[title="실행 취소"]') as HTMLButtonElement).click())
 const A: Coordinate = [127, 37.5], B: Coordinate = [127.01, 37.5]
+it('mounts one map canvas for the editor', () => {
+  expect(mapCanvasMountCount).toBe(1)
+})
 // 지도 대신 클릭 지점과 선 위 점의 거리(m)로 24px 판정을 흉내 낸다.
 const add = (point: Coordinate, metres = 30) => map.onAddStation(point, coordinate => planarDistance(point, coordinate) <= metres)
 const inputText = (input: HTMLInputElement, value: string) => {
@@ -383,4 +390,25 @@ it('도로 찾기 중 감상 보기로 전환하면 요청을 취소하고 늦�
   expect(request.signal.aborted).toBe(true)
   await act(async () => { request.resolve([A, [127.005, 37.504], B]); await Promise.resolve() })
   expect(map.scenario).toBe(before)
+})
+it('자동 생성 모든탑승구간은한undo이고활성선택은JSON저장순서를바꾸지않는다', async () => {
+  const { routingFixture } = await import('./lib/railRouting.fixture')
+  const { minimumTransferJourney, appendJourney } = await import('./lib/railRouting')
+  const { saveScenario } = await import('./lib/storage')
+  const { baseline, network } = routingFixture(), original = map.scenario
+  const journey = await minimumTransferJourney(network, 'a', 'd', new AbortController().signal)
+  const next = appendJourney(original, journey, network, baseline)
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === '노선 자동 생성')!.click())
+  await run(() => { expect(generator.apply(next, original)).toBe(true) })
+  expect(map.scenario.routes).toHaveLength(3)
+  const choose = () => { const e = container.querySelector<HTMLSelectElement>('[aria-label="편집할 가상노선"]')!; e.value = next.routes[2].id; e.dispatchEvent(new Event('change', { bubbles: true })) }
+  await run(choose)
+  expect(map.scenario.routes[0].id).toBe(next.routes[2].id)
+  await undo(); expect(map.scenario).toBe(original)
+  await run(() => (container.querySelector('button[title="다시 실행"]') as HTMLButtonElement).click())
+  await run(choose)
+  await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
+  const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
+  expect(saved.routes.map(r => r.id)).toEqual(next.routes.map(r => r.id))
+  expect(saved.routes.map(r => r.generatedFrom)).toEqual(next.routes.map(r => r.generatedFrom))
 })

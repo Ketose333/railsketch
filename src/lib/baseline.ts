@@ -16,7 +16,7 @@ const enumValue = (value: unknown, choices: readonly string[]): boolean => choic
 const entries = (value: unknown, valid: (entry: unknown) => boolean): boolean => Array.isArray(value) && value.every(valid)
 
 function railLine(value: unknown): boolean {
-  return record(value) && string(value.id) && string(value.name) && sources(value) && string(value.verifiedAt) && typeof value.note === 'string' && enumValue(value.mode, ['urban', 'regional', 'conventional', 'high_speed']) && enumValue(value.status, ['operating', 'construction', 'approved', 'basic_plan', 'network_plan', 'concept']) && enumValue(value.geometryQuality, ['surveyed', 'digitized', 'schematic', 'unknown']) && (value.geometry === null || line(value.geometry)) && (value.trackSegmentIds === undefined || strings(value.trackSegmentIds))
+  return record(value) && string(value.id) && string(value.name) && sources(value) && string(value.verifiedAt) && typeof value.note === 'string' && enumValue(value.mode, ['urban', 'regional', 'conventional', 'high_speed']) && enumValue(value.status, ['operating', 'construction', 'approved', 'basic_plan', 'network_plan', 'concept']) && enumValue(value.geometryQuality, ['surveyed', 'digitized', 'schematic', 'unknown']) && (value.geometry === null || line(value.geometry)) && (value.trackSegmentIds === undefined || strings(value.trackSegmentIds)) && ['regionId', 'regionName', 'number', 'serviceId'].every(key => value[key] === undefined || string(value[key])) && (value.kind === undefined || enumValue(value.kind, ['service', 'facility', 'infrastructure']))
 }
 function station(value: unknown): boolean {
   return record(value) && string(value.id) && string(value.name) && sources(value) && strings(value.lineIds) && (value.coordinate === null || coordinate(value.coordinate)) &&
@@ -50,6 +50,7 @@ export async function loadBaseline(): Promise<Baseline> {
     if (!input || typeof input !== 'object') return false
     const data = input as Coverage
     const box = data.bbox
+    if (data.referenceBbox !== undefined) { const ref = data.referenceBbox; if (!Array.isArray(ref) || ref.length !== 4 || !ref.every(Number.isFinite) || ref[0] >= ref[2] || ref[1] >= ref[3] || ref[0] < -180 || ref[2] > 180 || ref[1] < -90 || ref[3] > 90) return false }
     return data.schemaVersion === 1 && string(data.regionId) && string(data.label) && string(data.asOf) && enumValue(data.completeness, ['draft', 'reviewed']) && Array.isArray(data.reviewedSources) && Array.isArray(box) && box.length === 4 && box.every(Number.isFinite) && box[0] < box[2] && box[1] < box[3] && box[0] >= -180 && box[2] <= 180 && box[1] >= -90 && box[3] <= 90
   }) as Coverage | null
   const lines = value(1, input => entries(input, railLine)) as RailLine[] | null

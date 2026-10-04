@@ -1,0 +1,5 @@
+.generate-route-dialog { max-width: 600px; }
+.generate-route-dialog label { display: block; margin: 16px 0; }
+.generate-route-dialog select { display: block; width: 100%; max-width: 100%; margin-top: 6px; padding: 8px; background: var(--surface); color: inherit; }
+.generated-preview { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+.virtual-route-picker { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 260px; padding: 5px; color: inherit; background: var(--surface); }

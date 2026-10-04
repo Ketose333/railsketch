@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import type { Coordinate } from '../types'
 import { blankScenario } from '../lib/scenario'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-type Hit = { layer: { id: string }; properties: { kind: string; index: number }; geometry: { type: string; coordinates: Coordinate } }
+type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean }; geometry: { type: string; coordinates: Coordinate } }
 type Mouse = { point: { x: number; y: number }; lngLat: { lng: number; lat: number }; originalEvent: { button: number; shiftKey: boolean }; preventDefault: () => void }
 let instance: FakeMap
 class FakeMap {
@@ -15,16 +16,18 @@ class FakeMap {
   layers = new Map<string, { paint?: Record<string, unknown> }>()
   points: Hit[] = []
   hasLine = true
+  lineId: string | null = null
   dragPan = { enable: vi.fn(), disable: vi.fn() }
   setLayoutProperty = vi.fn()
   setPaintProperty = vi.fn()
   setFilter = vi.fn()
+  controls: Array<{ control: unknown; position: string }> = []
   getStyle() { return { layers: [{ id: 'background-name', type: 'symbol', layout: { 'text-field': '{name}', 'icon-image': 'city' } }] } }
   remove = vi.fn()
   constructor() { instance = this }
   on(name: string, handler: (event: Mouse) => void) { this.handlers.set(name, handler) }
   emit(name: string, event: Mouse) { this.handlers.get(name)?.(event) }
-  addControl() {}
+  addControl(control: unknown, position: string) { this.controls.push({ control, position }) }
   getSource(id: string) { return this.sources.get(id) }
   addSource(id: string) { this.sources.set(id, { setData: vi.fn() }) }
   addLayer(layer: { id: string; paint?: Record<string, unknown> }) { this.layers.set(layer.id, layer) }
@@ -32,11 +35,11 @@ class FakeMap {
   project(coordinate: Coordinate) { return { x: coordinate[0], y: coordinate[1] } }
   queryRenderedFeatures(_point: unknown, { layers }: { layers: string[] }) {
     if (layers.includes('vertices')) return this.points
-    if (layers.includes('virtual-line')) return this.hasLine ? [{}] : []
+    if (layers.includes('virtual-line')) return this.hasLine ? [{ properties: { id: this.lineId ?? props.scenario.routes[0].id } }] : []
     return []
   }
 }
-vi.mock('maplibre-gl', () => ({ Map: FakeMap, setWorkerUrl: vi.fn(), NavigationControl: class {}, AttributionControl: class {} }))
+vi.mock('maplibre-gl', () => ({ Map: FakeMap, setWorkerUrl: vi.fn(), NavigationControl: class Nav {}, AttributionControl: class Attribution {} }))
 vi.mock('../lib/theme', async original => ({ ...await original<typeof import('../lib/theme')>(), fetchMapStyle: () => new Promise(() => {}) }))
 const { default: MapCanvas } = await import('./MapCanvas')
 let root: Root, container: HTMLDivElement, props: ComponentProps<typeof MapCanvas>
@@ -47,6 +50,32 @@ beforeEach(async () => {
   const scenario = blankScenario('fixture'); scenario.routes[0].geometry.coordinates = [[127, 37.5], [127.01, 37.5]]
   props = { scenario, selected: null, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, visible: { operating: true, construction: true, approved: true, basic_plan: true, network_plan: true, concept: true }, mode: 'select', selectedLineId: null, selectedExistingStationId: null, theme: 'light', mapRef: { current: null }, onAddVertex: vi.fn(), onAddStation: vi.fn(), onConnect: vi.fn(), onSelect: vi.fn(), onSelectExistingStation: vi.fn(), onDragStart: vi.fn(), onDragEnd: vi.fn(), onDrag: vi.fn(), onMessage: vi.fn() }
   await act(async () => root.render(<MapCanvas {...props}/>))
+})
+it('places the attribution disclosure beside zoom controls on their left', () => {
+  expect(instance.controls.map(({ control, position }) => [(control as { constructor: { name: string } }).constructor.name, position])).toEqual([['Nav', 'bottom-right'], ['Attribution', 'bottom-right']])
+  const style = document.createElement('style')
+  style.textContent = readFileSync(`${process.cwd()}/src/style.css`, 'utf8')
+  document.head.append(style)
+  const controls = document.createElement('div')
+  controls.className = 'maplibregl-ctrl-bottom-right'
+  controls.innerHTML = '<div class="maplibregl-ctrl maplibregl-ctrl-attrib" data-control="attribution"><button class="maplibregl-ctrl-attrib-button"></button><div class="maplibregl-ctrl-attrib-inner">© OpenStreetMap contributors · ODbL</div></div><div class="maplibregl-ctrl maplibregl-ctrl-group" data-control="zoom"></div>'
+  document.body.append(controls)
+  const layout = getComputedStyle(controls)
+  expect(layout.display).toBe('flex')
+  expect(layout.flexDirection).toBe('row')
+  expect(layout.alignItems).toBe('flex-end')
+  expect(layout.gap).toBe('10px')
+  expect(controls.children[0].getAttribute('data-control')).toBe('attribution')
+  expect(controls.children[1].getAttribute('data-control')).toBe('zoom')
+  const attribution = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')!
+  const summary = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-button')!
+  const attributionText = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-inner')!
+  expect(getComputedStyle(attribution).width).toBe('24px')
+  expect(getComputedStyle(attribution).position).toBe('relative')
+  expect(getComputedStyle(summary).right).toBe('0px')
+  expect(getComputedStyle(attributionText).position).toBe('absolute')
+  expect(getComputedStyle(attributionText).right).toBe('calc(100% + 10px)')
+  controls.remove(); style.remove()
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
@@ -155,4 +184,10 @@ it('드래그 도중 blur는 종료하고 다음 제스처의 편집을 막지 �
   expect(props.onDragEnd).toHaveBeenCalledTimes(1)
   expect(instance.dragPan.enable).toHaveBeenCalled()
   await emit('mousedown', event(0)); await emit('mousemove', event(8)); expect(props.onDragStart).toHaveBeenCalledTimes(2)
+})
+it('비활성 가상노선의 몸통과 역은 편집 드래그를 시작하지 않는다', async () => {
+  instance.lineId = 'inactive'; instance.points = [{ layer: { id: 'virtual-station-hit' }, properties: { kind: 'station', index: 0, inactive: true }, geometry: { type: 'Point', coordinates: [0, 0] } }]
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); await emit('mouseup', event(8)); await emit('click', event(8))
+  expect(props.onDragStart).not.toHaveBeenCalled(); expect(props.onDrag).not.toHaveBeenCalled()
+  expect(props.onSelect).not.toHaveBeenCalledWith({ kind: 'segment', index: 0 })
 })

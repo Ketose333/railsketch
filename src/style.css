@@ -110,11 +110,21 @@ select option { color: var(--text); background: var(--surface); }
 }
 
 /* 지도 컨트롤: 오른쪽 패널 옆 */
-.maplibregl-ctrl-bottom-right { right: calc(var(--gap) + var(--right-w-eff, var(--right-w)) + var(--gap) - 10px); bottom: calc(var(--gap) - 10px); }
+.maplibregl-ctrl-bottom-right { right: calc(var(--gap) + var(--right-w-eff, var(--right-w))); bottom: var(--gap); display: flex; flex-direction: row; align-items: flex-end; gap: 10px; }
 .maplibregl-ctrl-bottom-left { left: calc(var(--gap) + var(--left-w-eff, var(--left-w)) - 10px); bottom: calc(var(--gap) - 10px); }
 .maplibregl-ctrl-group { background: var(--surface) !important; border: 1px solid var(--border); border-radius: 12px !important; box-shadow: var(--shadow) !important; overflow: hidden; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--border) !important; }
 .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+/* MapLibre defaults to clear:both here. Flex keeps attribution beside zoom; its text stays inside the disclosure. */
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl { clear: none; float: none; margin: 0; }
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib {
+  position: relative; box-sizing: border-box; flex: 0 0 24px; width: 24px; min-width: 24px; height: 24px; padding: 0; overflow: visible;
+}
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { top: 0; right: 0; width: 24px; height: 24px; }
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner {
+  position: absolute; right: calc(100% + 10px); bottom: 0; box-sizing: border-box; width: max-content; max-width: min(70vw, 477px);
+  margin: 0; padding: 2px 8px; border-radius: var(--control-radius); background: var(--surface); box-shadow: var(--shadow); white-space: normal;
+}
 :root[data-theme='dark'] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) brightness(0.85); }
 .maplibregl-ctrl-attrib { background: var(--surface) !important; color: var(--text-muted); font-size: 10px; border-radius: var(--control-radius) !important; }
 .maplibregl-ctrl-attrib a { color: var(--text-muted) !important; }
