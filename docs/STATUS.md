@@ -6,9 +6,9 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| 저장소 | 공개 GitHub `Ketose333/railsketch` (신규 이력) |
+| 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 6,278파일, 건물 미포함. 옛 프로젝트 `railsketch-beta`는 2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 9,344파일, 건물 미포함. 옛 프로젝트 `railsketch-beta`는 2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 노선 133, 역 892, 물리 선로 11,624, `completeness:draft` |
@@ -17,7 +17,7 @@
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
-- #96 좌표·디자인·문서 정비와 공개 이전 준비 (Closes #95). 인천공항 1터미널의 공항철도·자기부상철도 역 원천 좌표와 OSM 선로 거리를 대조했으며 측량 좌표/선형 근거가 없어 보정하지 않았다. 철도 지도·노선 편집 사례와 접근성 원칙, 서울시 공식 1·2·3호선 색을 공유 UI 토큰에 반영했고 대문 아이콘 대비는 양 테마에서 9.06:1·3.37:1·3.11:1이다. 출처 페이지는 22개 공공 역자료 링크·기준일을 접기 목록에 보존하면서 내부 서체 안내를 제거했다. README를 실제 대문 캡처·빠른 시작·사용법·구조·상태·자료 한계 중심으로 정리하고 저장소 문서의 기기 종속 경로를 제거했다. 메인 재검증 `npm test`: 51파일 660 PASS·1skip, `npm run build` PASS, auto-review `verify` PASS. 독립 리뷰 P1/P2/P3 잔존 0. squash `0a349382`. **아직 배포하지 않음**: Cloudflare Pages는 직접 업로드이며 이 환경에서 계정/배포 권한을 확인하지 못했다. 공개 사이트에는 배포 전까지 #94 버전이 남는다.
+- #96 좌표·디자인·문서 정비와 공개 이전 준비 (Closes #95). 인천공항 1터미널의 공항철도·자기부상철도 역 원천 좌표와 OSM 선로 거리를 대조했으며 측량 좌표/선형 근거가 없어 보정하지 않았다. 철도 지도·노선 편집 사례와 접근성 원칙, 서울시 공식 1·2·3호선 색을 공유 UI 토큰에 반영했고 대문 아이콘 대비는 양 테마에서 9.06:1·3.37:1·3.11:1이다. 출처 페이지는 22개 공공 역자료 링크·기준일을 접기 목록에 보존하면서 내부 서체 안내를 제거했다. README를 실제 대문 캡처·빠른 시작·사용법·구조·상태·자료 한계 중심으로 정리하고 저장소 문서의 기기 종속 경로를 제거했다. 메인 재검증 `npm test`: 51파일 660 PASS·1skip, `npm run build` PASS, auto-review `verify` PASS. 독립 리뷰 P1/P2/P3 잔존 0. squash `0a349382`. **배포 완료**: 2026-10-04, Cloudflare Pages 직접 업로드(9,344파일), 배포 `7ebc7f6b`. `https://railsketch.pages.dev`에서 확인 가능.
 - #94 편집 도구와 지도·노선도 시각 일관성 개선 (Closes #93). 하단 상태바 제거와 OpenStreetMap/ODbL 출처 이동, 1–4·Z/X/C/V 도구 선택과 Delete 삭제, 가상 노선 아이콘 색상, 실제·가상 선/역의 공통 스타일, 기준역 연결 후 선형·선택 인덱스 동기화를 반영했다. 250m 초과 기준망 좌표 후보 6건은 추정 보정 없이 #11 공식 좌표 대조에 남겼다. 최종 JS658 PASS/1skip·Python98 PASS·build/release/CI PASS, 독립 리뷰 P1/P2/P3 잔존 0. GitHub squash `2b74bf6`; Cloudflare Pages 6,278파일 직접 배포 및 공개 편집기 확인 완료 (`https://0623ffad.railsketch.pages.dev`).
 - #86 통합 변경(Closes #92/#87/#89/#90), #84 선행 병합(Closes #82). #88/#91 변경도 함께 병합됨. 노선색 정차역과 번호 배지, 숫자 정원·문자 중앙 정렬, 공식 환승 119그룹/263시설, 부제와 PNG 내부 draft 삭제, 대전 1호선 준용 녹색, 실행 취소·WASD·역명 표시·감상용 보기 반영. 메인 JS654 PASS/1skip·Python98 PASS·build/release/CI PASS. 독립 원본 P1 0/P2 2 모두 해결·잔존0. 6,278파일 배포 037ec7f0, editor-Vpt3otQX.js 200, 공개 편집기 단축키·표시 모드·노선색 확인.
 - #83 자동 노선 생성 UI의 수정 7파일은 미완료 워크트리에 보존한다. 최소 환승 탐색 모델의 수록과 자동 생성 UI의 완료는 구분한다.
