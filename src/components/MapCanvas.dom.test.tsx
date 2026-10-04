@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -13,24 +14,29 @@ class FakeMap {
   sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>()
   points: Hit[] = []
   hasLine = true
+  lineId: string | null = null
   dragPan = { enable: vi.fn(), disable: vi.fn() }
   setLayoutProperty = vi.fn()
   setPaintProperty = vi.fn()
   setFilter = vi.fn()
+  controls: Array<{ control: unknown; position: string }> = []
   getStyle() { return { layers: [{ id: 'background-name', type: 'symbol', layout: { 'text-field': '{name}', 'icon-image': 'city' } }] } }
   remove = vi.fn()
   constructor() { instance = this }
   on(name: string, handler: (event: Mouse) => void) { this.handlers.set(name, handler) }
   emit(name: string, event: Mouse) { this.handlers.get(name)?.(event) }
+  addControl(control: unknown, position: string) { this.controls.push({ control, position }) }
   getSource(id: string) { return this.sources.get(id) }
   addSource(id: string) { this.sources.set(id, { setData: vi.fn() }) }
   getLayer() { return {} }
   project(coordinate: Coordinate) { return { x: coordinate[0], y: coordinate[1] } }
   queryRenderedFeatures(_point: unknown, { layers }: { layers: string[] }) {
     if (layers.includes('vertices')) return this.points
+    if (layers.includes('virtual-line')) return this.hasLine ? [{ properties: { id: this.lineId ?? props.scenario.routes[0].id } }] : []
     return []
   }
 }
+vi.mock('maplibre-gl', () => ({ Map: FakeMap, setWorkerUrl: vi.fn(), NavigationControl: class Nav {}, AttributionControl: class Attribution {} }))
 vi.mock('../lib/theme', async original => ({ ...await original<typeof import('../lib/theme')>(), fetchMapStyle: () => new Promise(() => {}) }))
 let root: Root, container: HTMLDivElement, props: ComponentProps<typeof MapCanvas>
 const event = (x: number, shiftKey = false, button = 0): Mouse => ({ point: { x, y: 0 }, lngLat: { lng: 127 + x / 1000, lat: 37.5 }, originalEvent: { button, shiftKey }, preventDefault: vi.fn() })
@@ -40,6 +46,31 @@ beforeEach(async () => {
   const scenario = blankScenario('fixture'); scenario.routes[0].geometry.coordinates = [[127, 37.5], [127.01, 37.5]]
   props = { scenario, selected: null, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, visible: { operating: true, construction: true, approved: true, basic_plan: true, network_plan: true, concept: true }, mode: 'select', selectedLineId: null, selectedExistingStationId: null, theme: 'light', mapRef: { current: null }, onAddVertex: vi.fn(), onAddStation: vi.fn(), onConnect: vi.fn(), onSelect: vi.fn(), onSelectExistingStation: vi.fn(), onDragStart: vi.fn(), onDragEnd: vi.fn(), onDrag: vi.fn(), onMessage: vi.fn() }
   await act(async () => root.render(<MapCanvas {...props}/>))
+})
+it('places the attribution disclosure beside zoom controls on their left', () => {
+  const style = document.createElement('style')
+  style.textContent = readFileSync(`${process.cwd()}/src/style.css`, 'utf8')
+  document.head.append(style)
+  const controls = document.createElement('div')
+  controls.className = 'maplibregl-ctrl-bottom-right'
+  controls.innerHTML = '<div class="maplibregl-ctrl maplibregl-ctrl-attrib" data-control="attribution"><button class="maplibregl-ctrl-attrib-button"></button><div class="maplibregl-ctrl-attrib-inner">© OpenStreetMap contributors · ODbL</div></div><div class="maplibregl-ctrl maplibregl-ctrl-group" data-control="zoom"></div>'
+  document.body.append(controls)
+  const layout = getComputedStyle(controls)
+  expect(layout.display).toBe('flex')
+  expect(layout.flexDirection).toBe('row')
+  expect(layout.alignItems).toBe('flex-end')
+  expect(layout.gap).toBe('10px')
+  expect(controls.children[0].getAttribute('data-control')).toBe('attribution')
+  expect(controls.children[1].getAttribute('data-control')).toBe('zoom')
+  const attribution = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')!
+  const summary = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-button')!
+  const attributionText = controls.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-inner')!
+  expect(getComputedStyle(attribution).width).toBe('24px')
+  expect(getComputedStyle(attribution).position).toBe('relative')
+  expect(getComputedStyle(summary).right).toBe('0px')
+  expect(getComputedStyle(attributionText).position).toBe('absolute')
+  expect(getComputedStyle(attributionText).right).toBe('calc(100% + 10px)')
+  controls.remove(); style.remove()
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
@@ -51,6 +82,7 @@ it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 �
   await emit('style.load', event(0))
   const source = instance.sources.get('scenario-points')!
   const stations = () => (source.setData.mock.lastCall![0] as GeoJSON.FeatureCollection).features.filter(feature => feature.properties?.kind === 'station').map(feature => feature.properties)
+  expect(stations()).toMatchObject([{ onLine: true, color: '#004A85' }, { onLine: false, color: '#004A85' }])
   for (const color of ['#ffffff', '#12151c', '#e11d48']) {
     const scenario = { ...props.scenario, routes: [{ ...props.scenario.routes[0], color }] }
     await act(async () => root.render(<MapCanvas {...props} scenario={scenario}/>))
@@ -60,6 +92,32 @@ it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 �
   }
   expect(instance.layers.has('virtual-station-casing')).toBe(false)
   expect(instance.layers.get('virtual-stations')!.paint).toMatchObject({ 'circle-radius': instance.layers.get('existing-stations')!.paint!['circle-radius'], 'circle-stroke-width': instance.layers.get('existing-stations')!.paint!['circle-stroke-width'] })
+})
+
+it('단독 노선 보기의 기준역 선택 강조점도 단독 노선 선로 범위를 쓴다', async () => {
+  const source: Coordinate = [127, 37.5]
+  props = {
+    ...props,
+    soloLineId: 'solo-line',
+    selectedExistingStationId: 'shared-station',
+    baseline: {
+      coverage: null,
+      lines: [
+        { id: 'solo-line', name: '단독 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['solo-track'], sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01", verifiedAt: '2026-01-01', note: '' },
+        { id: 'other-line', name: '다른 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['other-track'], sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01", verifiedAt: '2026-01-01', note: '' },
+      ],
+      stations: [{ id: 'shared-station', name: '충주역', lineIds: ['solo-line', 'other-line'], coordinate: source, sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01" }],
+      tracks: [
+        { id: 'solo-track', geometry: { type: 'LineString', coordinates: [[127.001, 37.5], [127.002, 37.5]] }, railway: 'rail', osmWayId: 1, sourceName: 'OSM', sourceUrl: 'https://example.org/1', sourceDate: "2026-01-01" },
+        { id: 'other-track', geometry: { type: 'LineString', coordinates: [[127.0001, 37.5], [127.0002, 37.5]] }, railway: 'rail', osmWayId: 2, sourceName: 'OSM', sourceUrl: 'https://example.org/2', sourceDate: "2026-01-01" },
+      ],
+      error: null,
+    },
+  }
+  await act(async () => root.render(<MapCanvas {...props}/>))
+  await emit('style.load', event(0))
+  const marker = instance.sources.get('selected-existing-point')!.setData.mock.lastCall![0] as GeoJSON.FeatureCollection
+  expect((marker.features[0].geometry as GeoJSON.Point).coordinates).toEqual([127.001, 37.5])
 })
 
 it('3px 미만 몸통 움직임은 구간 클릭이고 undo 드래그 콜백은 시작하지 않는다', async () => {
@@ -115,4 +173,10 @@ it('드래그 도중 blur는 종료하고 다음 제스처의 편집을 막지 �
   expect(props.onDragEnd).toHaveBeenCalledTimes(1)
   expect(instance.dragPan.enable).toHaveBeenCalled()
   await emit('mousedown', event(0)); await emit('mousemove', event(8)); expect(props.onDragStart).toHaveBeenCalledTimes(2)
+})
+it('비활성 가상노선의 몸통과 역은 편집 드래그를 시작하지 않는다', async () => {
+  instance.lineId = 'inactive'; instance.points = [{ layer: { id: 'virtual-station-hit' }, properties: { kind: 'station', index: 0, inactive: true }, geometry: { type: 'Point', coordinates: [0, 0] } }]
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); await emit('mouseup', event(8)); await emit('click', event(8))
+  expect(props.onDragStart).not.toHaveBeenCalled(); expect(props.onDrag).not.toHaveBeenCalled()
+  expect(props.onSelect).not.toHaveBeenCalledWith({ kind: 'segment', index: 0 })
 })

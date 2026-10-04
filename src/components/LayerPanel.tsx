@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, Layers, Locate, Search, X } from 'lucide-react'
 import { groupLines, MODE_LABEL } from '../lib/lineList'
 import { lineDisplayName } from '../lib/lineDisplayName'
+import RailIcon from './RailIcon'
 import type { Baseline } from '../lib/baseline'
 import type { NetworkStatus, RailLine } from '../types'
 
@@ -61,10 +62,12 @@ export function LineDetail({ line, stations, mappedStations, active, solo, other
   const matches = groups.reduce((sum, group) => sum + group.lines.length, 0)
   return <aside className={collapsed ? 'panel left-panel collapsed' : 'panel left-panel'} aria-label="기준망 레이어">
     <div className="panel-heading">
+      <RailIcon className="heading-tile" icon={Layers} color={VISUAL_TOKENS.baselineLayer}/>
       <div><p className="eyebrow">실제 철도망</p><h2>기준망 레이어</h2></div>
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '기준망 레이어 펼치기' : '기준망 레이어 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
     {!collapsed && <div className="panel-body">
+      {(baseline.coverage?.completeness === 'reviewed' || baseline.error) && <div className="coverage-note">{baseline.coverage?.completeness === 'reviewed' && `자료 기준 ${baseline.coverage.asOf}`}{baseline.error && <span className="load-error">일부 자료를 읽지 못했습니다: {baseline.error}</span>}</div>}
       {searching && <p className="search-summary" role="status">{matches ? `검색 결과 ${matches}개` : '검색 결과가 없습니다.'}</p>}
       <div className="layer-list">{groups.map(group => {
           <div className="layer-head">

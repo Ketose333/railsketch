@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LINE_COLORS } from '../config'
+import { contrastRatio, contrastTextColor } from '../lib/colorContrast'
 import { bindThemeToggle } from './main'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -39,6 +41,7 @@ describe('data sources page', () => {
     for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
     expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
   })
+  it('shows bundle counts as data-item totals rather than service totals', () => {
     const fmt = (value: number) => value.toLocaleString('en-US')
     expect(text).toContain(`${fmt(data('rail-lines').length)}개 노선 항목`)
     expect(text).toContain(`${fmt(data('stations').length)}개 역`)
@@ -47,10 +50,33 @@ describe('data sources page', () => {
     expect(data('coverage').completeness).toBe('draft')
   })
   it('states practical accuracy, scope and local-work limitations', () => {
+    expect(text).not.toMatch(/조사 중|\bdraft\b/i)
+    expect(callout).toContain('<p class="callout-copy">')
+    expect(callout).not.toMatch(/<br|<ul|<ol/)
+    expect(text).toContain('공식 역 위치 자료 22종: 링크와 각 자료의 기준일')
     expect(text).toContain('현장 측량이나 공식 시설 원장을 대체하지 않으며')
     expect(text).toContain('전수 도로망이 아닙니다')
     expect(text).toContain('최신 고시 반영을 보장하지 않습니다')
     expect(text).not.toMatch(/Pretendard|서울남산체|WOFF2|서체/)
+  })
+  it('uses the shared official line palette for source-category tiles in both themes', () => {
+    const theme = read('../../src/theme.css')
+    const sourceCss = read('./sources.css')
+    const colors = [LINE_COLORS['seoul-metro-1'].color, LINE_COLORS['seoul-metro-2'].color, LINE_COLORS['seoul-metro-3'].color]
+    for (const [index, token] of ['--rail-line-1', '--rail-line-2', '--rail-line-3'].entries()) {
+      const color = colors[index]
+      expect(theme).toContain(`${token}: ${color}`)
+      expect(sourceCss).toContain(`background: var(${token}-surface)`)
+    }
+    const chipStyles = ['.cat-chip.tone-blue { color: var(--on-cat); background: var(--rail-line-1-surface); }', '.cat-chip.tone-green { color: var(--on-cat); background: var(--rail-line-2-surface); }', '.cat-chip.tone-amber { color: var(--on-cat); background: var(--rail-line-3-surface); }']
+    for (const [index, foreground] of ['#ffffff', '#ffffff', '#ffffff'].entries()) {
+      expect(sourceCss).toContain(chipStyles[index])
+      const surface = ['#004A85', '#007D35', '#B94F00'][index]
+      expect(theme).toContain(`--rail-line-${index + 1}-surface: ${surface}`)
+      expect(contrastTextColor(surface)).toBe(foreground)
+      expect(contrastRatio(foreground, surface)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(sourceCss).toMatch(/\.sources-mark\s*\{[^}]*background:\s*var\(--rail-line-1\)/)
   })
   it('drops beta naming and keeps navigation to home and editor', () => {
     expect(html).not.toMatch(/베타|beta/i)

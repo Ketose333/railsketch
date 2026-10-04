@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Baseline } from '../lib/baseline'
 import { contrastTextColor } from '../lib/colorContrast'
+import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
+import RailIcon from './RailIcon'
 import type { RoadStatus } from '../lib/useRoadFollow'
 import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coordinate } from '../types'
 
@@ -72,6 +74,7 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
   const hasLine = (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
   return <aside className={collapsed ? 'panel right-panel collapsed' : 'panel right-panel'} aria-label="기존 역 조회 및 시나리오 편집">
     <div className="panel-heading">
+      <RailIcon className="heading-tile" icon={Route} color={VISUAL_TOKENS.virtualIcon}/>
       <div><p className="eyebrow">시나리오 편집</p><h2>가상 노선</h2></div>
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '시나리오 편집 펼치기' : '시나리오 편집 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>

@@ -13,6 +13,7 @@ describe('route color parsing', () => {
     const parsed = parseScenario(make())
     expect('color' in parsed.routes[0]).toBe(false)
     expect(JSON.stringify(parsed)).not.toContain('color')
+    expect(routeColor(parsed.routes[0])).toBe('#004A85')
     expect(routeColor(undefined)).toBe(VIRTUAL_LINE_COLOR)
   })
 

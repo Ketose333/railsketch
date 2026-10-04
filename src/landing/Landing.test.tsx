@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Landing from './Landing'
 import { VISUAL_TOKENS } from '../config'
+import { contrastRatio } from '../lib/colorContrast'
 import { decorativePunctuation, joinedSentences, textOf } from '../lib/koreanText'
 
 const base = import.meta.env.BASE_URL
@@ -14,14 +15,36 @@ describe('landing page', () => {
     expect(html).toContain(`href="${base}data-sources"`)
     for (const title of ['새 노선 그리기', '저장한 작업 열기', '자료 범위와 출처']) expect(html).toContain(`<h2>${title}</h2>`)
     expect(html).toContain('교차 검토와 도로 따라가기는 참고용입니다.')
+    expect(html).toContain('작업은 이 브라우저에 저장되니 JSON으로 백업하세요.')
     expect(html).not.toMatch(/베타|beta/i)
   })
   it('colours decorative entry icons with official Seoul metro 1, 2 and 3 line tokens', () => {
     const html = renderToStaticMarkup(<Landing/>)
+    for (const color of [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]) expect(html).toContain(`background-color:${color};color:#ffffff`)
   })
+  it('keeps shared icon foreground contrast above 4.5:1 in both themes', () => {
     const html = renderToStaticMarkup(<Landing/>)
+    const lineColors = [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]
     for (const theme of ['dark', 'light']) {
+      for (const color of lineColors) {
+        expect(html).toContain(`background-color:${color};color:#ffffff`)
+        expect(contrastRatio('#ffffff', color), `${theme} ${color}`).toBeGreaterThanOrEqual(4.5)
       }
+    }
+  })
+  it('uses identical official hues for each card icon and its CTA', () => {
+    const html = renderToStaticMarkup(<Landing/>)
+    const cards = [...html.matchAll(/<article class="landing-card tone-[^"]+">([\s\S]*?)<\/article>/g)].map(match => match[1])
+    const colors = [VISUAL_TOKENS.seoulMetro1Surface, VISUAL_TOKENS.seoulMetro2Surface, VISUAL_TOKENS.seoulMetro3Surface]
+    expect(cards).toHaveLength(3)
+    cards.forEach((card, index) => {
+      const icon = card.match(/class="rail-icon landing-chip" style="background-color:([^;]+);color:([^"]+)/)!
+      const cta = card.match(/class="landing-cta"[^>]*style="background-color:([^;]+);color:([^"]+)"/)!
+      expect(icon[1]).toBe(colors[index])
+      expect(cta[1]).toBe(icon[1])
+      expect(icon[2]).toBe('#ffffff')
+      expect(cta[2]).toBe('#ffffff')
+    })
   })
   it('keeps decorative, internal or technical copy off the landing', () => {
     const text = textOf(renderToStaticMarkup(<Landing/>))

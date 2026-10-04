@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, SymbolLayerSpecification, FilterSpecification, GeoJSONSource, Map as MapInstance } from 'maplibre-gl'
 import type { Baseline } from '../lib/baseline'
@@ -75,6 +76,9 @@ type PickHit = { layer?: { id: string }; geometry?: unknown }
 export default function MapCanvas(props: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const latest = useRef(props)
+  const stationTrackIndex = useMemo(() => buildStationTrackSpatialIndex(props.baseline.lines, props.baseline.tracks), [props.baseline.lines, props.baseline.tracks])
+  const stationTrackIndexRef = useRef(stationTrackIndex)
+  stationTrackIndexRef.current = stationTrackIndex
   const drag = useRef<DragTarget | null>(null)
   const dragHasMoved = useRef(false)
   const clickGuard = useRef(new DragClickGuard())
@@ -88,6 +92,8 @@ export default function MapCanvas(props: Props) {
   const refreshBaseline = (map: MapInstance) => {
     const { baseline, visible, soloLineId = null } = latest.current
     setData(map, 'baseline-lines', baselineLineFeatures(baseline, visible, soloLineId))
+    setData(map, 'baseline-points', baselinePointFeatures(baseline, visible, soloLineId, stationTrackIndexRef.current))
+    setData(map, 'selected-existing-point', selectedBaselinePointFeature(baseline, latest.current.selectedExistingStationId, latest.current.soloLineId ?? null, stationTrackIndexRef.current))
   }
   /** 선택 강조는 데이터를 다시 올리지 않고 레이어 필터·투명도만 바꾼다(선로 1만 개 규모에서 선택이 즉시 반응하도록). */
   const applySelection = (map: MapInstance) => {
@@ -220,8 +226,10 @@ export default function MapCanvas(props: Props) {
     const map = props.mapRef.current
     if (map?.getSource('baseline-lines')) {
       applySelection(map)
+      setData(map, 'selected-existing-point', selectedBaselinePointFeature(props.baseline, props.selectedExistingStationId, props.soloLineId ?? null, stationTrackIndexRef.current))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.selectedLineId, props.selectedExistingStationId, props.soloLineId, props.mapRef])
 
   useEffect(() => {
     const map = props.mapRef.current

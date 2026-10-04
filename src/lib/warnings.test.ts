@@ -18,10 +18,13 @@ describe('scenario import', () => {
     expect(() => parseScenario(scenario)).toThrow()
   })
   it('accepts a valid empty route', () => expect(parseScenario(blankScenario('test')).routes).toHaveLength(1))
+  it('rejects zero routes and duplicate route ids before the editor renders', () => {
     const empty = blankScenario('test')
     empty.routes = []
+    expect(() => parseScenario(empty)).toThrow('1개 이상')
     const multiple = blankScenario('test')
     multiple.routes.push(structuredClone(multiple.routes[0]))
+    expect(() => parseScenario(multiple)).toThrow('중복된 노선 ID')
   })
   it('rejects malformed route and station arrays', () => {
     const scenario = blankScenario('test')

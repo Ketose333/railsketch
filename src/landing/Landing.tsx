@@ -3,14 +3,19 @@ import { ArrowRight, BookOpen, FolderOpen, Info, Moon, PencilRuler, Sun, TrainFr
 import { SITE_PATHS } from '../lib/site'
 import { loadTheme, saveTheme, type Theme } from '../lib/theme'
 import { VISUAL_TOKENS } from '../config'
+import RailIcon from '../components/RailIcon'
 
 /** body 는 문장(구) 단위 배열이다. 각 구는 한 덩어리로 줄바꿈되어 문장 중간에서 어색하게 끊기지 않는다. */
 type Card = { tone: 'blue' | 'green' | 'amber'; icon: ComponentType<LucideProps>; color: string; title: string; body: readonly string[]; cta: string; href: string }
 
 const CARDS: readonly Card[] = [
+  { tone: 'blue', icon: PencilRuler, color: VISUAL_TOKENS.seoulMetro1Surface, title: '새 노선 그리기', body: ['지도를 눌러 선형을 긋고 역을 놓습니다.', '곡선과 도로 따라가기로 모양을 다듬습니다.'], cta: '편집기 열기', href: SITE_PATHS.editor },
+  { tone: 'green', icon: FolderOpen, color: VISUAL_TOKENS.seoulMetro2Surface, title: '저장한 작업 열기', body: ['이 브라우저에 저장한 시나리오를 엽니다.', '다른 기기의 작업은 JSON 파일로 가져오세요.'], cta: '작업 열기', href: SITE_PATHS.savedWork },
+  { tone: 'amber', icon: BookOpen, color: VISUAL_TOKENS.seoulMetro3Surface, title: '자료 범위와 출처', body: ['공식 역 자료와 OpenStreetMap 출처,', '라이선스와 사용 한계를 확인합니다.'], cta: '출처 보기', href: SITE_PATHS.sources },
 ]
 
 /** 대문의 사용 안내는 한두 문장만 둔다. 상세한 범위·한계는 출처 페이지에 있다. */
+const NOTICE = ['교차 검토와 도로 따라가기는 참고용입니다.', '작업은 이 브라우저에 저장되니 JSON으로 백업하세요.'] as const
 
 /** 한 구(phrase)를 줄바꿈 단위로 묶는다. 화면이 좁아 한 구도 넘치면 그 안에서만 단어 단위로 접힌다. */
 const Phrases = ({ parts }: { parts: readonly ReactNode[] }) => <>{parts.map((part, index) => <Fragment key={index}>{index > 0 && ' '}<span className="phrase">{part}</span></Fragment>)}</>
@@ -33,10 +38,13 @@ const Phrases = ({ parts }: { parts: readonly ReactNode[] }) => <>{parts.map((pa
         <h1 id="landing-title">어떤 노선을 그려 볼까요?</h1>
       </section>
       <section className="landing-cards" aria-label="시작하기">
+        {CARDS.map(({ tone, icon: Icon, color, title, body, cta, href }) => <article className={`landing-card tone-${tone}`} key={title}>
           <div className="landing-card-head">
+            <RailIcon className="landing-chip" icon={Icon} color={color} size={20}/>
             <h2>{title}</h2>
           </div>
           <p><Phrases parts={body}/></p>
+          <a className="landing-cta" href={href} style={{ backgroundColor: color, color: '#ffffff' }}>{cta}<ArrowRight size={15} aria-hidden="true"/></a>
         </article>)}
       </section>
       <section className="landing-limits" aria-label="알아 두세요">

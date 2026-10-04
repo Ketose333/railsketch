@@ -13,6 +13,9 @@ async function file(path, text = 'ok') {
 }
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'rail-release-fixture-'))
+  for (const name of ['rail-lines', 'stations', 'track-segments']) await file(`data/${name}.json`, '[]')
+  await file('data/coverage.json', JSON.stringify({ asOf: 'fixture' }))
+  await file('data/routing-network.json', JSON.stringify({ schemaVersion: 1, dataVersion: 'fixture', completeness: 'draft', services: [], patterns: [], rideEdges: [], transfers: [], continuations: [], coverage: { supportedStationIds: [], unsupportedStationIds: [] } }))
   await file('index.html', '<script type="module" src="/assets/index-a1.js"></script><link href="/assets/index-a1.css"><link href="/favicon.svg"><a href="/editor">편집기</a><a href="/data-sources">출처</a>')
   await file('editor.html', '<script type="module" src="/assets/app-a1.js"></script><link href="/assets/app-a1.css"><link href="/favicon.svg"><a href="/">대문</a>')
   for (const path of ['assets/index-a1.js', 'favicon.svg', 'maplibre-gl-shared.mjs']) await file(path)

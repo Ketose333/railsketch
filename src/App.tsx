@@ -1,6 +1,8 @@
+import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
 import type { Map as MapInstance } from 'maplibre-gl'
 import { pushHistory, previewDrag, redoHistory, undoHistory, type History } from './lib/history'
 import { loadBaseline, type Baseline } from './lib/baseline'
+import { stationDisplayCoordinate } from './lib/mapFeatures'
 import { getWarnings } from './lib/warnings'
 import { emphasizedLineId, lineBounds, stationBounds } from './lib/lineList'
 import { existingStationPickAction } from './lib/stationSearch'
@@ -43,6 +45,13 @@ function downloadScenario(scenario: Scenario) {
 
 function App() {
   const [baseline, setBaseline] = useState<Baseline>(EMPTY_BASELINE)
+  const [activeRouteId, setActiveRouteId] = useState<string | null>(null)
+  const activeIdRef = useRef(activeRouteId); activeIdRef.current = activeRouteId
+  const setHistory = useCallback((action: History | ((history: History) => History)) => {
+    setStoredHistory(prev => {
+      const next = typeof action === 'function' ? action(view) : action
+    })
+  }, [])
   const dragOriginal = useRef<Scenario | null>(null)
   const dragRecorded = useRef(false)
   // 선 위 역을 끌면 정렬로 배열 위치가 바뀔 수 있어, 드래그 중인 역은 ID 로 따라간다.
@@ -59,6 +68,7 @@ function App() {
   // '이 노선만 보기': 화면 상태일 뿐 시나리오(저장·JSON)에는 들어가지 않는다.
   const [soloLineId, setSoloLineId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [showGenerate, setShowGenerate] = useState(false)
   const [showSaved, setShowSaved] = useState(() => typeof location !== 'undefined' && opensSavedOnStart(location.search))
   const [busy, setBusy] = useState(false)
   const [imageExport, setImageExport] = useState<{ viewport: Size; busy: boolean; error: string | null } | null>(null)
@@ -112,6 +122,7 @@ function App() {
   const visibleSelectedLineId = useMemo(() => emphasizedLineId(baseline.lines, selectedLineId, visible, soloLineId), [baseline.lines, selectedLineId, visible, soloLineId])
   // 편집 중인 노선(디바운스 뒤)이 지나는 장애물 타일만 지연 로드한다.
   const tileSegments = useMemo(() => {
+    const pointLists = analysisScenario.routes.map(r => r.geometry.coordinates)
     const segments: Segment[] = []
     return segments
   }, [analysisScenario, bbox])
@@ -167,11 +178,13 @@ function App() {
       setSelected(null)
     }
     setRightCollapsed(false)
+    const displayCoordinate = station ? stationDisplayCoordinate(baseline, station.id, soloLineId) : null
   }
 
   const handleSave = async () => {
     try {
       setBusy(true)
+      const next = updateRoute(storedHistory.current, () => {})
       await saveScenario(next)
       await refreshSaved()
       setMessage('이 브라우저에 저장했습니다. 별도 백업은 JSON 내보내기를 이용하세요.')
@@ -180,6 +193,7 @@ function App() {
   }
   const handleImport = async (file: File) => {
     try {
+      if (file.size > 4 * 1024 * 1024) throw Error('파일이 너무 큽니다. 4MB 이하만 가져올 수 있습니다.')
       const imported = parseScenario(JSON.parse(await file.text()))
     } catch (error) { setMessage(error instanceof Error ? error.message : '파일을 읽지 못했습니다.') }
     if (fileRef.current) fileRef.current.value = ''
@@ -282,9 +296,18 @@ function App() {
     onMessage: setMessage,
   })
   const removeSelected = () => {
+    if (!selected) {
+      if (selectedExistingStationId) setMessage('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+      return
+    }
+    if (selected.kind === 'segment') {
+      setMessage('선 구간은 삭제할 수 없습니다. 선형 점을 선택해 경로를 조정하세요.')
+      return
+    }
     const target = selected
   }
 
+  useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })
 
   return <div className={shellClass}>
     <header className="topbar">
