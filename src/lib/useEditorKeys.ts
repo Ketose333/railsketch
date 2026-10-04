@@ -16,6 +16,14 @@ const TOOL_BY_CODE: Record<string, Mode> = {
   Digit4: 'connect', Numpad4: 'connect', KeyV: 'connect',
 }
 const TOOL_BY_KEY: Record<string, Mode> = { '1': 'select', '2': 'draw', '3': 'station', '4': 'connect', z: 'select', x: 'draw', c: 'station', v: 'connect' }
+const PAN_BY_KEY: Record<string, [number, number]> = {
+  ArrowUp: [0, 100], KeyW: [0, 100], w: [0, 100],
+  ArrowLeft: [100, 0], KeyA: [100, 0], a: [100, 0],
+  ArrowDown: [0, -100], KeyS: [0, -100], s: [0, -100],
+  ArrowRight: [-100, 0], KeyD: [-100, 0], d: [-100, 0],
+}
+const keyboardEaseOut = (t: number) => t * (2 - t)
+
 export function useEditorKeys(options: Options) {
   const latest = useRef(options)
   latest.current = options
@@ -24,7 +32,28 @@ export function useEditorKeys(options: Options) {
     const holdPointer = () => { pointerHeld = true }
     const releasePointer = () => { pointerHeld = false }
     const onKey = (event: KeyboardEvent) => {
-      if (shortcutBlocked(event) || event.altKey || pointerHeld || latest.current.dragging.current) return
+      if (shortcutBlocked(event)) return
+      const panKey = /^Key[WASD]$/.test(event.code) ? event.code : event.key
+      const offset = PAN_BY_KEY[panKey]
+      if (offset && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!pointerHeld && !latest.current.dragging.current) {
+          const map = latest.current.mapRef.current
+          map?.easeTo({
+            duration: 300,
+            easeId: 'keyboardHandler',
+            easing: keyboardEaseOut,
+            zoom: map.getZoom(),
+            bearing: map.getBearing(),
+            pitch: map.getPitch(),
+            offset,
+            center: map.getCenter(),
+          }, { originalEvent: event })
+        }
+        return
+      }
+      if (event.altKey || pointerHeld || latest.current.dragging.current) return
       const key = event.key.toLowerCase()
       if (event.ctrlKey || event.metaKey) {
         if (event.ctrlKey && event.metaKey || event.repeat || latest.current.viewing) return
@@ -46,15 +75,11 @@ export function useEditorKeys(options: Options) {
         latest.current.onDelete()
         return
       }
-      const offset: Record<string, [number, number]> = { w: [0, -80], a: [-80, 0], s: [0, 80], d: [80, 0] }
-      const map = latest.current.mapRef.current
-      const panKey = /^Key[WASD]$/.test(event.code) ? event.code.slice(3).toLowerCase() : key
-      if (offset[panKey] && map) { event.preventDefault(); map.panBy(offset[panKey], { duration: 0 }) }
     }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     window.addEventListener('mousedown', holdPointer)
     window.addEventListener('mouseup', releasePointer)
     window.addEventListener('blur', releasePointer)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', holdPointer); window.removeEventListener('mouseup', releasePointer); window.removeEventListener('blur', releasePointer) }
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('mousedown', holdPointer); window.removeEventListener('mouseup', releasePointer); window.removeEventListener('blur', releasePointer) }
   }, [])
 }
