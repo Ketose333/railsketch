@@ -1,6 +1,6 @@
 # 프로젝트 상태
 
-마지막 갱신일: 2026-10-04
+마지막 갱신일: 2026-10-05
 
 ## 현재 상태
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 9,345파일, 건물 타일 3,065개 포함(7,200개 색인 항목). 옛 프로젝트 `railsketch-beta`는 2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `e1be942`(2026-10-05), 9,345파일, 건물 타일 3,065개 포함(7,200개 색인 항목). 옛 프로젝트 `railsketch-beta`는 2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 노선 133, 역 892, 물리 선로 11,624, `completeness:draft` |
@@ -17,12 +17,13 @@
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
+- #6 방향키와 WASD 지도 이동 통일 (Closes #5). WASD를 MapLibre 방향키와 같은 방향·100px·300ms easing으로 맞추고 캡처 단계에서 버블 입력을 막아 중복 이동을 방지했다. 전체 Vitest 56파일 707 PASS·1skip, 빌드·릴리스 검사·GitHub `verify` PASS, 독립 리뷰 P1/P2/P3 잔존 0. GitHub squash `e1be942`. Cloudflare Pages Direct Upload 9,345파일 완료: [배포](https://ac019dba.railsketch.pages.dev), [기본 주소](https://railsketch.pages.dev).
 - #4 검증된 운행 연결 기반 최소 환승 참고안과 지도 조작 개선 (Closes #3). 고정 OSM 운행 관계와 물리 공유 노드에서 107개 패턴·636개 승차 구간·129개 명시 환승을 생성하고, 127개 역을 지원·765개 역을 미지원으로 구분했다(`completeness:draft`). 탐색 결과는 탑승 구간별 가상노선 참고안으로 추가하며 도보 환승은 선로로 연결하지 않는다. 양 끝 정차 노드 일치 검증을 Python·릴리스·브라우저에 적용했다. 전체 테스트: Vitest 56파일 706 PASS·1skip, Python 101 PASS, 기준망·라우팅 검증·빌드·릴리스 검사 및 GitHub `verify` PASS, 독립 리뷰 P1/P2/P3 잔존 0. GitHub squash `c822b974`. Cloudflare Pages Direct Upload 9,345파일 완료: [배포](https://c2170bff.railsketch.pages.dev), [기본 주소](https://railsketch.pages.dev).
 - #2 기준망 역 표시와 가상 노선 삭제 범위 정리 (Closes #1). 역 표시를 소속 선로에 투영하되 원천 좌표는 보존하고, 사용자 지정 위치와 역이 없는 끝점 등 가상 노선의 삭제 단위를 통일했다. 공통 아이콘 색상 토큰과 1·2·3호선 대문 아이콘, 편집 안내를 정리했다. 메인 `npm test`: 51파일 683 PASS·1skip, `npm run build` 및 `npm run verify:release` PASS, 독립 리뷰 P1/P2/P3 잔존 0. GitHub squash `0587c651`. Cloudflare Pages 직접 업로드 9,344파일 완료: [배포](https://161f37e1.railsketch.pages.dev), [기본 주소](https://railsketch.pages.dev).
 
 ## 원격 재구성 이전 기록
 
-- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 병합은 PR #2이다.
+- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 병합은 PR #6이다.
 
 ## 남은 작업
 
