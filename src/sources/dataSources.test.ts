@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { bindThemeToggle } from './main'
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const html = read('../../data-sources.html')
+const data = (name: string) => JSON.parse(read(`../../public/data/${name}.json`))
+const hrefs = new Set([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]))
+const text = html.replace(/<(script|style|svg)[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+const callout = html.match(/<aside class="callout"[\s\S]*?<\/aside>/)?.[0] ?? ''
+const officialSources: [string, string, string][] = [
+  ['서울교통공사', '15099316', '2025-08-14'], ['인천교통공사', '15083751', '2026-06-30'],
+  ['국가철도공단', '15041300', '2025-06-30'], ['국가철도공단', '15041301', '2025-12-30'], ['국가철도공단', '15041302', '2025-06-30'], ['국가철도공단', '15041303', '2025-06-30'],
+  ['국가철도공단', '15041304', '2025-06-30'], ['국가철도공단', '15041305', '2024-09-30'], ['국가철도공단', '15041306', '2024-09-30'], ['국가철도공단', '15041334', '2025-06-30'],
+  ['국가철도공단', '15041335', '2025-06-30'], ['국가철도공단', '15041333', '2025-06-30'], ['국가철도공단', '15041337', '2022-11-17'], ['국가철도공단', '15041325', '2024-10-15'],
+  ['국가철도공단', '15041326', '2024-10-15'], ['국가철도공단', '15041331', '2024-10-15'], ['국가철도공단', '15041332', '2024-10-15'], ['국가철도공단', '15041483', '2024-10-22'],
+  ['국가철도공단', '15041486', '2024-10-22'], ['국가철도공단', '15041487', '2025-06-30'], ['국가철도공단', '15067652', '2025-07-11'], ['한국철도공사', '15127532', '2024-04-01'],
+]
+
+describe('data sources page (#63)', () => {
+  it('keeps the official dataset source links and dates in a compact disclosure', () => {
+    expect(html).toContain('<details class="source-records">')
+    expect(text).toContain('공공데이터포털의 22개 역 위치 자료')
+    expect(text).toContain('2026-10-02 확인 당시 이용허락범위')
+    for (const [org, id, date] of officialSources) {
+      const row = html.match(new RegExp(`<li><a href="https://www\\.data\\.go\\.kr/data/${id}/fileData\\.do">[\\s\\S]*?</li>`))?.[0]
+      expect(row, id).toBeTruthy()
+      expect(row).toContain(`${org} 자료 ${id}`)
+      expect(row).toContain(`기준일 ${date}`)
+      expect(row).toContain('이용허락 제한 없음')
+    }
+  })
+  it('keeps core OSM, basemap, license and downloadable data links', () => {
+    const essentialLinks = [
+      'data/coverage.json', 'data/rail-lines.json', 'data/stations.json', 'data/track-segments.json', 'data/roads/index.json',
+      'https://download.geofabrik.de/asia/south-korea.html', 'https://opendatacommons.org/licenses/odbl/1-0/',
+      'https://openfreemap.org/', 'https://openmaptiles.org/', 'https://www.openstreetmap.org/copyright',
+    ]
+    for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
+    expect(text).toContain('Open Database License 1.0 (ODbL)')
+    expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
+    expect(text).toContain('자료 묶음 기준일 2026-10-03')
+  })
+  it('shows bundle counts and identifies them as draft data rather than service totals', () => {
+    const fmt = (value: number) => value.toLocaleString('en-US')
+    expect(text).toContain(`${fmt(data('rail-lines').length)}개 노선 항목`)
+    expect(text).toContain(`${fmt(data('stations').length)}개 역`)
+    expect(text).toContain(`${fmt(data('track-segments').length)}개 선로 구간`)
+    expect(text).toContain('실제 운행 서비스 개수나 전수성을 뜻하지 않습니다')
+    expect(data('coverage').completeness).toBe('draft')
+  })
+  it('states practical accuracy, scope and local-work limitations', () => {
+    for (const limit of ['조사 중', '좌표가 불확실', '2차원 도형 비교', '공개 자료에 건물은 포함하지 않습니다', '브라우저에 저장됩니다', 'JSON으로 백업하세요']) expect(callout + text).toContain(limit)
+    expect(text).toContain('현장 측량이나 공식 시설 원장을 대체하지 않으며')
+    expect(text).toContain('전수 도로망이 아닙니다')
+    expect(text).toContain('최신 고시 반영을 보장하지 않습니다')
+    expect(text).not.toMatch(/Pretendard|서울남산체|WOFF2|서체/)
+  })
+  it('drops beta naming and keeps navigation to home and editor', () => {
+    expect(html).not.toMatch(/베타|beta/i)
+    expect(hrefs.has('/')).toBe(true)
+    expect(hrefs.has('/editor')).toBe(true)
+    expect(html).toContain('<script type="module" src="/src/sources/main.ts"></script>')
+  })
+  it('toggles and stores the shared theme', () => {
+    localStorage.clear()
+    const button = document.createElement('button')
+    const root = document.createElement('div')
+    bindThemeToggle(button, root)
+    expect(root.dataset.theme).toBe('dark')
+    expect(button.getAttribute('aria-label')).toBe('라이트 모드로 전환')
+    button.click()
+    expect(root.dataset.theme).toBe('light')
+    expect(localStorage.getItem('railsketchTheme')).toBe('light')
+    expect(button.getAttribute('aria-label')).toBe('다크 모드로 전환')
+  })
+})

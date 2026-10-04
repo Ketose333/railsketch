@@ -1,0 +1,71 @@
+import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
+import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
+import { VIRTUAL_LINE_COLOR } from '../config'
+import type { Coordinate, Scenario, ScenarioRoute, ScenarioStation, StationAlong } from '../types'
+
+const MAX_POINTS = MAX_ALIGNMENT_POINTS
+const MAX_STATIONS = 500
+
+export { isCoordinate } from './alignment'
+
+/** 가상 노선 색상은 `#RRGGBB` 6자리 hex 만 허용한다(대소문자 무관, 단축형·알파·이름색 불가). */
+export const ROUTE_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
+export const isRouteColor = (value: unknown): value is string => typeof value === 'string' && ROUTE_COLOR_PATTERN.test(value)
+/** 색상을 고르지 않은 legacy 노선은 기본 파란색으로 표시한다(파일에는 필드를 덧붙이지 않는다). */
+export const routeColor = (route: Pick<ScenarioRoute, 'color'> | undefined): string => route?.color ?? VIRTUAL_LINE_COLOR
+
+const MAX_ID = 128
+const id = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= MAX_ID
+
+/** along 은 {segment 정수, t 0~1 유한수} 두 필드만 허용한다(#68). */
+function parseAlong(value: unknown): StationAlong {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('역의 선 위 위치 정보가 잘못되었습니다.')
+  const data = value as Record<string, unknown>
+  if (Object.keys(data).some(key => key !== 'segment' && key !== 't') || typeof data.segment !== 'number' || !Number.isInteger(data.segment) || data.segment < 0 || typeof data.t !== 'number' || !Number.isFinite(data.t) || data.t < 0 || data.t > 1) throw Error('역의 선 위 위치 정보가 잘못되었습니다.')
+  return { segment: data.segment, t: data.t }
+}
+/** along 이 있는 역은 노선에 그 구간이 있어야 하고, along 으로 계산한 좌표가 저장 좌표와 약 1m 안이어야 한다(무음 보정 없음). */
+function checkStationsAlong(stations: ScenarioStation[], segments: Coordinate[][]) {
+  for (const station of stations) {
+    if (!station.along) continue
+    if (!isAlongInRange(station.along, segments.length)) throw Error('역의 선 위 위치가 노선 구간 범위를 벗어났습니다.')
+    if (planarDistance(alongCoordinate(segments, station.along), station.coordinate) > ALONG_TOLERANCE_METRES) throw Error('역의 선 위 위치와 역 좌표가 일치하지 않습니다.')
+  }
+}
+
+export function parseScenario(value: unknown): Scenario {
+  if (!value || typeof value !== 'object') throw Error('올바른 시나리오 파일이 아닙니다.')
+  const data = value as Record<string, unknown>
+  if (data.schemaVersion !== 1 || !id(data.id) || typeof data.name !== 'string' || typeof data.updatedAt !== 'string' || typeof data.dataVersion !== 'string' || !Array.isArray(data.routes) || data.routes.length !== 1) throw Error('시나리오에는 노선이 정확히 하나 있어야 합니다.')
+  if (data.name.length > 100 || data.dataVersion.length > 100) throw Error('시나리오 정보가 너무 깁니다.')
+  if (Number.isNaN(Date.parse(data.updatedAt))) throw Error('시나리오 수정 시각이 올바르지 않습니다.')
+  const routeIds = new Set<string>()
+  const routes = data.routes.map((route): ScenarioRoute => {
+    if (!route || typeof route !== 'object' || !id(route.id) || typeof route.name !== 'string' || route.name.length > 100 || !route.geometry || route.geometry.type !== 'LineString' || !Array.isArray(route.geometry.coordinates) || route.geometry.coordinates.length > MAX_POINTS || !route.geometry.coordinates.every(isCoordinate) || !Array.isArray(route.stations) || route.stations.length > MAX_STATIONS) throw Error('노선 또는 좌표 형식이 잘못되었습니다.')
+    if (routeIds.has(route.id)) throw Error('중복된 노선 ID가 있습니다.')
+    routeIds.add(route.id)
+    const stationIds = new Set<string>()
+    const stations: ScenarioStation[] = route.stations.map((station: Record<string, unknown>): ScenarioStation => {
+      if (!station || typeof station !== 'object' || !id(station.id) || typeof station.name !== 'string' || station.name.length > 100 || !isCoordinate(station.coordinate) || (station.connectsToStationId !== undefined && !id(station.connectsToStationId))) throw Error('역 정보가 잘못되었습니다.')
+      if (stationIds.has(station.id)) throw Error('중복된 역 ID가 있습니다.')
+      stationIds.add(station.id)
+      const along = station.along === undefined ? undefined : parseAlong(station.along)
+      return { id: station.id, name: station.name, coordinate: [station.coordinate[0], station.coordinate[1]], ...(station.connectsToStationId !== undefined && { connectsToStationId: station.connectsToStationId }), ...(along && { along }) }
+    })
+    if (route.color !== undefined && !isRouteColor(route.color)) throw Error('노선 색상은 #RRGGBB 형식이어야 합니다.')
+    const alignment = route.alignment === undefined ? undefined : parseAlignment(route.alignment)
+    if (alignment) {
+      const expected = sampleAlignment(alignment)
+      if (expected.length !== route.geometry.coordinates.length || expected.some((point, index) => point[0] !== route.geometry.coordinates[index][0] || point[1] !== route.geometry.coordinates[index][1])) throw Error('곡선 편집 정보와 표시 선형이 일치하지 않습니다.')
+    }
+    if (stations.some(station => station.along)) checkStationsAlong(stations, sampleAlignmentSegments(alignment ?? routeAlignment(route as ScenarioRoute)))
+    return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }) }
+  })
+  return { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes }
+}
+
+export function blankScenario(dataVersion: string): Scenario {
+  return { schemaVersion: 1, id: crypto.randomUUID(), name: '새 시나리오', updatedAt: new Date().toISOString(), dataVersion, routes: [{ id: crypto.randomUUID(), name: '가상 1호선', geometry: { type: 'LineString', coordinates: [] }, stations: [] }] }
+}
+
+export function cloneScenario(scenario: Scenario): Scenario { return structuredClone(scenario) }

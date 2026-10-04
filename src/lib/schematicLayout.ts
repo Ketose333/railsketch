@@ -1,0 +1,128 @@
+import { isOfficialColor, LINE_COLORS, NEUTRAL_LINE_COLOR } from '../config'
+import type { ScenarioRoute, ScenarioStation } from '../types'
+import type { Baseline } from './baseline'
+import type { Rect } from './routeImage'
+import { schematicLineDisplayName, type NamedLine } from './lineDisplayName'
+import { stationComplexLineIds } from './stationComplexes'
+
+/** filled: 공식색 또는 같은 계통 준용색이 있어 배지를 그 색으로 채운다. official 은 출처 문서가 그 노선을 직접 지정한 색인지만 뜻한다. */
+export type TransferBadge = { lineId: string; text: string; color: string; dashed: boolean; official: boolean; filled: boolean }
+export type PlacedBadge = TransferBadge & { box: Rect; lines: string[]; lineHeight: number; shape: 'circle' | 'pill' }
+export type SchematicStop = { station: ScenarioStation; x: number; y: number; label: Rect; badges: PlacedBadge[] }
+export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; radius: number; fontSize: number; badgeSize: number }
+
+/** 저장 순서는 보존하고 선 위 정차역만 along 순서로 읽는다. */
+export function schematicStations(route: Pick<ScenarioRoute, 'stations'>): ScenarioStation[] {
+  return route.stations.filter(station => station.along).slice().sort((a, b) => a.along!.segment - b.along!.segment || a.along!.t - b.along!.t)
+}
+
+/** 가까운 역이나 색(공식·준용)을 환승 근거로 만들지 않는다. 알 수 없는 노선 ID도 중립으로 표시한다. */
+export function transferBadges(station: ScenarioStation, baseline: Pick<Baseline, 'stations' | 'lines'>, exportedServices?: readonly NamedLine[]): TransferBadge[] {
+  const connected = station.connectsToStationId ? baseline.stations.find(item => item.id === station.connectsToStationId) : undefined
+  if (station.connectsToStationId && !connected) throw Error('연결역 자료를 찾을 수 없어 노선도를 만들지 않았습니다. 기준망 자료를 다시 읽거나 기존 역 연결을 확인해 주세요.')
+  if (!connected) return []
+  const lineIds = stationComplexLineIds(connected, baseline.stations)
+  const context = exportedServices ?? baseline.lines.filter(line => lineIds.includes(line.id))
+  return lineIds.map(lineId => {
+    const line = baseline.lines.find(item => item.id === lineId)
+    const official = isOfficialColor(lineId)
+    const configured = line && Object.prototype.hasOwnProperty.call(LINE_COLORS, lineId) ? LINE_COLORS[lineId] : undefined
+    const dashed = line?.status !== 'operating'
+    const displayName = line ? schematicLineDisplayName(line, context) : '노선 정보 없음'
+    const text = displayName.replace(/^([0-9]+)호선$/, '$1')
+    return { lineId, text, color: configured?.color ?? (dashed ? NEUTRAL_LINE_COLOR.planned : NEUTRAL_LINE_COLOR.operating), dashed, official, filled: !!configured && !dashed }
+  })
+}
+
+/** 원문을 코드 포인트 경계에서 감싼다. 줄들을 연결하면 원문과 같고 생략이나 임의 약칭이 없다. */
+export function wrapBadgeText(text: string, maxWidth: number, measure: (text: string) => number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const char of text) {
+    if (measure(char) > maxWidth) throw Error('환승 노선명이 이 이미지 크기에 맞지 않습니다. 다른 이미지 크기를 선택해 주세요.')
+    if (line && measure(line + char) > maxWidth) { lines.push(line); line = '' }
+    line += char
+  }
+  if (line) lines.push(line)
+  return lines.length ? lines : ['']
+}
+
+/** 역명 폭으로 칸 수를 정하고 배지를 칸 안에서 감싼다. 실제 높이로 모든 행의 동일 간격을 예약한다. */
+export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number) => number): SchematicLayout {
+  const stations = schematicStations(route)
+  if (stations.length < 2) throw Error('노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.')
+  const badgeSize = Math.max(12, Math.round(fontSize * .8))
+  const radius = Math.max(6, fontSize * .4)
+  const gap = Math.max(12, fontSize * .8)
+  const exportedLineIds = new Set(stations.flatMap(station => {
+    const connected = baseline.stations.find(item => item.id === station.connectsToStationId)
+    return connected ? stationComplexLineIds(connected, baseline.stations) : []
+  }))
+  const exportedServices = baseline.lines.filter(line => exportedLineIds.has(line.id))
+  const prepared = stations.map(station => ({ station, width: Math.ceil(measure(station.name.trim() || '이름 없는 역', fontSize)), badges: transferBadges(station, baseline, exportedServices) }))
+  // 첫 열 후보부터 배지의 가장 넓은 한 글자와 좌우 여백을 확보한다.
+  const minimumBadgeWidth = prepared.reduce((maximum, stop) => stop.badges.reduce((width, badge) => /^\d+$/.test(badge.text) ? Math.max(width, Math.ceil(measure(badge.text, badgeSize)) + badgeSize, Math.ceil(badgeSize * 1.35) + badgeSize / 2) : [...badge.text].reduce((widest, char) => Math.max(widest, Math.ceil(measure(char, badgeSize)) + badgeSize), width), maximum), 0)
+  const contentWidth = prepared.reduce((maximum, stop) => Math.max(maximum, stop.width), Math.max(radius * 2, minimumBadgeWidth))
+  const slotWidth = contentWidth + gap * 2
+  const maxColumns = Math.min(stations.length, Math.floor(area.width / slotWidth))
+  if (maxColumns < 2) throw Error('역명이 너무 길어 노선도에 담을 수 없습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
+  const labelHeight = Math.ceil(fontSize * 1.4)
+  const lineHeight = Math.ceil(badgeSize * 1.35)
+  const prepareBadges = (columns: number) => prepared.map(stop => stop.badges.map(badge => {
+    const lines = /^\d+$/.test(badge.text) ? [badge.text] : wrapBadgeText(badge.text, area.width / columns - gap * 2 - badgeSize, text => measure(text, badgeSize))
+    const width = Math.ceil(lines.reduce((maximum, line) => Math.max(maximum, measure(line, badgeSize)), 0)) + badgeSize
+    const height = lines.length * lineHeight + badgeSize / 2
+    const shape = /^\d+$/.test(badge.text) ? 'circle' as const : 'pill' as const
+    const diameter = Math.max(width, height)
+    return { ...badge, lines, lineHeight, shape, width: shape === 'circle' ? diameter : width, height: shape === 'circle' ? diameter : height }
+  }))
+  const badgeRows = (badges: ReturnType<typeof prepareBadges>[number], columns: number) => {
+    const available = area.width / columns - gap * 2
+    const rows: typeof badges[] = []
+    let row: typeof badges = [], width = 0
+    for (const badge of badges) {
+      if (row.length && width + gap / 3 + badge.width > available) { rows.push(row); row = []; width = 0 }
+      width += (row.length ? gap / 3 : 0) + badge.width
+      row.push(badge)
+    }
+    if (row.length) rows.push(row)
+    return rows
+  }
+  // Match the grid to the available canvas shape so short routes do not form a
+  // very wide strip with large empty areas above and below.
+  let columns = Math.min(maxColumns, Math.max(2, Math.round(Math.sqrt(stations.length * area.width / area.height))))
+  let wrapped = prepareBadges(columns)
+  const rowHeight = (badges: typeof wrapped) => radius * 2 + gap * 3 + labelHeight + badges.reduce((maximum, items) => Math.max(maximum, badgeRows(items, columns).reduce((height, row) => height + Math.max(...row.map(item => item.height)) + gap / 3, 0)), 0)
+  let slotHeight = rowHeight(wrapped)
+  while (columns > 2 && Math.ceil(stations.length / columns) * slotHeight > area.height) {
+    columns--
+    wrapped = prepareBadges(columns)
+    slotHeight = rowHeight(wrapped)
+  }
+  const rows = Math.ceil(stations.length / columns)
+  if (rows * slotHeight > area.height) throw Error('정차역이나 환승 노선이 많아 이 크기의 노선도에 담을 수 없습니다. 다른 이미지 크기를 선택하거나 노선을 나눠 주세요.')
+  const stepX = area.width / columns
+  const startY = area.y + (area.height - rows * slotHeight) / 2
+  const stops = prepared.map((stop, index) => {
+    const row = Math.floor(index / columns)
+    const column = row % 2 === 0 ? index % columns : columns - 1 - index % columns
+    const x = area.x + stepX * (column + .5)
+    const y = startY + row * slotHeight + radius + gap
+    const label = { x: x - stop.width / 2, y: y + radius + gap, width: stop.width, height: labelHeight }
+    let badgeY = label.y + labelHeight + gap / 2
+    const badges = badgeRows(wrapped[index], columns).flatMap(row => {
+      const rowWidth = row.reduce((width, badge) => width + badge.width, 0) + (row.length - 1) * gap / 3
+      const rowHeight = Math.max(...row.map(badge => badge.height))
+      let badgeX = x - rowWidth / 2
+      const placed = row.map(badge => {
+        const box = { x: badgeX, y: badgeY + (rowHeight - badge.height) / 2, width: badge.width, height: badge.height }
+        badgeX += badge.width + gap / 3
+        return { ...badge, box }
+      })
+      badgeY += rowHeight + gap / 3
+      return placed
+    })
+    return { station: stop.station, x, y, label, badges }
+  })
+  return { stops, excluded: route.stations.length - stations.length, columns, rows, radius, fontSize, badgeSize }
+}

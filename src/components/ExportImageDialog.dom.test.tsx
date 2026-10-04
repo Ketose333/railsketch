@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ExportImageDialog, { type ExportImageOptions } from './ExportImageDialog'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLDivElement
+let root: Root
+beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host) })
+afterEach(() => { act(() => root.unmount()); host.remove() })
+
+function render(props: Partial<Parameters<typeof ExportImageDialog>[0]> = {}) {
+  const onExport = vi.fn<(options: ExportImageOptions) => void>()
+  const onClose = vi.fn()
+  act(() => root.render(<ExportImageDialog blockReason={null} viewport={{ width: 1366, height: 768 }} busy={false} error={null} onExport={onExport} onClose={onClose} {...props}/>))
+  return { onExport, onClose }
+}
+const button = (label: string) => [...host.querySelectorAll('button')].find(item => item.textContent?.includes(label))!
+
+describe('export image dialog (#65)', () => {
+  it('lists the four presets with their pixel sizes and defaults to X with the baseline shown', () => {
+    render()
+    const presets = [...host.querySelectorAll('.export-preset')].map(item => item.textContent)
+    expect(presets).toEqual(['X(트위터)16:91200×675', '인스타그램 세로4:51080×1350', '정사각1:11080×1080', '고해상도현재 비율 2배2732×1536'])
+    expect((host.querySelector('input[value="x"]') as HTMLInputElement).checked).toBe(true)
+    const boxes = [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
+    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(흐리게)', true], ['시나리오 이름 표시', true]])
+    expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true')
+  })
+
+  it('sends the chosen preset and options', () => {
+    const { onExport } = render()
+    act(() => (host.querySelector('input[value="instagram"]') as HTMLInputElement).click())
+    act(() => (host.querySelectorAll('input[type="checkbox"]')[0] as HTMLInputElement).click())
+    act(() => button('PNG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map' })
+  })
+
+  it('disables saving with the reason for an empty route', () => {
+    const { onExport } = render({ blockReason: '노선을 먼저 그려 주세요.' })
+    expect(host.textContent).toContain('노선을 먼저 그려 주세요.')
+    expect(button('PNG 저장').disabled).toBe(true)
+    act(() => button('PNG 저장').click())
+    expect(onExport).not.toHaveBeenCalled()
+  })
+
+  it('shows schematic exclusions and sends the chosen mode without map-only options', () => {
+    const { onExport } = render({ excludedStationCount: 3 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 3개는 제외합니다.')
+    expect(host.textContent).not.toContain('기준망 함께 표시')
+    act(() => button('PNG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic' })
+  })
+
+  it('blocks only the active mode and preserves map defaults when switching back', () => {
+    render({ schematicBlockReason: '선에 붙은 정차역이 2개 이상 필요합니다.' })
+    expect(button('PNG 저장').disabled).toBe(false)
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(button('PNG 저장').disabled).toBe(true)
+    expect(host.textContent).toContain('선에 붙은 정차역이 2개 이상 필요합니다.')
+    act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
+    expect(button('PNG 저장').disabled).toBe(false)
+    expect((host.querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('lets the user cancel while an image is being made', () => {
+    const { onClose, onExport } = render({ busy: true })
+    expect(button('만드는 중').disabled).toBe(true)
+    expect(button('만들기 취소').disabled).toBe(false)
+    act(() => button('만들기 취소').click())
+    expect(onClose).toHaveBeenCalledTimes(1)
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(onExport).not.toHaveBeenCalled()
+  })
+
+  it('labels the high-resolution preset by its capped real size', () => {
+    render({ viewport: { width: 3000, height: 1600 } })
+    expect(host.querySelectorAll('.export-preset')[3].textContent).toBe('고해상도현재 비율, 긴 변 최대 4096px4096×2185')
+  })
+
+  it('shows progress and errors, and closes on Escape when idle', () => {
+    const { onClose } = render({ error: '지도 타일을 제때 읽지 못했습니다.' })
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe('지도 타일을 제때 읽지 못했습니다.')
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(onClose).toHaveBeenCalled()
+  })
+})

@@ -1,0 +1,268 @@
+import * as maplibregl from 'maplibre-gl'
+import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
+import type { Baseline } from './baseline'
+import { baselineLineFeatures, baselinePointFeatures, scenarioLineFeatures, scenarioPointFeatures, type Visibility } from './mapFeatures'
+import { cardLayout, CARD_FONTS, cardMeta, drawRouteCard, DISCLAIMER, exportBlockReason, MAP_ATTRIBUTION, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportMode, type PresetId, type Size } from './routeImage'
+import { schematicLayout, schematicStations, transferBadges } from './schematicLayout'
+import { drawSchematicCard, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { stationNameVisible, textFreeStyle, type StationNameMode } from './editorView'
+import { routeColor } from './scenario'
+import { CARD_RAIL_CASING_WIDTH, CARD_RAIL_LINE_WIDTH, CARD_STATION_LABEL_GAP, CARD_STATION_RADIUS, fetchMapStyle, RAIL_LINE_LAYOUT, stationCirclePaint, THEME_PAINT, virtualStationCirclePaint, type Theme } from './theme'
+import type { Coordinate, Scenario } from '../types'
+
+/**
+ * 노선 이미지 내보내기(#65)의 브라우저 부분: 화면 밖에 카드 지도 칸 크기의 임시 지도를 만들어 그 지도만
+ * preserveDrawingBuffer 로 그린 뒤 캡처한다. 사용자가 보고 있는 지도는 움직이지도, 설정이 바뀌지도 않는다.
+ */
+
+export const CAPTURE_TIMEOUT_MS = 25000
+export const CAPTURE_TIMEOUT_MESSAGE = '지도 타일을 제때 읽지 못했습니다. 네트워크를 확인하고 잠시 뒤 다시 시도해 주세요.'
+export const CAPTURE_TILE_ERROR_MESSAGE = '배경 지도 일부를 읽지 못해 이미지를 만들지 않았습니다. 잠시 뒤 다시 시도해 주세요.'
+
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+const CARD_SOURCES = ['card-baseline-lines', 'card-baseline-points', 'card-route', 'card-stations'] as const
+const is = (key: string, value: string | boolean): ExpressionSpecification => ['==', ['get', key], value]
+
+export type CardMapData = { theme: Theme; includeBaseline: boolean; baselineLines: GeoJSON.FeatureCollection; baselinePoints: GeoJSON.FeatureCollection; route: GeoJSON.FeatureCollection; stations: GeoJSON.FeatureCollection }
+
+/** 정차역 원의 바깥 반지름(CSS px, 테두리 포함). 역명은 이만큼 떨어뜨려 놓는다. */
+export const CARD_STATION_DOT_CSS = CARD_STATION_LABEL_GAP
+
+/** 카드 지도 위 레이어: 흐린 기준망(선택) + 가상 노선(테마 테두리, 노선색) + 정차역 원. */
+export function addCardOverlay(map: MapInstance, data: CardMapData) {
+  const paint = THEME_PAINT[data.theme]
+  const color: ExpressionSpecification = ['get', 'color']
+  for (const id of CARD_SOURCES) map.addSource(id, { type: 'geojson', data: EMPTY })
+  if (data.includeBaseline) {
+    map.addLayer({ id: 'card-unassigned', type: 'line', source: 'card-baseline-lines', filter: ['all', is('kind', 'track'), is('assigned', false)], layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH * 0.5, 'line-opacity': 0.25 } })
+    map.addLayer({ id: 'card-tracks', type: 'line', source: 'card-baseline-lines', filter: ['all', is('kind', 'track'), is('assigned', true)], layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH, 'line-offset': ['*', ['get', 'slot'], CARD_RAIL_LINE_WIDTH], 'line-opacity': 0.42 } })
+    map.addLayer({ id: 'card-lines', type: 'line', source: 'card-baseline-lines', filter: is('kind', 'line'), layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH, 'line-opacity': 0.35 } })
+    map.addLayer({ id: 'card-baseline-stations', type: 'circle', source: 'card-baseline-points', paint: { ...stationCirclePaint(data.theme, { radius: CARD_STATION_RADIUS }), 'circle-opacity': 0.45, 'circle-stroke-opacity': 0.45 } })
+  }
+  map.addLayer({ id: 'card-route-casing', type: 'line', source: 'card-route', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.casing, 'line-opacity': Math.max(0.5, paint.casingOpacity), 'line-width': CARD_RAIL_CASING_WIDTH } })
+  map.addLayer({ id: 'card-route', type: 'line', source: 'card-route', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH } })
+  // 역명은 지도 글리프(Noto Sans) 대신 카드 2D 캔버스에 Pretendard 로 그린다(drawRouteCard).
+  map.addLayer({ id: 'card-stations', type: 'circle', source: 'card-stations', paint: virtualStationCirclePaint(data.theme, { radius: CARD_STATION_RADIUS }) })
+  const set = (id: typeof CARD_SOURCES[number], value: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource).setData(value)
+  if (data.includeBaseline) { set('card-baseline-lines', data.baselineLines); set('card-baseline-points', data.baselinePoints) }
+  set('card-route', data.route)
+  set('card-stations', data.stations)
+}
+
+/** 지도 칸 안쪽 여백(CSS px). 끝 역의 역명(역 아래쪽)이 잘리지 않도록 아래를 조금 더 둔다. */
+export function cardMapPadding(minSide: number) {
+  const side = Math.round(Math.min(72, Math.max(24, minSide * 0.14)))
+  return { top: side, right: side, bottom: side + 14, left: side }
+}
+
+/** 카드 배경 지도: 큰 지명(시·도·나라)은 노선과 겹쳐 읽기 어려우므로 뺀다. 원본 스타일은 바꾸지 않는다. */
+export function cardBaseStyle(style: StyleSpecification): StyleSpecification {
+  return { ...style, layers: style.layers.filter(layer => !(layer.type === 'symbol' && /^(?:place|label)_(?:city|state|country)/.test(layer.id))) }
+}
+
+export type CaptureOptions = { style: StyleSpecification; size: Size; pixelRatio: number; bounds: [number, number, number, number]; setup: (map: MapInstance) => void; timeoutMs?: number; signal?: AbortSignal; project?: Coordinate[] }
+/** canvas: 지도 칸 크기 그림. points: project 로 준 좌표의 그림 안 위치(화면 px, 그림 왼쪽 위 기준). */
+export type CaptureResult = { canvas: HTMLCanvasElement; points: { x: number; y: number }[] }
+
+export const EXPORT_DEADLINE_MS = 30000
+export const EXPORT_DEADLINE_MESSAGE = '이미지를 30초 안에 만들지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.'
+const CANCELLED_MESSAGE = '이미지 만들기를 취소했습니다.'
+class ExportCancelled extends Error { constructor(message = CANCELLED_MESSAGE) { super(message); this.name = 'ExportCancelled' } }
+/** 사용자가 취소한 경우(시간 초과는 아님). */
+export const isCancelled = (error: unknown) => error instanceof ExportCancelled
+
+/** 중단 신호의 이유를 사용자 오류로 바꾼다(시간 초과는 그 안내, 그 밖은 취소). */
+function abortError(signal: AbortSignal): Error {
+  const reason = signal.reason
+  return reason instanceof Error && reason.name === 'TimeoutError' ? Error(reason.message) : new ExportCancelled()
+}
+
+/** 신호가 끊기면 즉시 거절한다. 원래 작업은 계속될 수 있지만 그 결과는 버린다. */
+export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(abortError(signal))
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError(signal))
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(value => { signal.removeEventListener('abort', onAbort); resolve(value) }, error => { signal.removeEventListener('abort', onAbort); reject(error) })
+  })
+}
+
+/** 작업 전체를 하나의 마감 시간으로 감싼다. 마감이 지나면 controller 를 TimeoutError 로 끊는다. */
+export async function withDeadline<T>(task: (signal: AbortSignal) => Promise<T>, ms: number, controller = new AbortController()): Promise<T> {
+  const timeout = new Error(EXPORT_DEADLINE_MESSAGE)
+  timeout.name = 'TimeoutError'
+  const timer = setTimeout(() => controller.abort(timeout), ms)
+  try { return await abortable(task(controller.signal), controller.signal) }
+  finally { clearTimeout(timer) }
+}
+
+/** 화면 밖 임시 지도를 정확히 size(화면 px)로 그리고, 모든 타일이 올라온(idle) 뒤 render 콜백 안에서 복사한다. 중단되면 지도를 바로 정리한다. */
+export function captureMap({ style, size, pixelRatio, bounds, setup, timeoutMs = CAPTURE_TIMEOUT_MS, signal, project = [] }: CaptureOptions): Promise<CaptureResult> {
+  if (signal?.aborted) return Promise.reject(abortError(signal))
+  const container = document.createElement('div')
+  const cssWidth = size.width / pixelRatio
+  const cssHeight = size.height / pixelRatio
+  Object.assign(container.style, { position: 'fixed', left: '-30000px', top: '0', width: `${cssWidth}px`, height: `${cssHeight}px`, pointerEvents: 'none' })
+  container.setAttribute('aria-hidden', 'true')
+  document.body.appendChild(container)
+  let map: MapInstance | null = null
+  return new Promise<CaptureResult>((resolve, reject) => {
+    let done = false
+    const onAbort = () => finish(abortError(signal!))
+    const finish = (error: Error | null, result?: CaptureResult) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+      try { map?.remove() } catch { /* 이미 정리됨 */ }
+      container.remove()
+      if (error) reject(error)
+      else resolve(result!)
+    }
+    const timer = setTimeout(() => finish(Error(CAPTURE_TIMEOUT_MESSAGE)), timeoutMs)
+    signal?.addEventListener('abort', onAbort, { once: true })
+    try {
+      map = new maplibregl.Map({
+        container, style: cardBaseStyle(style), bounds, fitBoundsOptions: { padding: cardMapPadding(Math.min(cssWidth, cssHeight)), maxZoom: 15 },
+        interactive: false, attributionControl: false, pixelRatio, fadeDuration: 0,
+        canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
+      })
+    } catch (error) { finish(error instanceof Error ? error : Error('지도를 만들지 못했습니다.')); return }
+    const instance = map
+    instance.on('error', event => {
+      const sourceId = (event as { sourceId?: string }).sourceId
+      if (sourceId && (CARD_SOURCES as readonly string[]).includes(sourceId)) return
+      finish(Error(CAPTURE_TILE_ERROR_MESSAGE))
+    })
+    instance.on('load', () => {
+      if (done) return
+      try { setup(instance) } catch (error) { finish(error instanceof Error ? error : Error('지도 레이어를 만들지 못했습니다.')); return }
+      instance.once('idle', () => {
+        if (done) return
+        if (!instance.areTilesLoaded()) { finish(Error(CAPTURE_TILE_ERROR_MESSAGE)); return }
+        instance.once('render', () => {
+          if (done) return
+          const source = instance.getCanvas()
+          const copy = document.createElement('canvas')
+          copy.width = size.width
+          copy.height = size.height
+          const ctx = copy.getContext('2d')
+          if (!ctx) { finish(Error('이미지 캔버스를 만들지 못했습니다.')); return }
+          ctx.drawImage(source, 0, 0, source.width, source.height, 0, 0, size.width, size.height)
+          // project 는 CSS px(지도 컨테이너 기준)이므로 그림 px 로 바꾼다.
+          // 지도는 정수 clientWidth/Height 로 투영하고 캔버스를 올림해 만들므로, 소수일 수 있는 cssWidth 가 아니라 실제 캔버스 크기를 기준으로 한다(#69).
+          const actual = canvasCssSize(source, pixelRatio, { width: cssWidth, height: cssHeight })
+          const points = project.map(coordinate => mapPointToImage(instance.project(coordinate), actual, size))
+          finish(null, { canvas: copy, points })
+        })
+        instance.triggerRepaint()
+      })
+    })
+  })
+}
+
+/**
+ * 지도 캔버스 그림 px 기준의 CSS 크기(캔버스 크기 / pixelRatio).
+ * 배율이 소수면 size/pixelRatio 는 소수인데, 브라우저는 정수 clientWidth 로 지도를 투영하고 캔버스를 올림해 만든다.
+ * 그 캔버스를 카드 크기로 늘여 그리므로, 투영 좌표도 같은 캔버스 크기로 환산해야 원 중심과 맞는다(#69).
+ */
+export function canvasCssSize(canvas: { width: number; height: number }, pixelRatio: number, fallback: Size): Size {
+  return canvas.width > 0 && canvas.height > 0 ? { width: canvas.width / pixelRatio, height: canvas.height / pixelRatio } : fallback
+}
+
+/** 지도 컨테이너 CSS 좌표를 캡처 그림 좌표로 바꾼다(가로·세로 비율을 따로 적용). */
+export function mapPointToImage(point: { x: number; y: number }, css: Size, image: Size): { x: number; y: number } {
+  return { x: point.x * image.width / css.width, y: point.y * image.height / css.height }
+}
+
+/** 카드 글자에 쓰는 웹폰트(남산체 제목·Pretendard 본문)의 필요한 글자 조각을 받아 둔다. */
+export async function loadCardFonts(info: CardInfo, sizes: { title: number; body: number; label: number }, stationNames: string[] = []) {
+  if (typeof document === 'undefined' || !document.fonts) return
+  const body = [cardMeta(info), SITE_NAME, SITE_URL, DISCLAIMER, MAP_ATTRIBUTION, ...stationNames].join(' ')
+  await Promise.allSettled([
+    document.fonts.load(`800 ${sizes.title}px ${CARD_FONTS.display}`, info.routeName),
+    ...[500, 600, 700].map(weight => document.fonts.load(`${weight} ${sizes.body}px ${CARD_FONTS.body}`, `${info.routeName} ${body}`)),
+    document.fonts.load(`700 ${sizes.label}px ${CARD_FONTS.body}`, stationNames.join(' ') || '역'),
+  ])
+  await document.fonts.ready
+}
+
+export type ExportRequest = {
+  scenario: Scenario; baseline: Baseline; visible: Visibility; soloLineId: string | null; theme: Theme
+  preset: PresetId; viewport: Size; includeBaseline: boolean; includeScenarioName: boolean; mode?: ExportMode; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
+}
+export type ExportResult = { blob: Blob; filename: string; size: Size }
+
+/**
+ * 노선 카드 PNG 를 만든다. 실패하면 부분 이미지를 내지 않고 이유를 담은 오류를 던진다.
+ * signal 이 끊기면(취소·마감) 기다리던 단계에서 바로 멈추고 임시 지도를 정리한다.
+ */
+export async function exportRouteImage(request: ExportRequest, signal?: AbortSignal): Promise<ExportResult> {
+  const route = request.scenario.routes[0]
+  const coordinates = route?.geometry.coordinates ?? []
+  const blocked = exportBlockReason(coordinates, request.mode, route?.stations)
+  if (blocked) throw Error(blocked)
+  const size = presetSize(request.preset, request.viewport)
+  const layout = cardLayout(size.width, size.height)
+  const info: CardInfo = { routeName: route.name, color: routeColor(route), stationCount: route.stations.length, lengthKm: routeLengthKm(coordinates), scenarioName: request.includeScenarioName ? request.scenario.name : null }
+  if (request.mode === 'schematic') {
+    const stops = schematicStations(route)
+    info.stationCount = stops.length
+    const texts = [...stops.map(stop => stop.name), ...stops.flatMap(stop => transferBadges(stop, request.baseline).map(badge => badge.text)), SCHEMATIC_ATTRIBUTION]
+    await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
+    const canvas = document.createElement('canvas')
+    canvas.width = size.width
+    canvas.height = size.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw Error('이미지 캔버스를 만들지 못했습니다.')
+    const diagram = schematicLayout(route, request.baseline, layout.map, layout.labelSize, (text, fontSize) => {
+      ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+      return ctx.measureText(text).width
+    })
+    drawSchematicCard(ctx, layout, info, request.theme, diagram)
+    const blob = await abortable(new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png')), signal)
+    if (!blob) throw Error('PNG 파일을 만들지 못했습니다.')
+    return { blob, filename: routeImageFilename(`${route.name}-노선도`, size), size }
+  }
+  const bounds = routeBounds(coordinates, route.stations.map(station => station.coordinate))!
+  const fetcher: typeof fetch = (input, init) => fetch(input, { ...init, signal })
+  const [style] = await abortable(Promise.all([
+    fetchMapStyle(request.theme, fetcher).catch(error => { if (signal?.aborted) throw error; throw Error('배경 지도 스타일을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.') }),
+    loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, route.stations.map(station => station.name)),
+  ]), signal)
+  const stations: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: scenarioPointFeatures(request.scenario).features.filter(feature => feature.properties?.kind === 'station') }
+  const capture = await captureMap({
+    style: request.stationNameMode === 'hidden' ? textFreeStyle(style) : style, size: { width: layout.map.width, height: layout.map.height }, pixelRatio: layout.pixelRatio, bounds, signal,
+    project: route.stations.map(station => station.coordinate),
+    setup: map => addCardOverlay(map, {
+      theme: request.theme, includeBaseline: request.includeBaseline,
+      baselineLines: request.includeBaseline ? baselineLineFeatures(request.baseline, request.visible, request.soloLineId) : EMPTY,
+      baselinePoints: request.includeBaseline ? baselinePointFeatures(request.baseline, request.visible, request.soloLineId) : EMPTY,
+      route: scenarioLineFeatures(request.scenario), stations,
+    }),
+  })
+  const canvas = document.createElement('canvas')
+  canvas.width = size.width
+  canvas.height = size.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw Error('이미지 캔버스를 만들지 못했습니다.')
+  // 역명은 지도 글리프 대신 카드 글꼴로 직접 그린다(지도 그림 좌표 → 카드 좌표는 지도 칸 원점만큼 평행 이동).
+  const labels = route.stations.map((station, index) => ({ name: station.name, x: layout.map.x + capture.points[index].x, y: layout.map.y + capture.points[index].y })).filter((_label, index) => stationNameVisible(request.stationNameMode ?? 'all', index, request.selectedStationIndex ?? null))
+  drawRouteCard(ctx, layout, info, request.theme, capture.canvas, { labels, dotRadius: CARD_STATION_DOT_CSS * layout.pixelRatio })
+  const blob = await abortable(new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png')), signal)
+  if (!blob) throw Error('PNG 파일을 만들지 못했습니다.')
+  return { blob, filename: routeImageFilename(route.name, size), size }
+}
+
+/** Blob 을 파일로 내려받게 한다(임시 URL 은 곧 해제). */
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

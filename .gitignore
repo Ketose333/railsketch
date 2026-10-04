@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.local
+*.tsbuildinfo
+public/maplibre-gl-worker.mjs
+public/maplibre-gl-shared.mjs
+__pycache__/
+*.pyc
+.playwright-mcp/
+
+# 건물 장애물 타일은 생성물(약 140MB+)이라 커밋하지 않는다. scripts/build_obstacles.py로 재생성.
+public/data/obstacles/building/

@@ -1,0 +1,6 @@
+[
+{"id":"w131309897#1","kind":"waterway","geometry":{"type":"LineString","coordinates":[[126.854641,36.983931],[126.847544,36.9807],[126.845978,36.98]]}},
+{"id":"w686149318#0","kind":"waterway","geometry":{"type":"LineString","coordinates":[[126.86,36.980149],[126.858802,36.981728],[126.857347,36.983795],[126.857052,36.984071]]}},
+{"id":"w686149321#0","kind":"waterway","geometry":{"type":"LineString","coordinates":[[126.857052,36.984071],[126.855849,36.984468]]}},
+{"id":"w686149322#0","kind":"waterway","geometry":{"type":"LineString","coordinates":[[126.855849,36.984468],[126.854641,36.983931]]}}
+]

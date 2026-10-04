@@ -1,0 +1,4 @@
+# 장애물 타일 index의 bytes가 실제 파일 크기와 일치하도록 줄바꿈 변환을 막는다.
+public/data/** -text
+# 보조 증거도 재생성된 파일 바이트를 플랫폼별 줄바꿈 변환 없이 보존한다.
+docs/audit/track-evidence.json -text

@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { act, type ComponentProps } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Coordinate } from '../types'
+import { blankScenario } from '../lib/scenario'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+type Hit = { layer: { id: string }; properties: { kind: string; index: number }; geometry: { type: string; coordinates: Coordinate } }
+type Mouse = { point: { x: number; y: number }; lngLat: { lng: number; lat: number }; originalEvent: { button: number; shiftKey: boolean }; preventDefault: () => void }
+let instance: FakeMap
+class FakeMap {
+  handlers = new Map<string, (event: Mouse) => void>()
+  sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>()
+  layers = new Map<string, { paint?: Record<string, unknown> }>()
+  points: Hit[] = []
+  hasLine = true
+  dragPan = { enable: vi.fn(), disable: vi.fn() }
+  setLayoutProperty = vi.fn()
+  setPaintProperty = vi.fn()
+  setFilter = vi.fn()
+  getStyle() { return { layers: [{ id: 'background-name', type: 'symbol', layout: { 'text-field': '{name}', 'icon-image': 'city' } }] } }
+  remove = vi.fn()
+  constructor() { instance = this }
+  on(name: string, handler: (event: Mouse) => void) { this.handlers.set(name, handler) }
+  emit(name: string, event: Mouse) { this.handlers.get(name)?.(event) }
+  addControl() {}
+  getSource(id: string) { return this.sources.get(id) }
+  addSource(id: string) { this.sources.set(id, { setData: vi.fn() }) }
+  addLayer(layer: { id: string; paint?: Record<string, unknown> }) { this.layers.set(layer.id, layer) }
+  getLayer() { return {} }
+  project(coordinate: Coordinate) { return { x: coordinate[0], y: coordinate[1] } }
+  queryRenderedFeatures(_point: unknown, { layers }: { layers: string[] }) {
+    if (layers.includes('vertices')) return this.points
+    if (layers.includes('virtual-line')) return this.hasLine ? [{}] : []
+    return []
+  }
+}
+vi.mock('maplibre-gl', () => ({ Map: FakeMap, setWorkerUrl: vi.fn(), NavigationControl: class {}, AttributionControl: class {} }))
+vi.mock('../lib/theme', async original => ({ ...await original<typeof import('../lib/theme')>(), fetchMapStyle: () => new Promise(() => {}) }))
+const { default: MapCanvas } = await import('./MapCanvas')
+let root: Root, container: HTMLDivElement, props: ComponentProps<typeof MapCanvas>
+const event = (x: number, shiftKey = false, button = 0): Mouse => ({ point: { x, y: 0 }, lngLat: { lng: 127 + x / 1000, lat: 37.5 }, originalEvent: { button, shiftKey }, preventDefault: vi.fn() })
+const emit = async (name: string, mouse: Mouse) => act(async () => instance.emit(name, mouse))
+beforeEach(async () => {
+  container = document.createElement('div'); document.body.append(container); root = createRoot(container)
+  const scenario = blankScenario('fixture'); scenario.routes[0].geometry.coordinates = [[127, 37.5], [127.01, 37.5]]
+  props = { scenario, selected: null, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, visible: { operating: true, construction: true, approved: true, basic_plan: true, network_plan: true, concept: true }, mode: 'select', selectedLineId: null, selectedExistingStationId: null, theme: 'light', mapRef: { current: null }, onAddVertex: vi.fn(), onAddStation: vi.fn(), onConnect: vi.fn(), onSelect: vi.fn(), onSelectExistingStation: vi.fn(), onDragStart: vi.fn(), onDragEnd: vi.fn(), onDrag: vi.fn(), onMessage: vi.fn() }
+  await act(async () => root.render(<MapCanvas {...props}/>))
+})
+afterEach(async () => { await act(async () => root.unmount()); container.remove() })
+
+it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 색을 즉시 갱신한다', async () => {
+  props.scenario.routes[0].stations = [
+    { id: 'on', name: '연결역', coordinate: [127, 37.5], along: { segment: 0, t: 0 }, connectsToStationId: 'existing' },
+    { id: 'off', name: '선 밖 역', coordinate: [127, 37.6] },
+  ]
+  await emit('style.load', event(0))
+  const source = instance.sources.get('scenario-points')!
+  const stations = () => (source.setData.mock.lastCall![0] as GeoJSON.FeatureCollection).features.filter(feature => feature.properties?.kind === 'station').map(feature => feature.properties)
+  expect(stations()).toMatchObject([{ onLine: true, color: '#0054A6' }, { onLine: false, color: '#0054A6' }])
+  for (const color of ['#ffffff', '#12151c', '#e11d48']) {
+    const scenario = { ...props.scenario, routes: [{ ...props.scenario.routes[0], color }] }
+    await act(async () => root.render(<MapCanvas {...props} scenario={scenario}/>))
+    expect(stations()).toMatchObject([{ onLine: true, color }, { onLine: false, color }])
+    expect(instance.layers.get('virtual-stations')!.paint!['circle-stroke-color']).toEqual(['get', 'color'])
+    expect(scenario.routes[0].stations[0].connectsToStationId).toBe('existing')
+  }
+  expect(instance.layers.has('virtual-station-casing')).toBe(false)
+  expect(instance.layers.get('virtual-stations')!.paint).toMatchObject({ 'circle-radius': instance.layers.get('existing-stations')!.paint!['circle-radius'], 'circle-stroke-width': instance.layers.get('existing-stations')!.paint!['circle-stroke-width'] })
+})
+
+it('3px 미만 몸통 움직임은 구간 클릭이고 undo 드래그 콜백은 시작하지 않는다', async () => {
+  await emit('mousedown', event(0)); await emit('mousemove', event(2)); await emit('mouseup', event(2)); await emit('click', event(2))
+  expect(props.onDragStart).not.toHaveBeenCalled()
+  expect(props.onDrag).not.toHaveBeenCalled()
+  expect(props.onSelect).toHaveBeenLastCalledWith({ kind: 'segment', index: 0 })
+})
+it('몸통 드래그는 시작 좌표를 유지하고 mouseup 뒤 click을 한 번만 억제한다', async () => {
+  await emit('mousedown', event(0)); await emit('mousemove', event(3)); await emit('mousemove', event(8)); await emit('mouseup', event(8)); await emit('click', event(8))
+  expect(props.onDragStart).toHaveBeenCalledTimes(1)
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'route', origin: [127, 37.5] }, [127.008, 37.5])
+  expect(props.onSelect).not.toHaveBeenCalled()
+  await emit('mousedown', event(0)); await emit('mouseup', event(0)); await emit('click', event(0))
+  expect(props.onSelect).toHaveBeenCalledWith({ kind: 'segment', index: 0 })
+})
+it('겹친 역과 앵커는 앵커를 잡고 Shift 드래그는 역을 잡는다', async () => {
+  instance.points = ['virtual-station-hit', 'vertices'].map(id => ({ layer: { id }, properties: { kind: id === 'vertices' ? 'vertex' : 'station', index: 0 }, geometry: { type: 'Point', coordinates: [0, 0] } }))
+  await emit('mousedown', event(0)); await emit('mousemove', event(3)); await emit('mouseup', event(3))
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'vertex', index: 0 }, [127.003, 37.5])
+  await emit('mousedown', event(0, true)); await emit('mousemove', event(3, true)); await emit('mouseup', event(3, true))
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'station', index: 0 }, [127.003, 37.5])
+})
+it('우클릭이나 선택 도구 밖에서는 노선 드래그를 시작하지 않는다', async () => {
+  await emit('mousedown', event(0, false, 2)); await emit('mousemove', event(8)); await emit('mouseup', event(8))
+  expect(props.onDragStart).not.toHaveBeenCalled()
+  await act(async () => root.render(<MapCanvas {...props} mode="draw"/>))
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); await emit('mouseup', event(8))
+  expect(props.onDragStart).not.toHaveBeenCalled()
+})
+
+it('선택 역명은 가상·기준망 선택을 함께 유지하고 숨김/테마 재로드를 복구한다', async () => {
+  await act(async () => root.render(<MapCanvas {...props} stationNameMode="selected" selected={{ kind: 'station', index: 2 }}/>))
+  await emit('style.load', event(0))
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('virtual-station-labels', 'visibility', 'none')
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('selected-virtual-station-label', 'visibility', 'visible')
+  expect(instance.setFilter).toHaveBeenCalledWith('selected-virtual-station-label', ['all', ['==', ['get', 'kind'], 'station'], ['==', ['get', 'index'], 2]])
+  await act(async () => root.render(<MapCanvas {...props} stationNameMode="hidden"/>))
+  await emit('style.load', event(0))
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('background-name', 'text-field', '')
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('selected-existing-station-label', 'visibility', 'none')
+  await act(async () => root.render(<MapCanvas {...props} stationNameMode="all"/>))
+  await emit('style.load', event(0))
+  expect(instance.setLayoutProperty).toHaveBeenLastCalledWith('background-name', 'text-field', '{name}')
+})
+it('감상용 보기에서는 선과 역을 남기고 클릭/드래그 편집을 차단한다', async () => {
+  await act(async () => root.render(<MapCanvas {...props} viewing mode="draw"/>))
+  await emit('style.load', event(0))
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('vertices', 'visibility', 'none')
+  expect(instance.setLayoutProperty).toHaveBeenCalledWith('selected-virtual-segment', 'visibility', 'none')
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); await emit('click', event(8))
+  expect(props.onAddVertex).not.toHaveBeenCalled(); expect(props.onDragStart).not.toHaveBeenCalled()
+  await act(async () => root.render(<MapCanvas {...props} viewing={false} mode="draw"/>))
+  await emit('click', event(8)); expect(props.onAddVertex).toHaveBeenCalled()
+})
+it('드래그 도중 blur는 종료하고 다음 제스처의 편집을 막지 않는다', async () => {
+  await emit('mousedown', event(0)); await emit('mousemove', event(8))
+  await act(async () => window.dispatchEvent(new Event('blur')))
+  expect(props.onDragEnd).toHaveBeenCalledTimes(1)
+  expect(instance.dragPan.enable).toHaveBeenCalled()
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); expect(props.onDragStart).toHaveBeenCalledTimes(2)
+})

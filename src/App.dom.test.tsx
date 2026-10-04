@@ -1,0 +1,311 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Coordinate, Scenario } from './types'
+import type { DragTarget, Selected } from './components/InspectorPanel'
+import { MAX_ALIGNMENT_POINTS } from './lib/alignment'
+import { planarDistance } from './lib/stationAlong'
+import { UNMEASURABLE_MESSAGE } from './lib/stationEditing'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+// 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다(#68).
+type MapProps = { scenario: Scenario; selected: Selected; mode: string; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
+let map: MapProps
+let roadRequest: { signal: AbortSignal; resolve: (path: Coordinate[]) => void } | null = null
+vi.mock('./components/MapCanvas', () => ({ default: (props: MapProps) => { map = props; return null } }))
+vi.mock('./lib/baseline', async original => ({ ...await original<typeof import('./lib/baseline')>(), loadBaseline: () => Promise.resolve({ coverage: null, lines: [], tracks: [], error: null, stations: [
+  { id: 'existing-a', name: '기준망 역', coordinate: [127.02, 37.51], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
+  { id: 'existing-mid', name: '중간 역', coordinate: [127.015, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
+  { id: 'existing-limit', name: '한도 경계 역', coordinate: [127.015005, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
+] }) }))
+vi.mock('./lib/storage', async original => ({ ...await original<typeof import('./lib/storage')>(), listScenarios: () => Promise.resolve({ items: [], skipped: 0 }) }))
+vi.mock('./lib/obstacleTiles', async original => {
+  const actual = await original<typeof import('./lib/obstacleTiles')>()
+  class QuietStore extends actual.ObstacleTileStore { start() {} request() {} }
+  return { ...actual, ObstacleTileStore: QuietStore }
+})
+vi.mock('./lib/roads', async original => ({ ...await original<typeof import('./lib/roads')>(), findRoadPath: (_store: unknown, _a: Coordinate, _b: Coordinate, signal: AbortSignal) => new Promise<Coordinate[]>(resolve => { roadRequest = { signal, resolve } }) }))
+const { default: App } = await import('./App')
+
+let container: HTMLDivElement
+let root: Root
+beforeEach(async () => {
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  await act(async () => { root.render(<App/>) })
+})
+afterEach(async () => { await act(async () => root.unmount()); container.remove() })
+
+const route = () => map.scenario.routes[0]
+const ids = () => route().stations.map(station => station.name)
+const run = async (fn: () => void) => { await act(async () => { fn() }) }
+const undo = async () => run(() => (container.querySelector('button[title="실행 취소"]') as HTMLButtonElement).click())
+const A: Coordinate = [127, 37.5], B: Coordinate = [127.01, 37.5]
+// 지도 대신 클릭 지점과 선 위 점의 거리(m)로 24px 판정을 흉내 낸다.
+const add = (point: Coordinate, metres = 30) => map.onAddStation(point, coordinate => planarDistance(point, coordinate) <= metres)
+const inputText = (input: HTMLInputElement, value: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+const stationNameInput = () => container.querySelector('.selected-card .field-label input') as HTMLInputElement
+
+describe('App 기존 역 연결과 이름 맞추기 (#74)', () => {
+  it.each(['지도', '검색'])('%s 연결은 직접 지은 이름도 기준망 이름으로 바꾸고 한 번 undo로 함께 되돌린다', async source => {
+    await run(() => add(A))
+    await run(() => add(B))
+    await run(() => inputText(stationNameInput(), '직접 지은 이름'))
+    expect(route().stations[1].name).toBe('직접 지은 이름')
+    const before = map.scenario
+    await run(() => (container.querySelector('button[aria-keyshortcuts="4 V"]') as HTMLButtonElement).click())
+    if (source === '지도') {
+      // 콜백 이름과 다른 경우에도 기준망 ID로 조회한 실제 이름을 사용한다.
+      await run(() => map.onConnect('existing-a', '오래된 지도 이름'))
+    } else {
+      await run(() => inputText(container.querySelector('input[type="search"]') as HTMLInputElement, '기준망'))
+      const result = [...container.querySelectorAll<HTMLButtonElement>('.station-search-section button')].find(button => button.textContent!.includes('기준망 역'))!
+      expect(result).toBeTruthy()
+      await run(() => result.click())
+    }
+    const connected = route().stations[1]
+    expect(connected).toEqual({ ...before.routes[0].stations[1], name: '기준망 역', coordinate: [127.02, 37.51], connectsToStationId: 'existing-a' })
+    expect(route().alignment!.anchors[route().alignment!.anchors.length - 1]).toEqual([127.02, 37.51])
+    expect(route().geometry.coordinates[route().geometry.coordinates.length - 1]).toEqual([127.02, 37.51])
+    expect(map.mode).toBe('select')
+    expect(container.querySelector('.status-toast')!.textContent).toBe('기존 역 기준망 역에 연결하고 역 이름을 맞췄습니다.')
+    await undo()
+    expect(map.scenario).toBe(before)
+  })
+
+  it('연결 후 이름 편집은 연결을 유지하고 해제는 현재 이름을 유지한다', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    await run(() => map.onConnect('existing-a', '기준망 역'))
+    await run(() => inputText(stationNameInput(), '바꾼 이름'))
+    const edited = route().stations[1]
+    expect(edited.name).toBe('바꾼 이름')
+    expect(edited.connectsToStationId).toBe('existing-a')
+    await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '기존 역 연결 해제')!.click())
+    expect(route().stations[1]).toEqual({ id: edited.id, name: '바꾼 이름', coordinate: edited.coordinate, along: edited.along })
+  })
+
+  it('기준망에 없는 역 ID는 연결하거나 이름을 바꾸지 않는다', async () => {
+    await run(() => add(A))
+    const before = map.scenario
+    await run(() => map.onConnect('missing', '알 수 없는 역'))
+    expect(map.scenario).toBe(before)
+    expect(container.querySelector('.status-toast')!.textContent).toBe('기존 역 자료를 찾을 수 없습니다.')
+  })
+
+  it('중간 선형 연결로 정차역 순서가 바뀌어도 연결한 역을 선택해 이름을 편집한다', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    await run(() => add([127.02, 37.5]))
+    const connectedId = route().stations.find(station => station.name === '새 역 2')!.id
+
+    await run(() => map.onSelect({ kind: 'vertex', index: 0 }))
+    await run(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true })))
+    const connectedIndex = route().stations.findIndex(station => station.id === connectedId)
+    expect(route().stations[connectedIndex].along).toBeUndefined()
+    expect(connectedIndex).toBeGreaterThan(0)
+
+    await run(() => map.onSelect({ kind: 'station', index: connectedIndex }))
+    await run(() => map.onConnect('existing-mid', '중간 역'))
+
+    const reorderedIndex = route().stations.findIndex(station => station.id === connectedId)
+    expect(reorderedIndex).not.toBe(connectedIndex)
+    expect(map.selected).toEqual({ kind: 'station', index: reorderedIndex })
+    expect(route().stations.find(station => station.id === connectedId)).toMatchObject({ id: connectedId, name: '중간 역', connectsToStationId: 'existing-mid', coordinate: [127.015, 37.5] })
+    await run(() => inputText(stationNameInput(), '편집된 중간 역'))
+    expect(route().stations.find(station => station.id === connectedId)).toMatchObject({ id: connectedId, name: '편집된 중간 역' })
+  })
+
+  it('선형 점 한도를 넘는 기준역 연결은 이벤트 예외 대신 오류 안내를 표시한다', async () => {
+    const points = Array.from({ length: MAX_ALIGNMENT_POINTS }, (_, index): Coordinate => [127 + index * 0.00001, 37.5])
+    const targetRoute = route()
+    targetRoute.geometry.coordinates = points
+    targetRoute.alignment = { anchors: points, controls: Array.from({ length: points.length - 1 }, () => null) }
+    targetRoute.stations = [{ id: 'limit-station', name: '선 밖 역', coordinate: [127.005, 37.6] }]
+
+    await run(() => map.onSelect({ kind: 'station', index: 0 }))
+    await expect(run(() => map.onConnect('existing-limit', '오래된 지도 이름'))).resolves.toBeUndefined()
+
+    expect(container.querySelector('.status-toast')!.textContent).toBe('곡선 편집점과 제어점 정보가 올바르지 않습니다.')
+    expect(route().stations[0]).toMatchObject({ id: 'limit-station', name: '선 밖 역' })
+    expect(route().stations[0].connectsToStationId).toBeUndefined()
+  })
+})
+
+describe('App station tool and drag on the line (#68)', () => {
+  it('draws with the station tool, keeps the tool while extending, and records one undo per click', async () => {
+    await run(() => add(A))
+    expect(route().stations).toHaveLength(1)
+    expect(route().stations[0].along).toBeUndefined()
+    await run(() => add(B))
+    expect(route().stations.map(station => station.along)).toEqual([{ segment: 0, t: 0 }, { segment: 0, t: 1 }])
+    expect(map.mode).toBe('select') // 도구를 고르지 않고 콜백만 불렀으므로 처음 모드 그대로
+    const beforeSnap = map.scenario
+    await run(() => add([127.005, 37.5001]))
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 2'])
+    expect(map.selected).toEqual({ kind: 'station', index: 1 })
+    expect(map.mode).toBe('select')
+    await undo()
+    expect(map.scenario).toBe(beforeSnap)
+    await undo()
+    expect(route().stations).toHaveLength(1)
+    expect(route().alignment!.anchors).toEqual([A])
+  })
+
+  it('keeps the station tool after an extension and returns to select after snapping onto the line', async () => {
+    await run(() => (container.querySelector('button[aria-keyshortcuts="3 C"]') as HTMLButtonElement).click())
+    expect(map.mode).toBe('station')
+    await run(() => add(A))
+    await run(() => add(B))
+    expect(map.mode).toBe('station')
+    await run(() => add([127.02, 37.5]))
+    expect(map.mode).toBe('station')
+    expect(route().alignment!.anchors).toHaveLength(3)
+    await run(() => add([127.015, 37.5]))
+    expect(map.mode).toBe('select')
+  })
+
+  it('adds nothing and explains when the distance to the line cannot be judged', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    const before = map.scenario
+    await run(() => map.onAddStation([127.005, 37.6], () => null))
+    expect(map.scenario).toBe(before)
+    expect(container.querySelector('.status-toast')!.textContent).toBe(UNMEASURABLE_MESSAGE)
+  })
+
+  it('moves a line station only along the line during a drag, as one undo step', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    await run(() => add([127.002, 37.5]))
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 2'])
+    const beforeDrag = map.scenario
+    // '새 역 3'(배열 1번)을 잡고 끝 쪽으로 끈다. 지도는 드래그 내내 처음 잡은 배열 번호(1)를 넘긴다.
+    const target = { kind: 'station' as const, index: 1 }
+    await run(() => map.onSelect(target))
+    await run(() => { map.onDragStart(); map.onDrag(target, [127.006, 37.5005]) })
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 2'])
+    await run(() => map.onDrag(target, [127.0105, 37.5005]))
+    // 선 밖으로 끌어도 선 위 가장 가까운 점에 놓이고, 끝 역(t=1)은 움직이지 않는다.
+    await run(() => map.onDrag(target, [127.009, 37.501]))
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 2'])
+    const dragged = route().stations.find(station => station.name === '새 역 3')!
+    expect(dragged.along!.t).toBeCloseTo(0.9, 6)
+    expect(route().stations.find(station => station.name === '새 역 2')!.along).toEqual({ segment: 0, t: 1 })
+    expect(map.selected).toEqual({ kind: 'station', index: 1 })
+    await run(() => map.onDragEnd())
+    await undo()
+    expect(map.scenario).toBe(beforeDrag)
+  })
+
+  it('remaps the selection and keeps moving the same id when the drag reorders stations', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    await run(() => add([127.002, 37.5]))
+    await run(() => add([127.008, 37.5]))
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 4', '새 역 2'])
+    const beforeDrag = map.scenario
+    const target = { kind: 'station' as const, index: 1 }
+    await run(() => map.onSelect(target))
+    await run(() => { map.onDragStart(); map.onDrag(target, [127.009, 37.5]) })
+    expect(ids()).toEqual(['새 역 1', '새 역 4', '새 역 3', '새 역 2'])
+    expect(map.selected).toEqual({ kind: 'station', index: 2 })
+    // 지도는 여전히 index 1 을 넘기지만(이제 '새 역 4' 자리) 계속 '새 역 3' 이 움직여야 한다.
+    await run(() => map.onDrag(target, [127.001, 37.5]))
+    expect(ids()).toEqual(['새 역 1', '새 역 3', '새 역 4', '새 역 2'])
+    expect(route().stations[1].along!.t).toBeCloseTo(0.1, 6)
+    expect(route().stations[2].along!.t).toBeCloseTo(0.8, 6)
+    expect(map.selected).toEqual({ kind: 'station', index: 1 })
+    await run(() => map.onDragEnd())
+    await undo()
+    expect(map.scenario).toBe(beforeDrag)
+  })
+})
+
+
+describe('App 노선 평행 이동 (#73)', () => {
+  it('몸통을 여러 번 끌어도 시작 노선에 누적 delta를 적용하고 undo 한 번으로 되돌린다', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    const before = map.scenario
+    const target: DragTarget = { kind: 'route', origin: [127.005, 37.5] }
+    await run(() => { map.onDragStart(); map.onDrag(target, [127.015, 37.51]) })
+    await run(() => map.onDrag(target, [127.025, 37.52]))
+    expect(route().alignment!.anchors[0][0]).toBeCloseTo(127.02)
+    expect(route().alignment!.anchors[0][1]).toBeCloseTo(37.52)
+    expect(route().stations[0].coordinate).toEqual(route().alignment!.anchors[0])
+    expect(route().stations[0].along).toEqual({ segment: 0, t: 0 })
+    const lastValid = map.scenario
+    await run(() => map.onDrag(target, [181, 37.52]))
+    expect(map.scenario).toBe(lastValid)
+    expect(container.querySelector('.status-toast')!.textContent).toContain('지원 범위 밖')
+    await run(() => map.onDragEnd())
+    await undo()
+    expect(map.scenario).toBe(before)
+  })
+
+  it('앵커를 끌면 그 위의 along 역이 함께 움직이며 undo 한 번이다', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    const before = map.scenario
+    const target: DragTarget = { kind: 'vertex', index: 0 }
+    await run(() => { map.onDragStart(); map.onDrag(target, [127.001, 37.501]) })
+    await run(() => map.onDrag(target, [127.002, 37.502]))
+    expect(route().stations[0].coordinate).toEqual([127.002, 37.502])
+    expect(route().stations[0].along).toEqual({ segment: 0, t: 0 })
+    await run(() => map.onDragEnd())
+    await undo()
+    expect(map.scenario).toBe(before)
+  })
+})
+
+
+it('도로 참고 해제 개수는 시작 노선을 기준으로 안내하고 undo로 원래 경로를 복원한다', async () => {
+  await run(() => add(A))
+  await run(() => add(B))
+  const path: Coordinate[] = [A, [127.005, 37.501], B]
+  // 기존 도로 참고 파일을 연 상태의 fixture를 준비한다.
+  route().alignment!.paths = [path]
+  route().geometry.coordinates = path
+  const before = map.scenario
+  const target: DragTarget = { kind: 'route', origin: [127.005, 37.5] }
+  await run(() => { map.onDragStart(); map.onDrag(target, [127.015, 37.51]) })
+  expect(route().alignment!.paths).toBeUndefined()
+  await run(() => map.onDrag(target, [127.025, 37.52]))
+  expect(container.querySelector('.status-toast')!.textContent).toBe('도로 따라가기 구간 1개를 해제했습니다. 다시 적용해 주세요.')
+  await run(() => map.onDragEnd())
+  await undo()
+  expect(map.scenario).toBe(before)
+  expect(route().alignment!.paths).toEqual([path])
+})
+
+it('역명과 감상 모드는 저장 데이터와 이력을 바꾸지 않고 편집 도구를 안전하게 복구한다', async () => {
+  await run(() => add(A)); await run(() => add(B))
+  const before = map.scenario
+  const select = container.querySelector('select[aria-label="지도 역명 표시"]') as HTMLSelectElement
+  await run(() => { select.value = 'hidden'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '감상용 보기')!.click())
+  expect(map.scenario).toBe(before)
+  expect(container.querySelector('.selected-card')).toBeNull()
+  expect((container.querySelector('button[aria-keyshortcuts="2 X"]') as HTMLButtonElement).disabled).toBe(true)
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '편집으로 돌아가기')!.click())
+  expect(map.scenario).toBe(before); expect(select.value).toBe('hidden'); expect(map.mode).toBe('select')
+  await undo(); expect(route().stations).toHaveLength(1)
+})
+it('도로 찾기 중 감상 보기로 전환하면 요청을 취소하고 늦은 경로를 적용하지 않는다', async () => {
+  await run(() => add(A)); await run(() => add(B)); await run(() => map.onSelect({ kind: 'segment', index: 0 }))
+  await run(() => (container.querySelector('.road-button') as HTMLButtonElement).click())
+  const request = roadRequest!
+  expect(request.signal.aborted).toBe(false)
+  const before = map.scenario
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '감상용 보기')!.click())
+  expect(request.signal.aborted).toBe(true)
+  await act(async () => { request.resolve([A, [127.005, 37.504], B]); await Promise.resolve() })
+  expect(map.scenario).toBe(before)
+})

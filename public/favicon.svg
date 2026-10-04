@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 아이콘 path: Lucide "train-front" (https://lucide.dev/icons/train-front), ISC License, Copyright (c) Lucide Contributors -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4fd8"/></linearGradient></defs>
+  <rect width="32" height="32" rx="8" fill="url(#g)"/>
+  <g transform="translate(5 5) scale(0.9167)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/>
+    <path d="m9 15-1-1"/>
+    <path d="m15 15 1-1"/>
+    <path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/>
+    <path d="m8 19-2 3"/>
+    <path d="m16 19 2 3"/>
+  </g>
+</svg>

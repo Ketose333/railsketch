@@ -1,0 +1,67 @@
+/* 대문(#63): 상단 워드마크 + 큰 질문형 제목 + 색 칩 카드 3장 + 알약 하단 링크. 토큰은 theme.css 공용.
+   #65: 데스크톱(1366×768 이상)에서는 세로 스크롤 없이 한 화면에 들어간다. 세로 간격은 화면 높이(vh)에 맞춰 줄고,
+   모바일(좁은 화면)은 세로 스크롤을 허용한다. */
+.landing { word-break: keep-all; overflow-wrap: anywhere; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); background-image: radial-gradient(1200px 520px at 50% -180px, var(--accent-soft), transparent 70%); }
+.landing a { text-decoration: none; }
+/* 문장 안의 구(phrase)는 한 덩어리로 줄바꿈한다. 구 하나가 줄보다 길면 그 안에서만 접힌다. */
+.landing .phrase { display: inline-block; }
+
+.landing-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(1120px, 100%); margin: 0 auto; padding: clamp(12px, 2vh, 20px) 24px; }
+.landing-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); border-radius: 12px; }
+.landing-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #3b82f6 0%, #1d4fd8 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.landing-wordmark { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.landing-actions { display: flex; align-items: center; gap: 6px; }
+.landing-nav-link { padding: 8px 12px; border-radius: 999px; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+.landing-nav-link:hover { color: var(--text); background: var(--surface-3); }
+.landing-icon-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-muted); }
+.landing-icon-button:hover { color: var(--text); background: var(--surface-3); }
+
+.landing-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: min(1120px, 100%); margin: 0 auto; padding: 0 24px clamp(8px, 2vh, 24px); }
+
+.landing-hero { text-align: center; padding: clamp(8px, 3vh, 40px) 0 clamp(16px, 3.5vh, 36px); }
+.landing-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(32px, min(6vw, 7vh), 58px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance; }
+.landing-lede { max-width: 720px; margin: clamp(10px, 1.6vh, 16px) auto 0; color: var(--text-muted); font-size: clamp(15px, 2vw, 18px); line-height: 1.6; }
+.landing-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: clamp(14px, 2.4vh, 24px) 0 0; padding: 0; list-style: none; }
+.landing-stats li { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: 13px; }
+.landing-stats strong { color: var(--text); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing-stats .landing-stat-draft { color: var(--cat-amber-fg); font-weight: 700; }
+
+.landing-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.landing-card { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(16px, 2.6vh, 24px) 22px clamp(16px, 2.4vh, 22px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface-solid); box-shadow: 0 1px 0 var(--border); transition: border-color 0.15s, transform 0.15s; }
+.landing-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.landing-card-head { display: flex; align-items: center; gap: 12px; }
+.landing-chip { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 13px; }
+.landing-card h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.landing-card p { flex: 1; margin: clamp(10px, 1.6vh, 14px) 0 clamp(12px, 2vh, 18px); color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.landing-cta { display: inline-flex; align-items: center; gap: 6px; padding: 9px 17px; border-radius: 999px; color: var(--on-cat); font-size: 14px; font-weight: 700; transition: filter 0.15s; }
+.landing-cta:hover { filter: brightness(1.08); }
+.landing-chip { color: var(--feature-icon-color); background: var(--feature-icon-surface); }
+.tone-blue .landing-cta { background: var(--cat-blue-solid); }
+.tone-green .landing-cta { background: var(--cat-green-solid); }
+.tone-amber .landing-cta { background: var(--cat-amber-solid); }
+
+/* 사용 안내(#65): 한 줄 알림 + 출처 페이지 링크. */
+.landing-limits { align-self: center; max-width: 100%; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; margin: clamp(14px, 2.4vh, 24px) auto 0; padding: 10px 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: 13px; line-height: 1.55; text-align: center; }
+.landing-limits > .lucide { color: var(--cat-amber-fg); }
+.landing-limits p { margin: 0; }
+.landing-limits-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: 700; white-space: nowrap; }
+.landing-limits-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.landing-footer { display: flex; justify-content: center; padding: 4px 16px clamp(12px, 2.4vh, 24px); }
+.landing-pill { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; padding: 8px 20px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-faint); font-size: 12.5px; }
+.landing-pill a { color: var(--text-muted); }
+.landing-pill a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .landing-main { justify-content: flex-start; padding-bottom: 28px; }
+  .landing-cards { grid-template-columns: 1fr; }
+  .landing-hero { padding: 32px 0 26px; }
+}
+@media (max-width: 480px) {
+  .landing-top { padding: 14px 16px; }
+  .landing-main { padding: 4px 16px 24px; }
+  .landing-nav-link { display: none; }
+  .landing-card { padding: 18px; }
+  .landing-pill, .landing-limits { border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .landing-card { transition: none; } .landing-card:hover { transform: none; } }
