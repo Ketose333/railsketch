@@ -5,7 +5,6 @@ import { searchStations } from '../lib/stationSearch'
 import { selectedSegmentIndex } from '../lib/alignment'
 import { routeColor } from '../lib/scenario'
 import { contrastTextColor } from '../lib/colorContrast'
-import { buildStationTrackSpatialIndex, nearestStationTrackPoint } from '../lib/mapFeatures'
 import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
 import RailIcon from './RailIcon'
@@ -81,10 +80,8 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
   const route = scenario.routes[0]
   const color = routeColor(route)
   const badgeStyle = { backgroundColor: color, color: contrastTextColor(color) }
-  const stationTrackIndex = useMemo(() => buildStationTrackSpatialIndex(baseline.lines, baseline.tracks), [baseline.lines, baseline.tracks])
   const selectedStation: ScenarioStation | null = selected?.kind === 'station' ? route.stations[selected.index] : null
   const existingStation = baseline.stations.find(station => station.id === selectedExistingStationId)
-  const existingStationProjection = existingStation ? nearestStationTrackPoint(existingStation, baseline.lines, baseline.tracks, stationTrackIndex) : null
   const searchResults = useMemo(() => searchStations(baseline.stations, baseline.lines, stationQuery), [baseline.stations, baseline.lines, stationQuery])
   const segmentIndex = selectedSegmentIndex(route, selected)
   const curved = segmentIndex !== null && route.alignment?.controls[segmentIndex] != null
@@ -103,20 +100,13 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
         {mode === 'connect' && <p className="small-note">가상 역을 선택한 뒤 검색 결과를 누르면 해당 기존 역에 연결합니다.</p>}
         <label className="station-search"><Search size={15} aria-hidden="true"/><input type="search" value={stationQuery} onChange={event => setStationQuery(event.target.value)} placeholder="역 이름 또는 노선 검색" aria-label="기존 역 이름 또는 노선 검색"/></label>
         {stationQuery.trim() && <StationSearchResults stations={searchResults} lines={baseline.lines} selectedId={selectedExistingStationId} onSelect={onSelectExistingStation}/>}
-        {existingStation && <section className="selected-card existing-detail" aria-label="선택한 기존 역 정보"><div className="section-title"><h3>{existingStation.name}</h3><span className="count-pill">기존 역</span></div><p className="small-note delete-scope-note">기준망 역은 읽기 전용이며 삭제할 수 없습니다. Delete 키를 눌러도 역 자료는 바뀌지 않습니다.</p><dl>
+        {existingStation && <section className="selected-card existing-detail" aria-label="선택한 기존 역 정보"><div className="section-title"><h3>{existingStation.name}</h3><span className="count-pill">기존 역</span></div><p className="small-note delete-scope-note">기준망 역은 읽기 전용이며 삭제할 수 없습니다.</p><dl>
           <dt>소속 노선</dt><dd>{lineNames(existingStation, baseline.lines).join(', ') || '소속 노선 미확인'}</dd>
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
           {existingStation.nameSourceName && <><dt>역명 출처</dt><dd>{existingStation.nameSourceName}</dd></>}
           <dt>원천 날짜</dt><dd>{existingStation.sourceDate ?? '원천 날짜 미표기'}</dd>
-          <dt>승하차 통계와 예측</dt><dd>현재 제공 자료 없음</dd>
-        </dl>{existingStationProjection && <p className="small-note station-display-note">지도 표시점은 원천 좌표에서 약 {Math.round(existingStationProjection.distanceMeters)}m 떨어진 소속 선로 위에 표시합니다. 원천 좌표는 변경하지 않았습니다.</p>}<details className="technical-details"><summary>역 기술 상세와 원천 링크</summary><dl>
-          <dt>역 ID</dt><dd>{existingStation.id}</dd>
-          <dt>노선 ID</dt><dd>{existingStation.lineIds.join(', ') || '소속 노선 미확인'}</dd>
-          <dt>좌표</dt><dd>{existingStation.coordinate ? `${existingStation.coordinate[1].toFixed(6)}, ${existingStation.coordinate[0].toFixed(6)} (WGS84)` : '좌표 없음'}</dd>
-          <dt>원천 주소</dt><dd><a href={existingStation.sourceUrl} target="_blank" rel="noreferrer">{existingStation.sourceUrl}</a></dd>
-          {existingStation.nameSourceUrl && <><dt>역명 원천 주소</dt><dd><a href={existingStation.nameSourceUrl} target="_blank" rel="noreferrer">{existingStation.nameSourceUrl}</a></dd></>}
-        </dl></details></section>}
+        </dl></section>}
       </section>
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>

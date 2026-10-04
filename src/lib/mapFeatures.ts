@@ -227,7 +227,10 @@ export function selectedBaselinePointFeature(baseline: Baseline, stationId: stri
   const station = baseline.stations.find(item => item.id === stationId)
   if (!station?.coordinate) return { type: 'FeatureCollection', features: [] }
   const projection = stationDisplayProjection(baseline, station, soloLineId, stationTrackIndex)
-  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name, displayAdjusted: !!projection, displayOffsetMeters: projection ? Math.round(projection.distanceMeters) : 0, sourceCoordinate: station.coordinate }, geometry: { type: 'Point', coordinates: projection?.coordinate ?? station.coordinate } }] }
+  const memberLines = station.lineIds.map(id => baseline.lines.find(line => line.id === id)).filter((line): line is RailLine => !!line)
+  const selectedLine = memberLines.find(line => line.id === soloLineId) ?? memberLines[0]
+  const color = selectedLine ? lineColor(selectedLine) : UNASSIGNED_TRACK_COLOR
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name, color, displayAdjusted: !!projection, displayOffsetMeters: projection ? Math.round(projection.distanceMeters) : 0, sourceCoordinate: station.coordinate }, geometry: { type: 'Point', coordinates: projection?.coordinate ?? station.coordinate } }] }
 }
 
 /** 사용자 가상 노선(드래그 중 자주 바뀌므로 기준망과 다른 source 로 분리). color 는 사용자가 고른 노선색(미지정 시 기본 분홍). */

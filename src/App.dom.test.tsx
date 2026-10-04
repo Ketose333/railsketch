@@ -78,7 +78,7 @@ it('Delete without a selection is a no-op, while a selected baseline station rec
   expect(container.querySelector('.status-toast')).toBeNull()
 
   await run(() => map.onSelectExistingStation('existing-a'))
-  expect(container.querySelector('.existing-detail')!.textContent).toContain('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+  expect(container.querySelector('.existing-detail .delete-scope-note')!.textContent).toBe('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
   const baselineDelete = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
   await run(() => window.dispatchEvent(baselineDelete))
   expect(baselineDelete.defaultPrevented).toBe(true)

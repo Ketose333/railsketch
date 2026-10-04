@@ -254,22 +254,30 @@ describe('baselinePointFeatures', () => {
       { id: 'without-coordinate', name: '좌표 없음', lineIds: ['hidden'], coordinate: null, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null },
     ] }
     expect(baselinePointFeatures(data, { ...allVisible, operating: false }).features).toEqual([])
-    expect(selectedBaselinePointFeature(data, 'shown-on-selection').features[0].properties).toMatchObject({ kind: 'existing', id: 'shown-on-selection', name: '선택 역', displayAdjusted: false, sourceCoordinate: [126.97, 37.55] })
+    expect(selectedBaselinePointFeature(data, 'shown-on-selection').features[0].properties).toMatchObject({ kind: 'existing', id: 'shown-on-selection', name: '선택 역', color: '#9AA3B1', displayAdjusted: false, sourceCoordinate: [126.97, 37.55] })
     expect(selectedBaselinePointFeature(data, 'without-coordinate').features).toEqual([])
     expect(selectedBaselinePointFeature(data, null).features).toEqual([])
   })
 
   it('keeps the selected shared-station marker on the solo line track', () => {
     const source: Coordinate = [127, 37.5]
-    const lines = [line('solo', ['solo-track']), line('other', ['other-track'])]
+    const lines = [line('seoul-metro-2', ['solo-track']), line('seoul-metro-4', ['other-track'])]
     const tracks = [track('solo-track', [[127.001, 37.5], [127.002, 37.5]]), track('other-track', [[127.0001, 37.5], [127.0002, 37.5]])]
-    const station = { id: 'shared-selected', name: '충주역', lineIds: ['solo', 'other'], coordinate: source, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
+    const station = { id: 'shared-selected', name: '충주역', lineIds: ['seoul-metro-4', 'seoul-metro-2'], coordinate: source, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
     const data = { ...baseline(lines, tracks), stations: [station] }
     const selectedAll = selectedBaselinePointFeature(data, station.id).features[0]
-    const selectedSolo = selectedBaselinePointFeature(data, station.id, 'solo').features[0]
+    const selectedSolo = selectedBaselinePointFeature(data, station.id, 'seoul-metro-2').features[0]
     expect(selectedAll.geometry).toMatchObject({ type: 'Point', coordinates: [127.0001, 37.5] })
     expect(selectedSolo.geometry).toMatchObject({ type: 'Point', coordinates: [127.001, 37.5] })
+    expect(selectedAll.properties).toMatchObject({ color: LINE_COLORS['seoul-metro-4'].color })
+    expect(selectedSolo.properties).toMatchObject({ color: LINE_COLORS['seoul-metro-2'].color })
     expect(selectedSolo.properties).toMatchObject({ sourceCoordinate: source, displayAdjusted: true })
+  })
+
+  it('uses a neutral color when a selected station has no known line', () => {
+    const station = { id: 'unassigned', name: '미지정 역', lineIds: [], coordinate: [126.97, 37.55] as Coordinate, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
+    const data = { ...baseline([], []), stations: [station] }
+    expect(selectedBaselinePointFeature(data, station.id).features[0].properties).toMatchObject({ color: UNASSIGNED_TRACK_COLOR })
   })
 })
 

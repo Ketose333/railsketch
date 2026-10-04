@@ -16,31 +16,35 @@ const baseline: Baseline = {
 }
 
 describe('existing station detail', () => {
-  it('shows observed metadata and missing-data state without inventing ridership', () => {
+  it('shows concise read-only station information without the long delete note or source links', () => {
     const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
-    expect(html).toContain('station-a')
     expect(html).toContain('기존 노선')
     expect(html).toContain('좌표 없음(지도 위치 표시 불가)')
     expect(html).toContain('원천 날짜 미표기')
     expect(html).toContain('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+    expect(html).not.toContain('Delete 키를 눌러도 역 자료는 바뀌지 않습니다.')
     expect(html).not.toContain('조사 상태')
-    expect(html).toContain('승하차 통계와 예측')
-    expect(html).toContain('현재 제공 자료 없음')
-    expect(html).toContain('https://example.org/station')
+    expect(html).not.toContain('승하차 통계와 예측')
+    expect(html).not.toContain('현재 제공 자료 없음')
+    expect(html).not.toContain('https://example.org/station')
+    expect(html).not.toContain('역 기술 상세와 원천 링크')
+    expect(html).not.toContain('station-a')
     expect(html).not.toContain('역명 출처')
   })
 
-  it('shows a separate official name source while keeping the OSM coordinate source', () => {
+  it('shows source institutions without exposing the technical source links', () => {
     const namedStation = { ...baseline.stations[0], id: 'maglev-first', name: '인천공항 제1 여객터미널',
       sourceName: 'OpenStreetMap contributors / Geofabrik', sourceUrl: 'https://www.openstreetmap.org/node/3832481411',
       nameSourceName: '인천국제공항공사', nameSourceUrl: 'https://www.airport.kr/ap_ko/985/subview.do' }
     const data = { ...baseline, stations: [namedStation] }
     const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={data} mode="select" selected={null} selectedExistingStationId="maglev-first" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('인천공항 제1 여객터미널')
-    expect(html).toContain('https://www.openstreetmap.org/node/3832481411')
+    expect(html).toContain('OpenStreetMap contributors / Geofabrik')
     expect(html).toContain('역명 출처')
     expect(html).toContain('인천국제공항공사')
-    expect(html).toContain('https://www.airport.kr/ap_ko/985/subview.do')
+    expect(html).not.toContain('https://www.openstreetmap.org/node/3832481411')
+    expect(html).not.toContain('https://www.airport.kr/ap_ko/985/subview.do')
+    expect(html).not.toContain('역 기술 상세와 원천 링크')
   })
 
   it('explains that selecting a search result connects it in connect mode', () => {
@@ -65,7 +69,7 @@ describe('station lookup and technical evidence presentation', () => {
     expect(html).toContain('data-station-id="facility-b" class="selected"')
     expect(renderToStaticMarkup(<StationSearchResults stations={[]} lines={baseline.lines} selectedId={null} onSelect={() => {}}/>)).toContain('일치하는 역이 없습니다.')
   })
-  it('keeps institutions, missing position and uncertainty visible while technical IDs and URLs are in closed details', () => {
+  it('keeps concise station information while omitting technical IDs, coordinates, and links', () => {
     const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     const beforeDetails = html.split('<details')[0]
     expect(beforeDetails).toContain('기관')
@@ -73,9 +77,7 @@ describe('station lookup and technical evidence presentation', () => {
     expect(beforeDetails).not.toContain('조사 상태')
     expect(beforeDetails).not.toContain('station-a')
     expect(beforeDetails).not.toContain('https://example.org/station')
-    expect(html).toContain('<details class="technical-details"><summary>역 기술 상세와 원천 링크')
-    expect(html).toContain('<dd>station-a</dd>')
-    expect(html).not.toMatch(/<details[^>]*\bopen/)
+    expect(html).not.toContain('<details')
   })
   it('exposes only the selected segment curve toggle with its active state and sketch limitation', () => {
     const drawn = { ...scenario, routes: [setSegmentCurved({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: [[127, 37], [127.02, 37]] } }, 0, true)] }
@@ -129,16 +131,17 @@ describe('route color field (#59)', () => {
     expect(html).not.toContain('aria-label="선택한 선형 점 삭제"')
   })
 
-  it('explains the display-only station point offset and retains source coordinates in technical details', () => {
+  it('omits the station display offset note and technical coordinate details', () => {
     const source: [number, number] = [126.458091, 37.447549]
     const line = { ...baseline.lines[0], id: 'arex-airport-railroad', trackSegmentIds: ['track'] }
     const station = { ...baseline.stations[0], id: 'kr15041331-arex-airport-railroad-terminal', name: '인천공항1터미널', lineIds: [line.id], coordinate: source }
     const segment: TrackSegment = { id: 'track', geometry: { type: 'LineString', coordinates: [[source[0], source[1] + .001], [source[0] + .001, source[1] + .001]] }, sourceName: 'OSM', sourceUrl: 'https://example.org/track', sourceDate: '2026-09-28', railway: 'subway', osmWayId: 1 }
     const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={{ ...baseline, lines: [line], stations: [station], tracks: [segment] }} mode="select" selected={null} selectedExistingStationId={station.id} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
     expect(html).toContain('인천공항1터미널')
-    expect(html).toContain('지도 표시점은 원천 좌표에서 약 111m 떨어진 소속 선로 위에 표시합니다.')
-    expect(html).toContain('원천 좌표는 변경하지 않았습니다.')
-    expect(html).toContain('37.447549, 126.458091 (WGS84)')
+    expect(html).not.toContain('지도 표시점은 원천 좌표')
+    expect(html).not.toContain('원천 좌표는 변경하지 않았습니다.')
+    expect(html).not.toContain('37.447549, 126.458091 (WGS84)')
+    expect(html).not.toContain('https://example.org/station')
     expect(station.coordinate).toEqual(source)
   })
 

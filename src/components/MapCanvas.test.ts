@@ -42,6 +42,7 @@ describe('map overlay style sharing (#59)', () => {
       expect(layers.has('virtual-station-casing')).toBe(false)
       const label = layers.get('virtual-station-labels')!
       const existingLabel = layers.get('existing-station-labels')!
+      expect(layers.get('selected-existing-station')!.paint!['circle-color']).toEqual(['get', 'color'])
       expect(label.type).toBe('symbol')
       expect(label.layout).toEqual(existingLabel.layout)
       expect(label.layout).toEqual(stationLabelLayout())
