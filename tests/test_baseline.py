@@ -101,7 +101,8 @@ class BaselineDataTest(unittest.TestCase):
                 self.assertEqual((line["sourceName"], line["sourceUrl"]),
                                  ("국가철도공단", "https://www.kr.or.kr/sub/info.do?m=05010302"))
                 self.assertIsNone(line["sourceDate"])
-                self.assertEqual(line["verifiedAt"], "2026-09-30")
+                expected_verified_at = "2026-10-05" if line_id == "seokmun-industrial-access" else "2026-09-30"
+                self.assertEqual(line["verifiedAt"], expected_verified_at)
                 self.assertIsNone(line["geometry"])
                 self.assertEqual(line["geometryQuality"], "unknown")
                 self.assertEqual(line["trackSegmentIds"], [])
