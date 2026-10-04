@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <meta name="theme-color" content="#12151c"/>
+    <meta name="description" content="레일스케치 기준망의 자료 범위, 공식 원천과 OpenStreetMap 원천, 라이선스와 사용 한계를 정리한 페이지입니다."/>
+    <title>자료 범위와 출처 | 레일스케치</title>
+    <link rel="preload" href="/fonts/SeoulNamsanEB-ksx1001.woff2" as="font" type="font/woff2" crossorigin/>
+    <script>try { var t = localStorage.getItem('railsketchTheme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <script type="module" src="/src/sources/main.ts"></script>
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true" focusable="false"><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol><symbol id="i-train-front" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></symbol><symbol id="i-landmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol><symbol id="i-list-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol><symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol><symbol id="i-type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol></svg>
+    <div class="sources">
+      <header class="sources-top">
+        <a class="sources-brand" href="/" aria-label="레일스케치 대문으로 가기"><span class="sources-mark"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-train-front"/></svg></span><span class="sources-wordmark">레일스케치</span></a>
+        <nav class="sources-actions" aria-label="바로가기">
+          <a class="sources-nav-link" href="/"><svg class="ico" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg><span>대문</span></a>
+          <a class="sources-nav-link" href="/editor">편집기</a>
+          <button type="button" class="sources-icon-button" id="theme-toggle" aria-label="테마 전환" title="테마 전환"><svg class="ico theme-icon-sun" width="17" height="17" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><svg class="ico theme-icon-moon" width="17" height="17" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
+        </nav>
+      </header>
+
+      <main class="sources-main">
+        <section class="sources-hero" aria-labelledby="sources-title">
+          <h1 id="sources-title">자료 범위와 출처</h1>
+          <p class="sources-lede">사용한 데이터의 출처와 기준일, 라이선스, 확인할 때 알아둘 한계를 안내합니다.</p>
+        </section>
+
+        <aside class="callout" aria-labelledby="limits-title">
+          <div class="callout-head"><span class="callout-icon"><svg class="ico" width="18" height="18" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg></span><h2 id="limits-title">자료를 볼 때 알아둘 점</h2></div>
+          <ul class="callout-list">
+            <li>기준망은 조사 중이며 역과 선로가 빠졌거나 좌표가 불확실할 수 있습니다. 설계도나 운행 정보를 대신하지 않습니다.</li>
+            <li>교차 검토는 2차원 도형 비교입니다. 지하 깊이와 교량 높이, 구조물은 계산하지 않습니다. 공개 자료에 건물은 포함하지 않습니다.</li>
+            <li>작업은 현재 브라우저에 저장됩니다. 기기 변경이나 브라우저 자료 삭제에 대비해 JSON으로 백업하세요.</li>
+          </ul>
+        </aside>
+
+        <section class="category" id="baseline" aria-labelledby="baseline-title">
+          <div class="category-head"><span class="cat-chip tone-blue"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg></span><div><h2 id="baseline-title">기준망</h2><p class="category-sub">자료 묶음 기준일 2026-10-03, 조사 중(draft)</p></div></div>
+          <div class="card prose">
+            <p>수도권과 충청권의 역, 철도 선로, 운행 노선과 계획 노선을 수록합니다. 133개 노선 항목, 892개 역, 11,624개 선로 구간은 자료 항목 수이며 실제 운행 서비스 개수나 전수성을 뜻하지 않습니다.</p>
+            <p>역 좌표와 표시명은 서울교통공사, 인천교통공사, 국가철도공단, 한국철도공사 및 개별 기관의 공개 자료를 정리했습니다. 공공데이터포털의 22개 역 위치 자료는 2026-10-02 확인 당시 이용허락범위 ‘제한 없음’이었습니다. 자료 묶음 기준일과 각 원천의 갱신일은 다르며, 최신 고시 반영을 보장하지 않습니다.</p>
+            <p>역과 노선별 출처는 <a href="data/stations.json">역 자료</a>와 <a href="data/rail-lines.json">노선 자료</a>, 전체 조사 출처는 <a href="data/coverage.json">범위 자료</a>에서 확인할 수 있습니다.</p>
+            <details class="source-records">
+              <summary>공식 역 위치 자료 22종의 링크와 원천 기준일</summary>
+              <ul>
+                <li><a href="https://www.data.go.kr/data/15099316/fileData.do">서울교통공사 자료 15099316</a><span>기준일 2025-08-14, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15083751/fileData.do">인천교통공사 자료 15083751</a><span>기준일 2026-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041300/fileData.do">국가철도공단 자료 15041300</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041301/fileData.do">국가철도공단 자료 15041301</a><span>기준일 2025-12-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041302/fileData.do">국가철도공단 자료 15041302</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041303/fileData.do">국가철도공단 자료 15041303</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041304/fileData.do">국가철도공단 자료 15041304</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041305/fileData.do">국가철도공단 자료 15041305</a><span>기준일 2024-09-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041306/fileData.do">국가철도공단 자료 15041306</a><span>기준일 2024-09-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041334/fileData.do">국가철도공단 자료 15041334</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041335/fileData.do">국가철도공단 자료 15041335</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041333/fileData.do">국가철도공단 자료 15041333</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041337/fileData.do">국가철도공단 자료 15041337</a><span>기준일 2022-11-17, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041325/fileData.do">국가철도공단 자료 15041325</a><span>기준일 2024-10-15, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041326/fileData.do">국가철도공단 자료 15041326</a><span>기준일 2024-10-15, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041331/fileData.do">국가철도공단 자료 15041331</a><span>기준일 2024-10-15, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041332/fileData.do">국가철도공단 자료 15041332</a><span>기준일 2024-10-15, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041483/fileData.do">국가철도공단 자료 15041483</a><span>기준일 2024-10-22, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041486/fileData.do">국가철도공단 자료 15041486</a><span>기준일 2024-10-22, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15041487/fileData.do">국가철도공단 자료 15041487</a><span>기준일 2025-06-30, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15067652/fileData.do">국가철도공단 자료 15067652</a><span>기준일 2025-07-11, 이용허락 제한 없음</span></li>
+                <li><a href="https://www.data.go.kr/data/15127532/fileData.do">한국철도공사 자료 15127532</a><span>기준일 2024-04-01, 이용허락 제한 없음</span></li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="category" id="osm" aria-labelledby="osm-title">
+          <div class="category-head"><span class="cat-chip tone-green"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-map"/></svg></span><div><h2 id="osm-title">OpenStreetMap 자료</h2><p class="category-sub">Geofabrik 대한민국 추출 2026-09-28, ODbL 1.0</p></div></div>
+          <div class="card prose">
+            <p>철도 선로, 일부 역, 하천과 도로 참고 자료는 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>의 지리 자료를 사용합니다. 추출물은 <a href="https://download.geofabrik.de/asia/south-korea.html">Geofabrik 대한민국</a>에서 가져왔으며, OSM 유래 데이터베이스와 파생 데이터에는 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0 (ODbL)</a>이 적용됩니다. 공공기관 자료의 조건은 별도로 적용됩니다.</p>
+            <p>추출 자료를 조사 범위에 맞게 나누어 노선과 역에 연결했습니다. OSM은 편집형 지도 자료이므로 현장 측량이나 공식 시설 원장을 대체하지 않으며, 시설 누락, 좌표 차이, 선로 소속 오류가 있을 수 있습니다. 배경 지도는 <a href="https://openfreemap.org/">OpenFreeMap</a>과 <a href="https://openmaptiles.org/">OpenMapTiles</a>를 사용하며 지도 안에 별도 출처를 표시합니다.</p>
+            <p><a href="data/track-segments.json">물리 선로 자료</a>, <a href="data/stations.json">역 자료</a>, <a href="data/rail-lines.json">노선 자료</a></p>
+          </div>
+        </section>
+
+        <section class="category" id="roads" aria-labelledby="roads-title">
+          <div class="category-head"><span class="cat-chip tone-amber"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-route"/></svg></span><div><h2 id="roads-title">도로 따라가기</h2><p class="category-sub">OpenStreetMap, ODbL 1.0, 2026-09-28 추출</p></div></div>
+          <div class="card prose">
+            <p>사용자가 요청할 때 주요도로(primary, secondary, tertiary 및 연결도로)를 불러와 가상 노선의 구간을 잇는 참고 선형을 만듭니다. 고속도로와 생활도로는 포함하지 않아 전수 도로망이 아닙니다. 일방통행, 통행 제한, 고도와 철도 곡선반경을 반영하지 않으며 철도 설계나 운행 가능성을 인증하지 않습니다.</p>
+            <p><a href="data/roads/index.json">도로 자료 색인</a>, 전체 자료 원천과 기준일은 <a href="data/coverage.json">조사 범위 자료</a>에서 확인하세요.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="sources-footer">
+        <nav class="sources-pill" aria-label="사이트 정보">
+          <a href="/">대문</a>
+          <a href="/editor">편집기</a>
+          <a href="#sources-title">맨 위로</a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>
