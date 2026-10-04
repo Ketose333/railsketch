@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { setSegmentCurved } from '../lib/alignment'
+import type { Baseline } from '../lib/baseline'
+import { getWarnings } from '../lib/warnings'
+import type { ObstacleKind, ObstacleSnapshot, TileEntry } from '../lib/obstacleTiles'
+import type { Obstacle, Scenario, TrackSegment, Warning } from '../types'
+
+const scenario: Scenario = { schemaVersion: 1, id: 'scenario', name: '시나리오', updatedAt: '', dataVersion: '2026-09-30', routes: [{ id: 'route', name: '새 노선', geometry: { type: 'LineString', coordinates: [] }, stations: [] }] }
+const baseline: Baseline = {
+  coverage: { schemaVersion: 1, regionId: 'region', label: '수도권', bbox: [126, 36, 128, 39], asOf: '2026-09-30', completeness: 'draft', reviewedSources: [] },
+  lines: [{ id: 'line-a', name: '기존 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', sourceName: '기관', sourceUrl: 'https://example.org/line', sourceDate: null, verifiedAt: '2026-09-30', note: '' }],
+  stations: [{ id: 'station-a', name: '같은 역명', lineIds: ['line-a'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org/station', sourceDate: null }],
+  tracks: [], error: null,
+}
+
+describe('existing station detail', () => {
+    expect(html).toContain('기존 노선')
+    expect(html).toContain('좌표 없음(지도 위치 표시 불가)')
+    expect(html).toContain('원천 날짜 미표기')
+    expect(html).not.toContain('역명 출처')
+  })
+
+    const namedStation = { ...baseline.stations[0], id: 'maglev-first', name: '인천공항 제1 여객터미널',
+      sourceName: 'OpenStreetMap contributors / Geofabrik', sourceUrl: 'https://www.openstreetmap.org/node/3832481411',
+      nameSourceName: '인천국제공항공사', nameSourceUrl: 'https://www.airport.kr/ap_ko/985/subview.do' }
+    const data = { ...baseline, stations: [namedStation] }
+    expect(html).toContain('인천공항 제1 여객터미널')
+    expect(html).toContain('역명 출처')
+    expect(html).toContain('인천국제공항공사')
+  })
+
+  it('explains that selecting a search result connects it in connect mode', () => {
+    expect(html).toContain('검색 결과를 누르면 해당 기존 역에 연결합니다')
+  })
+})
+
+describe('station lookup and technical evidence presentation', () => {
+  it('keeps same-name facilities separate while removing IDs from the displayed search labels', () => {
+    const stations = [
+      { ...baseline.stations[0], id: 'facility-a', coordinate: [127, 37] as [number, number] },
+      { ...baseline.stations[0], id: 'facility-b', coordinate: null },
+    ]
+    const html = renderToStaticMarkup(<StationSearchResults stations={stations} lines={baseline.lines} selectedId="facility-b" onSelect={() => {}}/>)
+    const displayed = html.replace(/<[^>]*>/g, '')
+    expect(displayed.match(/같은 역명/g)).toHaveLength(2)
+    expect(displayed).toContain('지도 위치 있음')
+    expect(displayed).toContain('좌표 없음')
+    expect(displayed).toContain('기존 노선')
+    expect(displayed).not.toContain('facility-')
+    expect(html).toContain('data-station-id="facility-b" class="selected"')
+    expect(renderToStaticMarkup(<StationSearchResults stations={[]} lines={baseline.lines} selectedId={null} onSelect={() => {}}/>)).toContain('일치하는 역이 없습니다.')
+  })
+    const beforeDetails = html.split('<details')[0]
+    expect(beforeDetails).toContain('기관')
+    expect(beforeDetails).toContain('좌표 없음(지도 위치 표시 불가)')
+    expect(beforeDetails).not.toContain('station-a')
+    expect(beforeDetails).not.toContain('https://example.org/station')
+  })
+  it('exposes only the selected segment curve toggle with its active state and sketch limitation', () => {
+    const drawn = { ...scenario, routes: [setSegmentCurved({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: [[127, 37], [127.02, 37]] } }, 0, true)] }
+    expect(html).toContain('aria-label="구간 1 선형"')
+    expect(html).toContain('aria-pressed="true">곡선')
+    expect(html).toContain('측량 선형이나 곡선반경 설계 인증은 아닙니다.')
+  })
+    const evidence = 'OpenStreetMap contributors(2026-09-28), OSM way 123, 456. 높이와 터널 정보가 없어 실제 충돌은 판정할 수 없습니다. 출처: https://www.openstreetmap.org/way/123'
+    const html = renderToStaticMarkup(<WarningCard warning={{ id: 'warning', type: 'planar_crossing', severity: 'review', location: [127, 37], message: '기존 물리 선로와 평면상 교차합니다.', evidence }} onSelect={() => {}}/>)
+    const button = html.match(/<button[\s\S]*?<\/button>/)![0]
+    expect(button).not.toContain('OSM way')
+    expect(button).not.toContain('<details')
+    expect(warningSummary('노선이 지나는 타일 10개 중 자료 미수록 3개, 아직 읽지 못함 2개, 읽기 실패 1개. 해당 타일 구간은 검사하지 않았습니다(예: 1_1, 타일 키 x_y).')).toContain('자료 미수록 3개')
+  })
+})
+
+describe('route color field', () => {
+
+  it('shows a color input with a preview swatch for the chosen route color', () => {
+    const html = render({ ...scenario, routes: [{ ...scenario.routes[0], color: '#12AB9F' }] }, () => {})
+    expect(html).toContain('노선 색상')
+    expect(html).toMatch(/<input[^>]*type="color"[^>]*value="#12ab9f"/)
+    expect(html).toContain('aria-label="가상 노선 색상 선택"')
+    expect(html).toMatch(/class="route-color-preview"[^>]*data-color="#12AB9F"[^>]*background-color:#12AB9F/)
+    expect(html).toContain('#12AB9F</code>')
+    expect(html).not.toMatch(/type="color"[^>]*disabled/)
+  })
+
+  it('shows the default blue for legacy routes without a color', () => {
+    const html = render(scenario, () => {})
+  })
+
+  it('uses the chosen fill and readable digits for every station number badge', () => {
+    const stations = Array.from({ length: 3 }, (_, index) => ({ id: String(index), name: `역 ${index + 1}`, coordinate: [127, 37] as [number, number] }))
+      const html = render({ ...scenario, routes: [{ ...scenario.routes[0], color, stations }] })
+      const badges = html.match(/class="station-number"[^>]*>\d<\/span>/g)!
+      expect(badges).toHaveLength(3)
+      badges.forEach(badge => expect(badge).toContain(`background-color:${color};color:${foreground}`))
+    }
+  })
+
+  it('disables the picker when no change handler is wired', () => {
+    expect(render(scenario)).toMatch(/type="color"[^>]*disabled/)
+  })
+})
+
+describe('road follow control', () => {
+  const routeWith = (paths?: ([number, number][] | null)[]) => ({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: paths?.[0] ?? [[127, 37], [127.02, 37]] as [number, number][] }, alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [null], ...(paths && { paths }) } })
+
+    const html = render({ ...scenario, routes: [routeWith()] })
+    expect(html).toMatch(/aria-pressed="true"[^>]*>직선/)
+  })
+
+  it('shows progress with a cancel button while searching', () => {
+    const html = render({ ...scenario, routes: [routeWith()] }, { segment: 0, phase: 'tiles' })
+    expect(html).toContain('role="status"')
+    expect(html).toContain('주변 도로 자료 읽는 중')
+    expect(html).toMatch(/<button class="text-button">.*취소<\/button>/)
+    expect(html).not.toContain('class="road-button"')
+  })
+})
+
+describe('editor panel copy spacing', () => {
+  it('keeps sentences apart in the rendered inspector text', async () => {
+    const { joinedSentences, textOf } = await import('../lib/koreanText')
+    const curved = setSegmentCurved({ ...scenario.routes[0], geometry: { type: 'LineString', coordinates: [[127, 37], [127.1, 37.1]] }, alignment: { anchors: [[127, 37], [127.1, 37.1]], controls: [null] } }, 0, true)
+    expect(joinedSentences(textOf(html))).toEqual([])
+  })
+})
+
+  it('renders only the required missing-data sentence even for legacy error evidence', () => {
+    for (const id of ['buildings-unavailable', 'building-tiles-route', 'underground-unavailable']) {
+      const message = id === 'underground-unavailable' ? '매설물 위치와 깊이 자료가 없습니다.' : '건물 자료를 읽지 못했습니다.'
+      const html = renderToStaticMarkup(<WarningCard warning={{ id, type: 'insufficient_data', severity: 'unknown', location: null, message: '옛 안내', evidence: 'HTTP 404 /data/private.json. 추가 설명' }} onSelect={() => {}}/>)
+      expect(html).toContain(message)
+      for (const hidden of ['옛 안내', 'HTTP', '/data/', '추가 설명', '<small>', '<details']) expect(html).not.toContain(hidden)
+    }
+  })
+  const tileIndex = (kind: ObstacleKind, tiles: Record<string, { count: number }>) => ({ schemaVersion: 1 as const, kind, tileSize: 0.02, origin: [126, 36.5] as [number, number], clipped: false, sourceName: '테스트 기관', sourceUrl: 'https://example.org/source', sourceDate: '2026-01-01', tiles })
+  const building: Obstacle = { id: 'b1', kind: 'building', geometry: { type: 'Polygon', coordinates: [[[127.0005, 36.999], [127.002, 36.999], [127.002, 37.001], [127.0005, 37.001], [127.0005, 36.999]]] } }
+  const obstacles: ObstacleSnapshot = {
+    building: { status: 'ready', index: tileIndex('building', { '49_25': { count: 0 }, '50_25': { count: 1 } }), tiles: new Map<string, TileEntry>([['50_25', { state: 'loaded', items: [building] }]]) },
+    waterway: { status: 'ready', index: tileIndex('waterway', { '49_25': { count: 1 }, '50_25': { count: 1 } }), tiles: new Map<string, TileEntry>([['49_25', { state: 'failed', message: '읽기 실패' }]]) },
+  }
+  const track: TrackSegment = { id: 'track', geometry: { type: 'LineString', coordinates: [[127.0002, 36.999], [127.0002, 37.001]] }, sourceName: 'OSM', sourceUrl: 'https://www.openstreetmap.org/way/1', sourceDate: '2026-09-28', railway: 'rail', osmWayId: '1' }
+  const drawn: Scenario = { ...scenario, routes: [{ ...scenario.routes[0], geometry: { type: 'LineString', coordinates: [[126.999, 37], [127.001, 37], [126.999, 37.0003]] } }] }
+  const card = (warning: Warning) => renderToStaticMarkup(<WarningCard warning={warning} onSelect={() => {}}/>)
+  const visibleText = (html: string) => html.match(/<button[\s\S]*?<\/button>/)![0]
+  const real = getWarnings(drawn, [track], obstacles, true)
+  const outside = getWarnings(drawn, [track], obstacles, true, [127.5, 36, 128, 39])
+
+  it('만든 경고가 평면 교차, 하천, 건물, 판정 불가, 지하 지장물, 급곡선을 모두 포함한다', () => {
+    const messages = [...real, ...outside].map(warning => warning.message).join(' / ')
+    for (const expected of ['기존 물리 선로와 평면상 교차', '건물과 평면상 교차', '하천 평면 교차 여부는 판정할 수 없습니다', '매설물 위치와 깊이 자료가 없습니다', '꺾입니다', '검사 범위 밖']) expect(messages).toContain(expected)
+  })
+
+    for (const warning of [...real, ...outside]) {
+      const summary = warningSummary(warning.evidence)
+      const html = card(warning)
+      expect(visibleText(html)).not.toContain('https://')
+      expect(visibleText(html)).not.toContain('OSM way')
+    }
+  })
+
+    const find = (id: RegExp, list = real) => list.find(warning => id.test(warning.id))!
+    const summaryOf = (warning: Warning) => visibleText(card(warning))
+    expect(summaryOf(find(/^waterway-tiles-/))).toContain('읽기 실패 1개')
+    expect(summaryOf(find(/^underground-unavailable/))).toContain('매설물 위치와 깊이 자료가 없습니다.')
+    expect(summaryOf(find(/^outside-/, outside))).toContain('자료의 조사 범위를 벗어났습니다')
+  })
+})

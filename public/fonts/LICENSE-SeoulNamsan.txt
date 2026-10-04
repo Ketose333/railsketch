@@ -1,0 +1,15 @@
+서울남산체 (SeoulNamsan) — © 서울특별시
+이 디렉터리의 SeoulNamsanB-ksx1001.woff2, SeoulNamsanEB-ksx1001.woff2 는
+서울특별시가 배포한 서울남산체(TTF 3.2.0, Font designed by Type4Design CO., LTD.)를
+KS X 1001 완성형 한글 2,350자 + ASCII + 일부 기호로 줄여 WOFF2로 변환한 파일입니다.
+
+출처: 서울특별시 서체 페이지 https://www.seoul.go.kr/seoul/font.do
+이용조건: 공공누리 제1유형(출처표시) https://www.kogl.or.kr/info/licenseType1.do
+
+서울특별시 공식 이용 문구(서체 페이지 저작권 안내, 2026-10-02 확인):
+  "서울서체는 누구나 무료로 다운로드 받아 자유롭게 사용 가능합니다.
+   ※ 단, 서울서체의 판매, 유상양도, 무단배포 등의 행위는 허용되지 않습니다."
+
+이 사이트는 화면 표시용으로 부분 집합 WOFF2를 내장해 사용하며,
+글꼴 파일의 별도 배포·재사용을 허용하지 않습니다.
+서울서체가 필요하면 위 서울특별시 서체 페이지에서 원본을 직접 내려받으세요.

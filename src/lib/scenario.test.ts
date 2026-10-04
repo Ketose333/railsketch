@@ -1,0 +1,53 @@
+import { expect, it } from 'vitest'
+
+
+it('round-trips a valid scenario', () => {
+  const data = make()
+  expect(parseScenario(structuredClone(data))).toEqual(data)
+})
+
+it('rejects out-of-range coordinates', () => {
+  const data = make(); data.routes[0].geometry.coordinates[0] = [200, 37]
+  expect(() => parseScenario(data)).toThrow()
+  const st = make(); st.routes[0].stations[0].coordinate = [127, 91]
+  expect(() => parseScenario(st)).toThrow()
+})
+
+it('rejects too many points or stations', () => {
+  const pts = make(); pts.routes[0].geometry.coordinates = Array.from({ length: 2001 }, () => [127, 37])
+  expect(() => parseScenario(pts)).toThrow()
+  const sts = make(); sts.routes[0].stations = Array.from({ length: 501 }, (_, i) => ({ id: `s${i}`, name: 'S', coordinate: [127, 37] }))
+  expect(() => parseScenario(sts)).toThrow()
+})
+
+  const none = make(); none.routes = []
+  expect(() => parseScenario(none)).toThrow()
+  const two = make(); two.routes = [two.routes[0], { ...two.routes[0], id: 'r2' }]
+  expect(() => parseScenario(two)).toThrow()
+})
+
+it('rejects duplicate station ids, empty or overlong ids', () => {
+  const dup = make(); dup.routes[0].stations[1].id = 'a'
+  expect(() => parseScenario(dup)).toThrow('중복')
+  const empty = make(); empty.routes[0].id = ''
+  expect(() => parseScenario(empty)).toThrow()
+  const long = make(); long.routes[0].stations[0].id = 'x'.repeat(129)
+  expect(() => parseScenario(long)).toThrow()
+  const link = make(); link.routes[0].stations[1].connectsToStationId = ''
+  expect(() => parseScenario(link)).toThrow()
+})
+
+it('rejects an unparseable updatedAt', () => {
+  const data = make(); data.updatedAt = 'not-a-date'
+  expect(() => parseScenario(data)).toThrow()
+})
+
+it('strips unknown fields', () => {
+  const data = make() as Record<string, any>
+  data.evil = 1; data.routes[0].extra = 2; data.routes[0].stations[0].junk = 3
+  const result = parseScenario(data) as Record<string, any>
+  expect(result.evil).toBeUndefined()
+  expect(result.routes[0].extra).toBeUndefined()
+  expect(result.routes[0].stations[0].junk).toBeUndefined()
+  expect(result.routes[0].stations[0]).not.toHaveProperty('connectsToStationId')
+})

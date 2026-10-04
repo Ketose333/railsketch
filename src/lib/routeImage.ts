@@ -1,0 +1,234 @@
+import type { Theme } from './theme'
+
+/**
+ * 노선 이미지 내보내기: 공유용 카드 PNG 의 크기·배치·글자를 계산하고 2D 캔버스에 그린다.
+ * 지도 그림(mapImage)은 따로 캡처해 받으며, 이 파일은 브라우저 지도 엔진에 의존하지 않아 단위 테스트할 수 있다.
+ */
+
+export type PresetId = 'x' | 'instagram' | 'square' | 'hires'
+export type Preset = { id: PresetId; label: string; note: string; width?: number; height?: number }
+/** SNS 권장 규격: X(트위터) 16:9 1200×675, 인스타그램 세로 4:5 1080×1350, 정사각 1080×1080, 현재 지도 비율 2배. */
+export const PRESETS: readonly Preset[] = [
+  { id: 'x', label: 'X(트위터)', note: '16:9', width: 1200, height: 675 },
+  { id: 'instagram', label: '인스타그램 세로', note: '4:5', width: 1080, height: 1350 },
+  { id: 'square', label: '정사각', note: '1:1', width: 1080, height: 1080 },
+  { id: 'hires', label: '고해상도', note: '현재 비율 2배' },
+]
+/** 고해상도 프리셋의 긴 변 상한(브라우저 캔버스·WebGL 한도 안쪽). */
+export const MAX_IMAGE_SIDE = 4096
+const MIN_IMAGE_SIDE = 480
+
+export type Size = { width: number; height: number }
+
+/** 프리셋 크기. 고해상도는 현재 지도 화면 비율을 2배로 키우되 긴 변을 MAX_IMAGE_SIDE 로, 짧은 변을 480 이상으로 맞춘다. */
+export function presetSize(id: PresetId, viewport: Size): Size {
+  const preset = PRESETS.find(item => item.id === id)
+  if (!preset) throw Error(`알 수 없는 이미지 크기: ${id}`)
+  if (preset.width && preset.height) return { width: preset.width, height: preset.height }
+  // 비율은 지도 화면을 따르되 너무 길쭉하면(모바일 세로 등) 1:2 안으로 묶는다.
+  const ratio = Math.min(2, Math.max(0.5, Math.max(1, viewport.width) / Math.max(1, viewport.height)))
+  let width = Math.max(MIN_IMAGE_SIDE, viewport.width * 2)
+  let height = width / ratio
+  if (height < MIN_IMAGE_SIDE) { height = MIN_IMAGE_SIDE; width = height * ratio }
+  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(width, height))
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
+}
+
+/** 프리셋 보조 설명. 고해상도는 실제 결과 크기 기준(긴 변 상한에 걸려 2배보다 작아지면 그렇다고 적는다). */
+export function presetNote(id: PresetId, viewport: Size): string {
+  const preset = PRESETS.find(item => item.id === id)
+  if (!preset) throw Error(`알 수 없는 이미지 크기: ${id}`)
+  if (id !== 'hires') return preset.note
+  const size = presetSize(id, viewport)
+  return size.width < Math.round(Math.max(480, viewport.width * 2)) ? `현재 비율, 긴 변 최대 ${MAX_IMAGE_SIDE}px` : preset.note
+}
+
+export type Rect = { x: number; y: number; width: number; height: number }
+export type CardLayout = {
+  width: number; height: number; unit: number; pad: number; radius: number
+  top: Rect; map: Rect; bottom: Rect
+  titleSize: number; metaSize: number; footerSize: number; attributionSize: number; labelSize: number
+  /** 지도 캡처 해상도(CSS px 당 화면 px). 선 굵기·역명 크기가 카드 크기에 비례해 읽히게 한다. */
+  pixelRatio: number
+}
+
+  const unit = Math.sqrt(width * height) / 1000
+  const r = (value: number) => Math.round(value * unit)
+  const pad = r(40)
+  const titleSize = r(46)
+  const metaSize = r(22)
+  const footerSize = r(19)
+  const attributionSize = Math.max(11, r(15))
+  const map = { x: pad, y: topHeight, width: width - pad * 2, height: Math.max(1, height - topHeight - bottomHeight) }
+  return {
+    width, height, unit, pad, radius: r(22),
+    top: { x: 0, y: 0, width, height: topHeight },
+    map,
+    bottom: { x: 0, y: map.y + map.height, width, height: height - map.y - map.height },
+    pixelRatio: Math.min(4, Math.max(1, Math.round(unit * 2 * 100) / 100)),
+  }
+}
+
+const EARTH_RADIUS_KM = 6371.0088
+/** 선형 길이(km, 대권 거리 합). */
+export function routeLengthKm(coordinates: Coordinate[]): number {
+  let total = 0
+  for (let i = 1; i < coordinates.length; i++) {
+    const [lon1, lat1] = coordinates[i - 1].map(value => value * Math.PI / 180)
+    const [lon2, lat2] = coordinates[i].map(value => value * Math.PI / 180)
+    const a = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2
+    total += 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)))
+  }
+  return total
+}
+
+/** '약 12.3km' 형식(10km 미만은 소수 둘째 자리까지 버리지 않고 한 자리로 반올림). */
+export const formatKm = (km: number) => `약 ${km < 100 ? km.toLocaleString('ko-KR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : Math.round(km).toLocaleString('ko-KR')}km`
+
+  const cleaned = routeName.normalize('NFC').replace(/[\\/:*?"<>|#%&{}$!'`@+=~^,;[\]()\u0000-\u001f\u007f]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '')
+  // 코드 포인트 단위로 잘라 이모지 같은 서로게이트 쌍이 쪼개지지 않게 한다.
+  const slug = [...cleaned].slice(0, 40).join('').replace(/[-.]+$/, '')
+}
+
+/** 이미지로 만들 수 있는지: 선형 점이 2개 이상이어야 한다. 안 되면 사용자에게 보일 이유를 돌려준다. */
+export type ExportMode = 'map' | 'schematic'
+export function exportBlockReason(coordinates: Coordinate[], mode: ExportMode = 'map', stations: { along?: unknown }[] = []): string | null {
+  if (mode === 'schematic') return stations.filter(station => station.along).length < 2 ? '노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.' : null
+  if (coordinates.length < 2) return '노선을 먼저 그려 주세요. 선형 점이 2개 이상 있어야 이미지를 만들 수 있습니다.'
+  const [first] = coordinates
+  if (coordinates.every(point => point[0] === first[0] && point[1] === first[1])) return '선형 점이 모두 같은 위치라 지도 범위를 정할 수 없습니다.'
+  return null
+}
+
+/** 카드에 맞출 지도 범위: 선형과 정차역을 모두 담는 경계 [서, 남, 동, 북]. */
+export function routeBounds(coordinates: Coordinate[], stations: Coordinate[] = []): [number, number, number, number] | null {
+  const points = [...coordinates, ...stations]
+  if (!points.length) return null
+  const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [lon, lat] of points) { box[0] = Math.min(box[0], lon); box[1] = Math.min(box[1], lat); box[2] = Math.max(box[2], lon); box[3] = Math.max(box[3], lat) }
+  return box
+}
+
+export const SITE_NAME = '레일스케치'
+export const SITE_URL = 'railsketch.pages.dev'
+/** 지도 출처(ODbL·OpenFreeMap 조건). 카드에는 언제나 그린다. */
+export const MAP_ATTRIBUTION = '© OpenStreetMap contributors, OpenFreeMap © OpenMapTiles'
+
+export const CARD_FONTS = {
+  display: "'Seoul Namsan', 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+  body: "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+} as const
+
+export const CARD_THEME = {
+  dark: { background: '#12151c', text: '#eef1f6', muted: '#9aa3b2', faint: '#697285', frame: 'rgba(255, 255, 255, 0.10)', mapFallback: '#181c25' },
+  light: { background: '#eef0f3', text: '#111827', muted: '#566072', faint: '#8a93a3', frame: 'rgba(15, 23, 42, 0.12)', mapFallback: '#ffffff' },
+} as const
+
+
+/** 2D 캔버스에서 쓰는 메서드만 모은 형(테스트에서는 기록용 가짜를 넣는다). */
+export type CardContext = Pick<CanvasRenderingContext2D, 'fillRect' | 'fillText' | 'strokeText' | 'measureText' | 'save' | 'restore' | 'beginPath' | 'clip' | 'drawImage' | 'stroke' | 'fill' | 'roundRect'> & {
+  fillStyle: CanvasRenderingContext2D['fillStyle']; strokeStyle: CanvasRenderingContext2D['strokeStyle']; font: string
+  textBaseline: CanvasTextBaseline; textAlign: CanvasTextAlign; lineWidth: number; lineJoin: CanvasLineJoin
+}
+
+export function fitText(ctx: Pick<CardContext, 'measureText'>, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text
+  const chars = [...text]
+  let low = 0, high = chars.length
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (ctx.measureText(`${chars.slice(0, mid).join('')}…`).width <= maxWidth) low = mid
+    else high = mid - 1
+  }
+  return `${chars.slice(0, low).join('').trimEnd()}…`
+}
+
+/** 역명 자리 후보 순서: 아래, 위, 오른쪽, 왼쪽. */
+const LABEL_SIDES = ['below', 'above', 'right', 'left'] as const
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+const within = (box: Rect, area: Rect) => box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width && box.y + box.height <= area.y + area.height
+
+/**
+ * 역명 자리 정하기(카드 좌표). 역마다 아래, 위, 오른쪽, 왼쪽 순으로 두어 보고, 지도 칸을 벗어나거나
+ * 이미 놓인 역명이나 역 원과 겹치면 다음 자리로 넘긴다. 넷 다 안 되면 그 역명은 생략한다(지도 위 역 원은 남는다).
+ */
+export function placeStationLabels(stations: StationLabel[], measure: (text: string) => number, fontSize: number, area: Rect, dotRadius: number, maxWidth = area.width * 0.4): PlacedLabel[] {
+  const height = Math.round(fontSize * 1.3)
+  const gap = dotRadius + Math.round(fontSize * 0.25)
+  const inset = Math.round(fontSize * 0.3)
+  const usable = { x: area.x + inset, y: area.y + inset, width: area.width - inset * 2, height: area.height - inset * 2 }
+  const taken: Rect[] = stations.map(station => ({ x: station.x - dotRadius, y: station.y - dotRadius, width: dotRadius * 2, height: dotRadius * 2 }))
+  const placed: PlacedLabel[] = []
+  for (const station of stations) {
+    const text = station.name.trim()
+    if (!text) continue
+    const width = Math.min(Math.ceil(measure(text)), Math.floor(maxWidth))
+    const boxes: Record<typeof LABEL_SIDES[number], Rect> = {
+      below: { x: station.x - width / 2, y: station.y + gap, width, height },
+      above: { x: station.x - width / 2, y: station.y - gap - height, width, height },
+      right: { x: station.x + gap, y: station.y - height / 2, width, height },
+      left: { x: station.x - gap - width, y: station.y - height / 2, width, height },
+    }
+    const box = LABEL_SIDES.map(side => boxes[side]).find(candidate => within(candidate, usable) && !taken.some(other => overlaps(candidate, other)))
+    if (!box) continue
+    taken.push(box)
+  }
+  return placed
+}
+
+/** labels: 카드 좌표의 역 위치와 이름. dotRadius: 지도 위 역 원의 바깥 반지름(카드 px). */
+
+/** 카드 전체를 그린다. 지도 그림은 이미 정확한 크기로 캡처된 것(캔버스·이미지)을 지도 칸에 맞춰 넣는다. */
+export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardInfo, theme: Theme, mapImage: CanvasImageSource | null, extras: CardExtras = {}) {
+  const colors = CARD_THEME[theme]
+  const { pad, unit, map } = layout
+  ctx.fillStyle = colors.background
+  ctx.fillRect(0, 0, layout.width, layout.height)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+
+  const chipWidth = Math.max(6, Math.round(12 * unit))
+  ctx.fillStyle = info.color
+  ctx.beginPath()
+  ctx.fill()
+  ctx.fillStyle = colors.text
+  ctx.font = `800 ${layout.titleSize}px ${CARD_FONTS.display}`
+  // 지도 칸: 둥근 모서리로 자르고 얇은 테두리
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(map.x, map.y, map.width, map.height, layout.radius)
+  ctx.clip()
+  ctx.fillStyle = colors.mapFallback
+  ctx.fillRect(map.x, map.y, map.width, map.height)
+  if (mapImage) ctx.drawImage(mapImage, map.x, map.y, map.width, map.height)
+  ctx.restore()
+  ctx.strokeStyle = colors.frame
+  ctx.lineWidth = Math.max(1, Math.round(1.5 * unit))
+  ctx.beginPath()
+  ctx.roundRect(map.x, map.y, map.width, map.height, layout.radius)
+  ctx.stroke()
+
+  // 역명: 카드 글꼴(Pretendard)로 직접 그리고 테마 배경색 테두리(halo)로 지도 위에서도 읽히게 한다.
+  if (extras.labels?.length) {
+    ctx.font = `700 ${layout.labelSize}px ${CARD_FONTS.body}`
+    const placed = placeStationLabels(extras.labels, text => ctx.measureText(text).width, layout.labelSize, map, extras.dotRadius ?? Math.round(8 * unit))
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = Math.max(3, Math.round(layout.labelSize * 0.3))
+    ctx.strokeStyle = colors.background
+    for (const label of placed) {
+      const text = fitText(ctx, label.text, label.box.width + 1)
+      ctx.strokeText(text, label.box.x, label.baseline)
+      ctx.fillText(text, label.box.x, label.baseline)
+    }
+  }
+
+  ctx.font = `700 ${layout.footerSize}px ${CARD_FONTS.body}`
+  ctx.fillStyle = colors.text
+  ctx.font = `600 ${layout.footerSize}px ${CARD_FONTS.body}`
+  ctx.fillStyle = colors.muted
+  ctx.font = `500 ${layout.attributionSize}px ${CARD_FONTS.body}`
+  ctx.fillStyle = colors.faint
+  // 출처는 줄이지 않는다: 폭이 모자라면 글자를 작게 해서라도 전부 넣는다.
+  const attribution = extras.attribution ?? MAP_ATTRIBUTION
+  const attributionWidth = ctx.measureText(attribution).width
+}
