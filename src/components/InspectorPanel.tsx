@@ -88,6 +88,7 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
           {existingStation.nameSourceName && <><dt>역명 출처</dt><dd>{existingStation.nameSourceName}</dd></>}
+        </dl></section>}
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
