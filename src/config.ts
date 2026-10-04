@@ -60,9 +60,9 @@ export const NEUTRAL_LINE_COLOR = { operating: '#9AA3B1', planned: '#7D8594' } a
 /** 어떤 노선에도 귀속되지 않은 OSM 물리 선로. */
 /** UI 공통 색 토큰. 기준망/가상 노선 표시와 대문 아이콘도 이 값을 재사용한다. */
 export const VISUAL_TOKENS = {
-  virtualLine: '#0054A6',
-  iconSurface: '#FFFFFF',
-  baselineLayer: LINE_COLORS['arex-airport-railroad'].color,
+  virtualLine: LINE_COLORS['seoul-metro-1'].color,
+  baselineLayer: LINE_COLORS['seoul-metro-1'].color,
+  virtualIcon: LINE_COLORS['seoul-metro-1'].color,
   seoulMetro1: LINE_COLORS['seoul-metro-1'].color,
   seoulMetro2: LINE_COLORS['seoul-metro-2'].color,
   seoulMetro3: LINE_COLORS['seoul-metro-3'].color,

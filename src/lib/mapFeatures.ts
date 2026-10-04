@@ -32,6 +32,88 @@ export function trackDirection(coordinates: Coordinate[]): 1 | -1 {
 
 const endpointKey = (point: Coordinate) => `${point[0].toFixed(6)},${point[1].toFixed(6)}`
 
+export const STATION_TRACK_DISPLAY_LIMIT_METERS = 325
+const METERS_PER_DEGREE = 111_320
+const STATION_TRACK_GRID_CELL_DEGREES = 0.005
+type StationTrackSegment = { lineIds: string[]; trackId: string; segmentIndex: number; a: Coordinate; b: Coordinate }
+export type StationTrackSpatialIndex = ReadonlyMap<string, readonly StationTrackSegment[]>
+const spatialCellKey = (longitude: number, latitude: number) => `${Math.floor(longitude / STATION_TRACK_GRID_CELL_DEGREES)},${Math.floor(latitude / STATION_TRACK_GRID_CELL_DEGREES)}`
+const stationTrackSpatialIndexCache = new WeakMap<RailLine[], WeakMap<TrackSegment[], StationTrackSpatialIndex>>()
+
+/** 325m 확장 bbox에 소속 선로 선분을 등록해 역마다 근방 후보만 검사한다. */
+export function buildStationTrackSpatialIndex(lines: RailLine[], tracks: TrackSegment[]): StationTrackSpatialIndex {
+  let byTracks = stationTrackSpatialIndexCache.get(lines)
+  const cached = byTracks?.get(tracks)
+  if (cached) return cached
+  const owners = trackOwners(lines)
+  const cells = new Map<string, StationTrackSegment[]>()
+  const latitudeBuffer = STATION_TRACK_DISPLAY_LIMIT_METERS / METERS_PER_DEGREE
+  for (const track of tracks) {
+    const lineIds = owners.get(track.id)?.map(line => line.id) ?? []
+    if (!lineIds.length) continue
+    const coordinates = track.geometry.coordinates
+    for (let segmentIndex = 1; segmentIndex < coordinates.length; segmentIndex++) {
+      const a = coordinates[segmentIndex - 1], b = coordinates[segmentIndex]
+      const maxAbsLatitude = Math.max(Math.abs(a[1]), Math.abs(b[1]))
+      const longitudeBuffer = latitudeBuffer / Math.max(.01, Math.cos(maxAbsLatitude * Math.PI / 180))
+      const minX = Math.floor((Math.min(a[0], b[0]) - longitudeBuffer) / STATION_TRACK_GRID_CELL_DEGREES)
+      const maxX = Math.floor((Math.max(a[0], b[0]) + longitudeBuffer) / STATION_TRACK_GRID_CELL_DEGREES)
+      const minY = Math.floor((Math.min(a[1], b[1]) - latitudeBuffer) / STATION_TRACK_GRID_CELL_DEGREES)
+      const maxY = Math.floor((Math.max(a[1], b[1]) + latitudeBuffer) / STATION_TRACK_GRID_CELL_DEGREES)
+      const segment = { lineIds, trackId: track.id, segmentIndex: segmentIndex - 1, a, b }
+      for (let x = minX; x <= maxX; x++) for (let y = minY; y <= maxY; y++) {
+        const key = `${x},${y}`, bucket = cells.get(key)
+        if (bucket) bucket.push(segment)
+        else cells.set(key, [segment])
+      }
+    }
+  }
+  byTracks ??= new WeakMap()
+  byTracks.set(tracks, cells)
+  stationTrackSpatialIndexCache.set(lines, byTracks)
+  return cells
+}
+
+/** 한 역과 같은 grid cell에 있는 해당 소속 노선의 선분만 반환한다. */
+export function stationTrackCandidates(station: Pick<Baseline['stations'][number], 'coordinate' | 'lineIds'>, index: StationTrackSpatialIndex, eligibleLineIds: readonly string[] = station.lineIds): readonly StationTrackSegment[] {
+  if (!station.coordinate) return []
+  const lineIds = new Set(eligibleLineIds)
+  return (index.get(spatialCellKey(station.coordinate[0], station.coordinate[1])) ?? []).filter(segment => segment.lineIds.some(id => lineIds.has(id)))
+}
+
+/** 원천 좌표는 그대로 두고, 표시용으로만 소속 OSM 선로의 가장 가까운 점을 찾는다. */
+export function nearestStationTrackPoint(station: Pick<Baseline['stations'][number], 'coordinate' | 'lineIds'>, lines: RailLine[], tracks: TrackSegment[], index: StationTrackSpatialIndex = buildStationTrackSpatialIndex(lines, tracks)): { coordinate: Coordinate; distanceMeters: number } | null {
+  if (!station.coordinate) return null
+  let nearest: { coordinate: Coordinate; distanceMeters: number } | null = null
+  const [sx, sy] = station.coordinate
+  const cos = Math.cos(sy * Math.PI / 180)
+  const eligibleLineIds = lines.filter(line => station.lineIds.includes(line.id)).map(line => line.id)
+  for (const { a, b } of stationTrackCandidates(station, index, eligibleLineIds)) {
+    const ax = (a[0] - sx) * cos * METERS_PER_DEGREE, ay = (a[1] - sy) * METERS_PER_DEGREE
+    const bx = (b[0] - sx) * cos * METERS_PER_DEGREE, by = (b[1] - sy) * METERS_PER_DEGREE
+    const dx = bx - ax, dy = by - ay, length2 = dx * dx + dy * dy
+    const t = length2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length2)) : 0
+    const distanceMeters = Math.hypot(ax + t * dx, ay + t * dy)
+    if (!nearest || distanceMeters < nearest.distanceMeters) nearest = {
+      coordinate: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], distanceMeters,
+    }
+  }
+  return nearest && nearest.distanceMeters <= STATION_TRACK_DISPLAY_LIMIT_METERS ? nearest : null
+}
+
+export function stationDisplayProjection(baseline: Baseline, station: Baseline['stations'][number], soloLineId: string | null = null, index: StationTrackSpatialIndex = buildStationTrackSpatialIndex(baseline.lines, baseline.tracks)) {
+  const soloLine = soloLineId ? baseline.lines.find(line => line.id === soloLineId) : undefined
+  const lines = soloLine ? [soloLine] : baseline.lines
+  return nearestStationTrackPoint(station, lines, baseline.tracks, index)
+}
+
+/** 지도 점·선택 강조·카메라 이동이 공유하는 표시 좌표. 원천 station.coordinate는 수정하지 않는다. */
+export function stationDisplayCoordinate(baseline: Baseline, stationId: string, soloLineId: string | null = null): Coordinate | null {
+  const station = baseline.stations.find(item => item.id === stationId)
+  if (!station?.coordinate) return null
+  return stationDisplayProjection(baseline, station, soloLineId)?.coordinate ?? station.coordinate
+}
+
 /**
  * line-offset 은 그린 방향 기준 오른쪽이 +라서, way 마다 그려진 방향이 제각각이면 공유 선로에서 노선 순서가 좌우로 뒤바뀐다.
  * 끝점이 맞닿은 way 를 연결 성분으로 묶고, 성분마다 첫 way 는 trackDirection 으로 정한 뒤
@@ -126,18 +208,26 @@ export function baselineLineFeatures(baseline: Baseline, visible: Visibility, so
   return { type: 'FeatureCollection', features }
 }
 
-export function baselinePointFeatures(baseline: Baseline, visible: Visibility, soloLineId: string | null = null): Collection {
+export function baselinePointFeatures(baseline: Baseline, visible: Visibility, soloLineId: string | null = null, stationTrackIndex?: StationTrackSpatialIndex): Collection {
   const features: GeoJSON.Feature[] = []
   const solo = soloScope(baseline, visible, soloLineId)
   if (solo) { baseline = solo.baseline; visible = solo.visible }
-  for (const station of baseline.stations) if (station.coordinate && station.lineIds.some(id => baseline.lines.some(line => line.id === id && visible[line.status]))) features.push({ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name }, geometry: { type: 'Point', coordinates: station.coordinate } })
+  const trackIndex = stationTrackIndex ?? buildStationTrackSpatialIndex(baseline.lines, baseline.tracks)
+  const lineById = new Map(baseline.lines.map(line => [line.id, line]))
+  for (const station of baseline.stations) if (station.coordinate && station.lineIds.some(id => { const line = lineById.get(id); return line && visible[line.status] })) {
+    const projection = stationDisplayProjection(baseline, station, soloLineId, trackIndex)
+    const adjusted = !!projection
+    features.push({ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name, displayAdjusted: adjusted, displayOffsetMeters: adjusted ? Math.round(projection.distanceMeters) : 0, sourceCoordinate: station.coordinate }, geometry: { type: 'Point', coordinates: projection?.coordinate ?? station.coordinate } })
+  }
   return { type: 'FeatureCollection', features }
 }
 
 /** 선택 역은 상태별 표시 필터와 독립적으로 지도에 남긴다. 좌표가 없으면 상세 정보만 제공한다. */
-export function selectedBaselinePointFeature(baseline: Baseline, stationId: string | null): Collection {
+export function selectedBaselinePointFeature(baseline: Baseline, stationId: string | null, soloLineId: string | null = null, stationTrackIndex?: StationTrackSpatialIndex): Collection {
   const station = baseline.stations.find(item => item.id === stationId)
-  return { type: 'FeatureCollection', features: station?.coordinate ? [{ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name }, geometry: { type: 'Point', coordinates: station.coordinate } }] : [] }
+  if (!station?.coordinate) return { type: 'FeatureCollection', features: [] }
+  const projection = stationDisplayProjection(baseline, station, soloLineId, stationTrackIndex)
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { kind: 'existing', id: station.id, name: station.name, displayAdjusted: !!projection, displayOffsetMeters: projection ? Math.round(projection.distanceMeters) : 0, sourceCoordinate: station.coordinate }, geometry: { type: 'Point', coordinates: projection?.coordinate ?? station.coordinate } }] }
 }
 
 /** 사용자 가상 노선(드래그 중 자주 바뀌므로 기준망과 다른 source 로 분리). color 는 사용자가 고른 노선색(미지정 시 기본 분홍). */

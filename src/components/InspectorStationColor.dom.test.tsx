@@ -26,7 +26,7 @@ for (const theme of ['light', 'dark']) {
     }
     try {
       for (const [color, background, foreground] of [
-        [undefined, 'rgb(0, 84, 166)', 'rgb(255, 255, 255)'],
+        [undefined, 'rgb(0, 74, 133)', 'rgb(255, 255, 255)'],
         ['#12AB9F', 'rgb(18, 171, 159)', 'rgb(0, 0, 0)'],
         ['#ffffff', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'],
         ['#000000', 'rgb(0, 0, 0)', 'rgb(255, 255, 255)'],
@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark']) {
           expect(getComputedStyle(badge).backgroundColor).toBe(background)
           expect(getComputedStyle(badge).color).toBe(foreground)
         }
-        expect(container.querySelector<HTMLElement>('.station-list')!.style.getPropertyValue('--route-color')).toBe(color ?? '#0054A6')
+        expect(container.querySelector<HTMLElement>('.station-list')!.style.getPropertyValue('--route-color')).toBe(color ?? '#004A85')
         expect(container.querySelector('.station-list > button.selected')!.textContent).toContain('선 밖 역')
         expect(container.querySelectorAll('.station-list small')[0].textContent).toBe('기존 역 연결됨')
         expect(container.querySelectorAll('.station-list small')[1].textContent).toBe('연결 없음 (선 밖 역)')

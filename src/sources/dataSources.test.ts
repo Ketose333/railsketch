@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LINE_COLORS } from '../config'
+import { contrastTextColor } from '../lib/colorContrast'
 import { bindThemeToggle } from './main'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -42,7 +44,7 @@ describe('data sources page (#63)', () => {
     expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
     expect(text).toContain('자료 묶음 기준일 2026-10-03')
   })
-  it('shows bundle counts and identifies them as draft data rather than service totals', () => {
+  it('shows bundle counts as data-item totals rather than service totals', () => {
     const fmt = (value: number) => value.toLocaleString('en-US')
     expect(text).toContain(`${fmt(data('rail-lines').length)}개 노선 항목`)
     expect(text).toContain(`${fmt(data('stations').length)}개 역`)
@@ -51,11 +53,30 @@ describe('data sources page (#63)', () => {
     expect(data('coverage').completeness).toBe('draft')
   })
   it('states practical accuracy, scope and local-work limitations', () => {
-    for (const limit of ['조사 중', '좌표가 불확실', '2차원 도형 비교', '공개 자료에 건물은 포함하지 않습니다', '브라우저에 저장됩니다', 'JSON으로 백업하세요']) expect(callout + text).toContain(limit)
+    for (const limit of ['좌표와 노선 소속이 불확실', '2차원 도형 비교', '공개 자료에 건물은 포함하지 않습니다', '현재 브라우저에 저장되니', 'JSON으로 백업하세요']) expect(callout + text).toContain(limit)
+    expect(text).not.toMatch(/조사 중|\bdraft\b/i)
+    expect(callout).toContain('<p class="callout-copy">')
+    expect(callout).not.toMatch(/<br|<ul|<ol/)
+    expect(text).toContain('공식 역 위치 자료 22종: 링크와 각 자료의 기준일')
     expect(text).toContain('현장 측량이나 공식 시설 원장을 대체하지 않으며')
     expect(text).toContain('전수 도로망이 아닙니다')
     expect(text).toContain('최신 고시 반영을 보장하지 않습니다')
     expect(text).not.toMatch(/Pretendard|서울남산체|WOFF2|서체/)
+  })
+  it('uses the shared official line palette for source-category tiles in both themes', () => {
+    const theme = read('../../src/theme.css')
+    const sourceCss = read('./sources.css')
+    const colors = [LINE_COLORS['seoul-metro-1'].color, LINE_COLORS['seoul-metro-2'].color, LINE_COLORS['seoul-metro-3'].color]
+    for (const [token, color] of [['--rail-line-1', colors[0]], ['--rail-line-2', colors[1]], ['--rail-line-3', colors[2]]]) {
+      expect(theme).toContain(`${token}: ${color}`)
+      expect(sourceCss).toContain(`background: var(${token})`)
+    }
+    const chipStyles = ['.cat-chip.tone-blue { color: #fff; background: var(--rail-line-1); }', '.cat-chip.tone-green { color: #000000; background: var(--rail-line-2); }', '.cat-chip.tone-amber { color: #000000; background: var(--rail-line-3); }']
+    for (const [index, foreground] of ['#ffffff', '#000000', '#000000'].entries()) {
+      expect(sourceCss).toContain(chipStyles[index])
+      expect(contrastTextColor(colors[index])).toBe(foreground)
+    }
+    expect(sourceCss).toMatch(/\.sources-mark\s*\{[^}]*background:\s*var\(--rail-line-1\)/)
   })
   it('drops beta naming and keeps navigation to home and editor', () => {
     expect(html).not.toMatch(/베타|beta/i)

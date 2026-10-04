@@ -6,6 +6,7 @@ import { attachStation, moveStation, placeStation, remapStationSelection, statio
 import { pushHistory, previewDrag, redoHistory, undoHistory, type History } from './lib/history'
 import { blankScenario, cloneScenario, parseScenario, routeColor } from './lib/scenario'
 import { loadBaseline, type Baseline } from './lib/baseline'
+import { stationDisplayCoordinate } from './lib/mapFeatures'
 import { getWarnings } from './lib/warnings'
 import { emphasizedLineId, lineBounds, stationBounds } from './lib/lineList'
 import { existingStationPickAction } from './lib/stationSearch'
@@ -188,7 +189,8 @@ function App() {
       setSelected(null)
     }
     setRightCollapsed(false)
-    if (station?.coordinate) mapRef.current?.flyTo({ center: station.coordinate, zoom: Math.max(mapRef.current.getZoom(), 13) })
+    const displayCoordinate = station ? stationDisplayCoordinate(baseline, station.id, soloLineId) : null
+    if (displayCoordinate) mapRef.current?.flyTo({ center: displayCoordinate, zoom: Math.max(mapRef.current.getZoom(), 13) })
   }
 
   const handleSave = async () => {
@@ -322,12 +324,19 @@ function App() {
     onMessage: setMessage,
   })
   const removeSelected = () => {
-    if (!selected || selected.kind === 'segment') return
+    if (!selected) {
+      if (selectedExistingStationId) setMessage('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+      return
+    }
+    if (selected.kind === 'segment') {
+      setMessage('선 구간은 삭제할 수 없습니다. 선형 점을 선택해 경로를 조정하세요.')
+      return
+    }
     const target = selected
     if (editRoute(route => target.kind === 'vertex' ? removeAnchor(route, target.index) : target.kind === 'control' ? setSegmentCurved(route, target.index, false) : { ...route, stations: route.stations.filter((_station, index) => index !== target.index) })) setSelected(null)
   }
 
-  useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected && selected.kind !== 'segment', onDelete: removeSelected })
+  useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })
 
   const shellClass = ['app-shell', leftCollapsed && 'left-collapsed', rightCollapsed && 'right-collapsed'].filter(Boolean).join(' ')
   return <div className={shellClass}>

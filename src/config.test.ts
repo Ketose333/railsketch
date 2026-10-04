@@ -5,7 +5,10 @@ import { isOfficialColor, LINE_COLORS, lineColor, NEUTRAL_LINE_COLOR, VIRTUAL_LI
 describe('LINE_COLORS', () => {
   it('keeps feature icons on the same sourced rail colour tokens', () => {
     expect(VISUAL_TOKENS.virtualLine).toBe(VIRTUAL_LINE_COLOR)
-    expect(VISUAL_TOKENS.baselineLayer).toBe(LINE_COLORS['arex-airport-railroad'].color)
+    expect(VISUAL_TOKENS.virtualLine).toBe(LINE_COLORS['seoul-metro-1'].color)
+    expect(VISUAL_TOKENS.virtualIcon).toBe(LINE_COLORS['seoul-metro-1'].color)
+    expect(VISUAL_TOKENS.baselineLayer).toBe(LINE_COLORS['seoul-metro-1'].color)
+    expect(VISUAL_TOKENS.baselineLayer).toBe(VISUAL_TOKENS.virtualIcon)
     expect(VISUAL_TOKENS.seoulMetro1).toBe(LINE_COLORS['seoul-metro-1'].color)
     expect(VISUAL_TOKENS.seoulMetro2).toBe(LINE_COLORS['seoul-metro-2'].color)
     expect(VISUAL_TOKENS.seoulMetro3).toBe(LINE_COLORS['seoul-metro-3'].color)
@@ -115,8 +118,9 @@ describe('lineColor', () => {
     expect(lineColor({ id: 'gtx-b-seoul', status: 'construction' })).toBe(NEUTRAL_LINE_COLOR.planned)
   })
 
-  it('keeps the virtual line colour distinct from every official colour', () => {
-    const official = new Set(Object.values(LINE_COLORS).map(entry => entry.color.toUpperCase()))
-    expect(official.has(VIRTUAL_LINE_COLOR.toUpperCase())).toBe(false)
+  it('uses the official line 1 color for virtual line defaults and feature icons', () => {
+    expect(VIRTUAL_LINE_COLOR).toBe(LINE_COLORS['seoul-metro-1'].color)
+    expect(VISUAL_TOKENS.baselineLayer).toBe(VIRTUAL_LINE_COLOR)
+    expect(VISUAL_TOKENS.virtualIcon).toBe(VIRTUAL_LINE_COLOR)
   })
 })

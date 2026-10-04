@@ -5,7 +5,10 @@ import { searchStations } from '../lib/stationSearch'
 import { selectedSegmentIndex } from '../lib/alignment'
 import { routeColor } from '../lib/scenario'
 import { contrastTextColor } from '../lib/colorContrast'
+import { buildStationTrackSpatialIndex, nearestStationTrackPoint } from '../lib/mapFeatures'
+import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
+import RailIcon from './RailIcon'
 import type { RoadStatus } from '../lib/useRoadFollow'
 import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coordinate } from '../types'
 
@@ -78,8 +81,10 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
   const route = scenario.routes[0]
   const color = routeColor(route)
   const badgeStyle = { backgroundColor: color, color: contrastTextColor(color) }
+  const stationTrackIndex = useMemo(() => buildStationTrackSpatialIndex(baseline.lines, baseline.tracks), [baseline.lines, baseline.tracks])
   const selectedStation: ScenarioStation | null = selected?.kind === 'station' ? route.stations[selected.index] : null
   const existingStation = baseline.stations.find(station => station.id === selectedExistingStationId)
+  const existingStationProjection = existingStation ? nearestStationTrackPoint(existingStation, baseline.lines, baseline.tracks, stationTrackIndex) : null
   const searchResults = useMemo(() => searchStations(baseline.stations, baseline.lines, stationQuery), [baseline.stations, baseline.lines, stationQuery])
   const segmentIndex = selectedSegmentIndex(route, selected)
   const curved = segmentIndex !== null && route.alignment?.controls[segmentIndex] != null
@@ -88,7 +93,7 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
   const hasLine = (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
   return <aside className={collapsed ? 'panel right-panel collapsed' : 'panel right-panel'} aria-label="기존 역 조회 및 시나리오 편집">
     <div className="panel-heading">
-      <span className="heading-tile" style={badgeStyle}><Route size={18} aria-hidden="true"/></span>
+      <RailIcon className="heading-tile" icon={Route} color={VISUAL_TOKENS.virtualIcon}/>
       <div><p className="eyebrow">시나리오 편집</p><h2>가상 노선</h2></div>
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '시나리오 편집 펼치기' : '시나리오 편집 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
@@ -98,15 +103,14 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
         {mode === 'connect' && <p className="small-note">가상 역을 선택한 뒤 검색 결과를 누르면 해당 기존 역에 연결합니다.</p>}
         <label className="station-search"><Search size={15} aria-hidden="true"/><input type="search" value={stationQuery} onChange={event => setStationQuery(event.target.value)} placeholder="역 이름 또는 노선 검색" aria-label="기존 역 이름 또는 노선 검색"/></label>
         {stationQuery.trim() && <StationSearchResults stations={searchResults} lines={baseline.lines} selectedId={selectedExistingStationId} onSelect={onSelectExistingStation}/>}
-        {existingStation && <section className="selected-card existing-detail" aria-label="선택한 기존 역 정보"><div className="section-title"><h3>{existingStation.name}</h3><span className="count-pill">기존 역</span></div><dl>
+        {existingStation && <section className="selected-card existing-detail" aria-label="선택한 기존 역 정보"><div className="section-title"><h3>{existingStation.name}</h3><span className="count-pill">기존 역</span></div><p className="small-note delete-scope-note">기준망 역은 읽기 전용이며 삭제할 수 없습니다. Delete 키를 눌러도 역 자료는 바뀌지 않습니다.</p><dl>
           <dt>소속 노선</dt><dd>{lineNames(existingStation, baseline.lines).join(', ') || '소속 노선 미확인'}</dd>
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
           {existingStation.nameSourceName && <><dt>역명 출처</dt><dd>{existingStation.nameSourceName}</dd></>}
           <dt>원천 날짜</dt><dd>{existingStation.sourceDate ?? '원천 날짜 미표기'}</dd>
-          <dt>조사 상태</dt><dd>{baseline.coverage?.completeness === 'draft' ? '기준망 조사 중' : baseline.coverage?.completeness === 'reviewed' ? '기준망 검토 완료' : '기준망 조사 상태 확인 불가'}</dd>
           <dt>승하차 통계와 예측</dt><dd>현재 제공 자료 없음</dd>
-        </dl><details className="technical-details"><summary>역 기술 상세와 원천 링크</summary><dl>
+        </dl>{existingStationProjection && <p className="small-note station-display-note">지도 표시점은 원천 좌표에서 약 {Math.round(existingStationProjection.distanceMeters)}m 떨어진 소속 선로 위에 표시합니다. 원천 좌표는 변경하지 않았습니다.</p>}<details className="technical-details"><summary>역 기술 상세와 원천 링크</summary><dl>
           <dt>역 ID</dt><dd>{existingStation.id}</dd>
           <dt>노선 ID</dt><dd>{existingStation.lineIds.join(', ') || '소속 노선 미확인'}</dd>
           <dt>좌표</dt><dd>{existingStation.coordinate ? `${existingStation.coordinate[1].toFixed(6)}, ${existingStation.coordinate[0].toFixed(6)} (WGS84)` : '좌표 없음'}</dd>
@@ -120,7 +124,7 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
       <p className="small-note">선을 클릭해 구간을 선택한 뒤 직선과 곡선을 바꿀 수 있습니다.</p>
       <div className="section-title"><h3>정차역</h3><span className="count-pill">{route.stations.length}개</span></div>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
-      {selected && <div className="selected-card"><div className="section-title"><h3>{selected.kind === 'station' ? '선택한 역' : selected.kind === 'control' ? '곡선 중점' : selected.kind === 'segment' ? `선택 구간 ${selected.index + 1}` : `선형 점 ${selected.index + 1}`}</h3>{selected.kind !== 'segment' && <button className="danger-button" onClick={onRemove} aria-keyshortcuts="Delete" title="Delete 키로도 실행할 수 있습니다."><Trash2 size={13} aria-hidden="true"/>{selected.kind === 'control' ? '곡선 해제' : '삭제'}</button>}</div>{selectedStation && <><label className="field-label">역 이름<input value={selectedStation.name} maxLength={100} onChange={event => onChangeStationName(event.target.value)}/></label>{selectedStation.connectsToStationId && <button className="text-button" onClick={onDisconnect}>기존 역 연결 해제</button>}<StationLineStatus onLine={!!selectedStation.along} hasLine={hasLine} onAttach={onAttachStation}/></>}{segmentIndex !== null && <><div className="curve-options" role="group" aria-label={`구간 ${segmentIndex + 1} 선형`}><button aria-pressed={!curved && !roadActive} disabled={!onSetCurved} onClick={() => onSetCurved?.(false)}>직선</button><button aria-pressed={curved} disabled={!onSetCurved} onClick={() => onSetCurved?.(true)}>곡선</button></div><RoadFollowControl active={roadActive} busy={roadBusy} phase={roadBusy ? roadStatus!.phase : null} onFollow={onFollowRoad} onCancel={onCancelRoad}/><p className="small-note">{roadActive ? '도로 참고 경로를 따르는 구간입니다. 직선이나 곡선을 누르면 해제됩니다.' : curved ? '곡선 중점 손잡이를 당겨 모양을 바꾸세요.' : `구간 ${segmentIndex + 1}을 곡선으로 바꾸면 중점 손잡이가 나타납니다.`} 측량 선형이나 곡선반경 설계 인증은 아닙니다.</p></>}</div>}
+      {selected && <div className="selected-card"><div className="section-title"><h3>{selected.kind === 'station' ? '선택한 역' : selected.kind === 'control' ? '곡선 중점' : selected.kind === 'segment' ? `선택 구간 ${selected.index + 1}` : `선형 점 ${selected.index + 1}`}</h3>{selected.kind !== 'segment' && <button className="danger-button" onClick={onRemove} aria-keyshortcuts="Delete" title={selected.kind === 'control' ? '해당 곡선을 직선으로 바꿉니다. 노선 전체는 삭제하지 않습니다.' : selected.kind === 'vertex' ? '연결된 곡선·도로 참고 경로에 영향을 줄 수 있습니다. 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} aria-label={selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선택한 선형 점 삭제' : '선택한 역 삭제'}><Trash2 size={13} aria-hidden="true"/>{selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선형 점 삭제' : '역 삭제'}</button>}</div>{selected.kind !== 'segment' ? <p className="small-note delete-scope-note">{selected.kind === 'control' ? '선택한 곡선만 직선으로 바꿉니다. 노선 전체를 삭제하지 않습니다.' : selected.kind === 'vertex' ? '선택한 선형 점만 제거합니다. 연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며, 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} Delete 키도 같은 작업을 합니다.</p> : <p className="small-note delete-scope-note">선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요. Delete 키를 누르면 안내가 표시됩니다.</p>}{selectedStation && <><label className="field-label">역 이름<input value={selectedStation.name} maxLength={100} onChange={event => onChangeStationName(event.target.value)}/></label>{selectedStation.connectsToStationId && <button className="text-button" onClick={onDisconnect}>기존 역 연결 해제</button>}<StationLineStatus onLine={!!selectedStation.along} hasLine={hasLine} onAttach={onAttachStation}/></>}{segmentIndex !== null && <><div className="curve-options" role="group" aria-label={`구간 ${segmentIndex + 1} 선형`}><button aria-pressed={!curved && !roadActive} disabled={!onSetCurved} onClick={() => onSetCurved?.(false)}>직선</button><button aria-pressed={curved} disabled={!onSetCurved} onClick={() => onSetCurved?.(true)}>곡선</button></div><RoadFollowControl active={roadActive} busy={roadBusy} phase={roadBusy ? roadStatus!.phase : null} onFollow={onFollowRoad} onCancel={onCancelRoad}/><p className="small-note">{roadActive ? '도로 참고 경로를 따르는 구간입니다. 직선이나 곡선을 누르면 해제됩니다.' : curved ? '곡선 중점 손잡이를 당겨 모양을 바꾸세요.' : `구간 ${segmentIndex + 1}을 곡선으로 바꾸면 중점 손잡이가 나타납니다.`} 측량 선형이나 곡선반경 설계 인증은 아닙니다.</p></>}</div>}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">현재 경고는 2차원 검토 후보입니다. 설계 적합 판정이 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}

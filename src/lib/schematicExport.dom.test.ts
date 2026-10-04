@@ -23,7 +23,7 @@ describe('schematic PNG export (#75)', () => {
     expect(output.filename).toBe('railsketch-시험-노선도-1200x675.png')
     expect(fetcher).not.toHaveBeenCalled()
     expect(drawSchematicCard).toHaveBeenCalledWith(ctx, expect.anything(), expect.objectContaining({ stationCount: 2 }), 'light', expect.objectContaining({ excluded: 1 }))
-    expect(drawSchematicCard).toHaveBeenLastCalledWith(ctx, expect.anything(), expect.objectContaining({ color: '#0054A6' }), 'light', expect.anything())
+    expect(drawSchematicCard).toHaveBeenLastCalledWith(ctx, expect.anything(), expect.objectContaining({ color: '#004A85' }), 'light', expect.anything())
     for (const color of ['#ffffff', '#12151c', '#f43f5e']) {
       request.scenario.routes[0].color = color
       await exportRouteImage(request)

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, Layers, Locate, Search, X } from 'lucide-react'
 import { groupLines, MODE_LABEL } from '../lib/lineList'
 import { lineDisplayName } from '../lib/lineDisplayName'
+import RailIcon from './RailIcon'
 import type { Baseline } from '../lib/baseline'
 import type { NetworkStatus, RailLine } from '../types'
 
@@ -65,12 +66,12 @@ export default function LayerPanel({ baseline, visible, toggle, selectedLineId, 
   const matches = groups.reduce((sum, group) => sum + group.lines.length, 0)
   return <aside className={collapsed ? 'panel left-panel collapsed' : 'panel left-panel'} aria-label="기준망 레이어">
     <div className="panel-heading">
-      <span className="heading-tile tint-blue" style={{ color: VISUAL_TOKENS.baselineLayer }}><Layers size={18} aria-hidden="true"/></span>
+      <RailIcon className="heading-tile" icon={Layers} color={VISUAL_TOKENS.baselineLayer}/>
       <div><p className="eyebrow">실제 철도망</p><h2>기준망 레이어</h2></div>
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '기준망 레이어 펼치기' : '기준망 레이어 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
     {!collapsed && <div className="panel-body">
-      <div className="coverage-note">{baseline.coverage?.completeness === 'reviewed' ? `자료 기준 ${baseline.coverage.asOf}` : '자료를 조사 중입니다. 누락과 좌표, 시설 소속 미확정 항목이 있습니다.'}{baseline.error && <span className="load-error">일부 자료를 읽지 못했습니다: {baseline.error}</span>}</div>
+      {(baseline.coverage?.completeness === 'reviewed' || baseline.error) && <div className="coverage-note">{baseline.coverage?.completeness === 'reviewed' && `자료 기준 ${baseline.coverage.asOf}`}{baseline.error && <span className="load-error">일부 자료를 읽지 못했습니다: {baseline.error}</span>}</div>}
       {baseline.lines.length > 8 && <div className="line-search"><Search size={14} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="노선 검색 (이름, 유형)" aria-label="노선 검색"/>{searching && <button className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기" title="지우기"><X size={14} aria-hidden="true"/></button>}</div>}
       {searching && <p className="search-summary" role="status">{matches ? `검색 결과 ${matches}개` : '검색 결과가 없습니다.'}</p>}
       <div className="layer-list">{groups.map(group => {
@@ -96,6 +97,7 @@ export default function LayerPanel({ baseline, visible, toggle, selectedLineId, 
       <div className="left-footer">
         <p><span className="legend-swatch" style={{ backgroundColor: virtualLineColor }}/>사용자가 그린 가상 노선</p>
         <p><span className="legend-swatch" style={{ backgroundColor: UNASSIGNED_TRACK_COLOR }}/>OSM 물리 선로 {baseline.tracks.length}개 구간(노선 미귀속은 회색){!visible.operating && ', 지도 표시 꺼짐(교차 검사에는 포함)'}</p>
+        <p>역 원천 좌표가 소속 선로에서 325m 이내면 지도 표시점만 선로에 맞춥니다. 원천 좌표는 보존합니다.</p>
         <p>선로 색은 해당 선로를 쓰는 노선색이며, 선이 겹쳐도 환승으로 자동 연결되지 않습니다.</p>
         <p className="data-attribution">선로, 건물, 하천: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a>, <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik 추출</a></p>
       </div>

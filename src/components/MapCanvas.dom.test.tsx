@@ -58,7 +58,7 @@ it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 �
   await emit('style.load', event(0))
   const source = instance.sources.get('scenario-points')!
   const stations = () => (source.setData.mock.lastCall![0] as GeoJSON.FeatureCollection).features.filter(feature => feature.properties?.kind === 'station').map(feature => feature.properties)
-  expect(stations()).toMatchObject([{ onLine: true, color: '#0054A6' }, { onLine: false, color: '#0054A6' }])
+  expect(stations()).toMatchObject([{ onLine: true, color: '#004A85' }, { onLine: false, color: '#004A85' }])
   for (const color of ['#ffffff', '#12151c', '#e11d48']) {
     const scenario = { ...props.scenario, routes: [{ ...props.scenario.routes[0], color }] }
     await act(async () => root.render(<MapCanvas {...props} scenario={scenario}/>))
@@ -68,6 +68,32 @@ it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 �
   }
   expect(instance.layers.has('virtual-station-casing')).toBe(false)
   expect(instance.layers.get('virtual-stations')!.paint).toMatchObject({ 'circle-radius': instance.layers.get('existing-stations')!.paint!['circle-radius'], 'circle-stroke-width': instance.layers.get('existing-stations')!.paint!['circle-stroke-width'] })
+})
+
+it('단독 노선 보기의 기준역 선택 강조점도 단독 노선 선로 범위를 쓴다', async () => {
+  const source: Coordinate = [127, 37.5]
+  props = {
+    ...props,
+    soloLineId: 'solo-line',
+    selectedExistingStationId: 'shared-station',
+    baseline: {
+      coverage: null,
+      lines: [
+        { id: 'solo-line', name: '단독 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['solo-track'], sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01", verifiedAt: '2026-01-01', note: '' },
+        { id: 'other-line', name: '다른 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['other-track'], sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01", verifiedAt: '2026-01-01', note: '' },
+      ],
+      stations: [{ id: 'shared-station', name: '충주역', lineIds: ['solo-line', 'other-line'], coordinate: source, sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: "2026-01-01" }],
+      tracks: [
+        { id: 'solo-track', geometry: { type: 'LineString', coordinates: [[127.001, 37.5], [127.002, 37.5]] }, railway: 'rail', osmWayId: 1, sourceName: 'OSM', sourceUrl: 'https://example.org/1', sourceDate: "2026-01-01" },
+        { id: 'other-track', geometry: { type: 'LineString', coordinates: [[127.0001, 37.5], [127.0002, 37.5]] }, railway: 'rail', osmWayId: 2, sourceName: 'OSM', sourceUrl: 'https://example.org/2', sourceDate: "2026-01-01" },
+      ],
+      error: null,
+    },
+  }
+  await act(async () => root.render(<MapCanvas {...props}/>))
+  await emit('style.load', event(0))
+  const marker = instance.sources.get('selected-existing-point')!.setData.mock.lastCall![0] as GeoJSON.FeatureCollection
+  expect((marker.features[0].geometry as GeoJSON.Point).coordinates).toEqual([127.001, 37.5])
 })
 
 it('3px 미만 몸통 움직임은 구간 클릭이고 undo 드래그 콜백은 시작하지 않는다', async () => {

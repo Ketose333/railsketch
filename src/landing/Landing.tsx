@@ -2,7 +2,9 @@ import { Fragment, useEffect, useState, type ComponentType, type ReactNode } fro
 import { ArrowRight, BookOpen, FolderOpen, Info, Moon, PencilRuler, Sun, TrainFront, type LucideProps } from 'lucide-react'
 import { SITE_PATHS } from '../lib/site'
 import { loadTheme, saveTheme, type Theme } from '../lib/theme'
+import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
+import RailIcon from '../components/RailIcon'
 
 export type BaselineStats = typeof __BASELINE_STATS__
 /** body 는 문장(구) 단위 배열이다. 각 구는 한 덩어리로 줄바꿈되어 문장 중간에서 어색하게 끊기지 않는다(#65). */
@@ -15,7 +17,7 @@ const CARDS: readonly Card[] = [
 ]
 
 /** 대문의 사용 안내는 한두 문장만 둔다. 상세한 범위·한계는 출처 페이지에 있다(#65). */
-const NOTICE = ['자료는 조사 중이며,', '교차 검토와 도로 따라가기는 참고용입니다.', '작업은 이 브라우저에만 저장되니', 'JSON으로 백업하세요.'] as const
+const NOTICE = ['교차 검토와 도로 따라가기는 참고용입니다.', '작업은 이 브라우저에 저장되니 JSON으로 백업하세요.'] as const
 
 const number = (value: number) => value.toLocaleString('ko-KR')
 /** 한 구(phrase)를 줄바꿈 단위로 묶는다. 화면이 좁아 한 구도 넘치면 그 안에서만 단어 단위로 접힌다. */
@@ -24,7 +26,6 @@ const Phrases = ({ parts }: { parts: readonly ReactNode[] }) => <>{parts.map((pa
 export default function Landing({ stats = __BASELINE_STATS__ }: { stats?: BaselineStats }) {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   useEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
-  const draft = stats.completeness === 'draft'
   return <div className="landing">
     <header className="landing-top">
       <a className="landing-brand" href={SITE_PATHS.home} aria-label="레일스케치 대문">
@@ -45,17 +46,16 @@ export default function Landing({ stats = __BASELINE_STATS__ }: { stats?: Baseli
           <li><strong>{number(stats.stations)}</strong>역</li>
           <li><strong>{number(stats.tracks)}</strong>선로 구간</li>
           <li className="landing-stat-date">{stats.asOf} 기준</li>
-          {draft && <li className="landing-stat-draft">조사 중</li>}
         </ul>
       </section>
       <section className="landing-cards" aria-label="시작하기">
-        {CARDS.map(({ tone, icon: Icon, color, title, body, cta, href }) => <article className={`landing-card tone-${tone}`} style={{ ['--feature-icon-color' as string]: color, ['--feature-icon-surface' as string]: VISUAL_TOKENS.iconSurface }} key={title}>
+        {CARDS.map(({ tone, icon: Icon, color, title, body, cta, href }) => <article className={`landing-card tone-${tone}`} key={title}>
           <div className="landing-card-head">
-            <span className="landing-chip" aria-hidden="true"><Icon size={20} strokeWidth={2}/></span>
+            <RailIcon className="landing-chip" icon={Icon} color={color} size={20}/>
             <h2>{title}</h2>
           </div>
           <p><Phrases parts={body}/></p>
-          <a className="landing-cta" href={href}>{cta}<ArrowRight size={15} aria-hidden="true"/></a>
+          <a className="landing-cta" href={href} style={{ backgroundColor: color, color: contrastTextColor(color) }}>{cta}<ArrowRight size={15} aria-hidden="true"/></a>
         </article>)}
       </section>
       <section className="landing-limits" aria-label="알아 두세요">

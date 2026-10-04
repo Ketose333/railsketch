@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import LayerPanel, { LineChip, LineDetail } from './LayerPanel'
 import { readFileSync } from 'node:fs'
-import { LINE_COLORS, NEUTRAL_LINE_COLOR } from '../config'
+import { LINE_COLORS, NEUTRAL_LINE_COLOR, VISUAL_TOKENS } from '../config'
 import type { Baseline } from '../lib/baseline'
 import type { NetworkStatus, RailLine } from '../types'
 
@@ -120,11 +120,22 @@ describe('uniform circular line chips (#79)', () => {
   })
 })
 
+describe('shared feature icon appearance', () => {
+  it('uses the common icon tile and official line 2 color for the baseline layer', () => {
+    const html = render({})
+    expect(html).toMatch(new RegExp(`class="rail-icon heading-tile" style="background-color:${VISUAL_TOKENS.baselineLayer};color:`))
+  })
+  it('does not show internal source investigation status for draft coverage', () => {
+    const html = render({})
+    expect(html).not.toMatch(/조사 중|조사 상태/)
+  })
+})
+
 describe('virtual route legend (#59)', () => {
   const legend = (virtualLineColor?: string) => renderToStaticMarkup(<LayerPanel baseline={baseline} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}} virtualLineColor={virtualLineColor}/>)
   it('follows the chosen route color and defaults to blue', () => {
     expect(legend('#12ab9f')).toMatch(/background-color:#12ab9f"[^>]*><\/span>사용자가 그린 가상 노선/)
-    expect(legend()).toMatch(/background-color:#0054A6"[^>]*><\/span>사용자가 그린 가상 노선/)
+    expect(legend()).toMatch(/background-color:#004A85"[^>]*><\/span>사용자가 그린 가상 노선/)
   })
 })
 

@@ -18,6 +18,11 @@
 
 /* ───────── 테마 토큰 ───────── */
 /* ───────── 테마 토큰 ───────── */
+:root {
+  --rail-line-1: #004A85;
+  --rail-line-2: #00A23F;
+  --rail-line-3: #ED6C00;
+}
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -47,14 +52,14 @@
   --tint-blue-fg: #7fb0ff;
   --tint-pink: rgba(255, 79, 216, 0.14);
   --tint-pink-fg: #ff8fe6;
-  --cat-blue: #3b82f6;
-  --cat-blue-soft: rgba(59, 130, 246, 0.16);
+  --cat-blue: var(--rail-line-1);
+  --cat-blue-soft: rgba(0, 74, 133, 0.16);
   --cat-blue-fg: #7fb0ff;
-  --cat-green: #22a06b;
-  --cat-green-soft: rgba(34, 160, 107, 0.16);
+  --cat-green: var(--rail-line-2);
+  --cat-green-soft: rgba(0, 162, 63, 0.16);
   --cat-green-fg: #5fd39e;
-  --cat-amber: #e8a317;
-  --cat-amber-soft: rgba(232, 163, 23, 0.16);
+  --cat-amber: var(--rail-line-3);
+  --cat-amber-soft: rgba(237, 108, 0, 0.16);
   --cat-amber-fg: #f6c35b;
   --cat-violet: #8b5cf6;
   --cat-violet-soft: rgba(139, 92, 246, 0.16);
@@ -90,14 +95,14 @@
   --tint-blue-fg: #1d4fd8;
   --tint-pink: rgba(214, 38, 176, 0.1);
   --tint-pink-fg: #c0269f;
-  --cat-blue: #2563eb;
-  --cat-blue-soft: rgba(37, 99, 235, 0.1);
+  --cat-blue: var(--rail-line-1);
+  --cat-blue-soft: rgba(0, 74, 133, 0.1);
   --cat-blue-fg: #1d4fd8;
-  --cat-green: #15803d;
-  --cat-green-soft: rgba(21, 128, 61, 0.1);
+  --cat-green: var(--rail-line-2);
+  --cat-green-soft: rgba(0, 162, 63, 0.1);
   --cat-green-fg: #166534;
-  --cat-amber: #b45309;
-  --cat-amber-soft: rgba(180, 83, 9, 0.1);
+  --cat-amber: var(--rail-line-3);
+  --cat-amber-soft: rgba(237, 108, 0, 0.1);
   --cat-amber-fg: #92400e;
   --cat-violet: #7c3aed;
   --cat-violet-soft: rgba(124, 58, 237, 0.1);
@@ -105,10 +110,10 @@
 }
 
 :root {
-  /* 색 CTA(알약 버튼) 배경: 흰 글자 대비 4.5:1 이상을 두 테마 모두에서 유지한다. */
-  --cat-blue-solid: #2563eb;
-  --cat-green-solid: #15803d;
-  --cat-amber-solid: #b45309;
+  /* 홈 CTA 배경은 아이콘과 같은 공식 1·2·3호선 색상 토큰을 쓴다. */
+  --cat-blue-solid: var(--rail-line-1);
+  --cat-green-solid: var(--rail-line-2);
+  --cat-amber-solid: var(--rail-line-3);
   --cat-violet-solid: #7c3aed;
   --on-cat: #ffffff;
   --radius: 18px;

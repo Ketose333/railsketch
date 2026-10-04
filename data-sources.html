@@ -31,21 +31,17 @@
 
         <aside class="callout" aria-labelledby="limits-title">
           <div class="callout-head"><span class="callout-icon"><svg class="ico" width="18" height="18" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg></span><h2 id="limits-title">자료를 볼 때 알아둘 점</h2></div>
-          <ul class="callout-list">
-            <li>기준망은 조사 중이며 역과 선로가 빠졌거나 좌표가 불확실할 수 있습니다. 설계도나 운행 정보를 대신하지 않습니다.</li>
-            <li>교차 검토는 2차원 도형 비교입니다. 지하 깊이와 교량 높이, 구조물은 계산하지 않습니다. 공개 자료에 건물은 포함하지 않습니다.</li>
-            <li>작업은 현재 브라우저에 저장됩니다. 기기 변경이나 브라우저 자료 삭제에 대비해 JSON으로 백업하세요.</li>
-          </ul>
+          <p class="callout-copy">역이나 선로가 빠져 있거나 좌표와 노선 소속이 불확실할 수 있으므로 설계도나 운행 정보로 사용할 수 없습니다. 교차 검토는 2차원 도형 비교로 지하 깊이, 교량 높이와 구조물을 계산하지 않으며, 공개 자료에 건물은 포함하지 않습니다. 작업은 현재 브라우저에 저장되니 기기 변경이나 브라우저 자료 삭제에 대비해 JSON으로 백업하세요.</p>
         </aside>
 
         <section class="category" id="baseline" aria-labelledby="baseline-title">
-          <div class="category-head"><span class="cat-chip tone-blue"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg></span><div><h2 id="baseline-title">기준망</h2><p class="category-sub">자료 묶음 기준일 2026-10-03, 조사 중(draft)</p></div></div>
+          <div class="category-head"><span class="cat-chip tone-blue"><svg class="ico" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg></span><div><h2 id="baseline-title">기준망</h2><p class="category-sub">자료 묶음 기준일 2026-10-03</p></div></div>
           <div class="card prose">
             <p>수도권과 충청권의 역, 철도 선로, 운행 노선과 계획 노선을 수록합니다. 133개 노선 항목, 892개 역, 11,624개 선로 구간은 자료 항목 수이며 실제 운행 서비스 개수나 전수성을 뜻하지 않습니다.</p>
             <p>역 좌표와 표시명은 서울교통공사, 인천교통공사, 국가철도공단, 한국철도공사 및 개별 기관의 공개 자료를 정리했습니다. 공공데이터포털의 22개 역 위치 자료는 2026-10-02 확인 당시 이용허락범위 ‘제한 없음’이었습니다. 자료 묶음 기준일과 각 원천의 갱신일은 다르며, 최신 고시 반영을 보장하지 않습니다.</p>
             <p>역과 노선별 출처는 <a href="data/stations.json">역 자료</a>와 <a href="data/rail-lines.json">노선 자료</a>, 전체 조사 출처는 <a href="data/coverage.json">범위 자료</a>에서 확인할 수 있습니다.</p>
             <details class="source-records">
-              <summary>공식 역 위치 자료 22종의 링크와 원천 기준일</summary>
+              <summary>공식 역 위치 자료 22종: 링크와 각 자료의 기준일</summary>
               <ul>
                 <li><a href="https://www.data.go.kr/data/15099316/fileData.do">서울교통공사 자료 15099316</a><span>기준일 2025-08-14, 이용허락 제한 없음</span></li>
                 <li><a href="https://www.data.go.kr/data/15083751/fileData.do">인천교통공사 자료 15083751</a><span>기준일 2026-06-30, 이용허락 제한 없음</span></li>

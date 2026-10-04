@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { LINE_COLORS, UNASSIGNED_TRACK_COLOR } from '../config'
 import type { Baseline } from './baseline'
-import { baselineLineFeatures, baselinePointFeatures, soloScope, scenarioLineFeatures, scenarioPointFeatures, selectedBaselinePointFeature, dimmedOpacity, dimWhenSelected, selectedFilter, trackDirection, trackDirections, trackOwners } from './mapFeatures'
+import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, nearestStationTrackPoint, STATION_TRACK_DISPLAY_LIMIT_METERS, stationTrackCandidates, soloScope, scenarioLineFeatures, scenarioPointFeatures, selectedBaselinePointFeature, dimmedOpacity, dimWhenSelected, selectedFilter, trackDirection, trackDirections, trackOwners } from './mapFeatures'
 import type { Coordinate, NetworkStatus, RailLine, Scenario, TrackSegment } from '../types'
 
 const eastward: Coordinate[] = [[126.97, 37.55], [126.98, 37.551]]
@@ -11,6 +12,23 @@ const allVisible = { operating: true, construction: true, approved: true, basic_
 const scenario: Scenario = { schemaVersion: 1, id: 's', name: 's', updatedAt: '', dataVersion: 'x', routes: [{ id: 'r', name: 'r', geometry: { type: 'LineString', coordinates: [] }, stations: [] }] }
 const baseline = (lines: RailLine[], tracks: TrackSegment[]): Baseline => ({ coverage: null, lines, stations: [], tracks, error: null })
 const props = (collection: GeoJSON.FeatureCollection, kind: string) => collection.features.filter(feature => feature.properties?.kind === kind).map(feature => feature.properties!)
+const sourceStations = JSON.parse(readFileSync(new URL('../../public/data/stations.json', import.meta.url), 'utf8')) as Baseline['stations']
+const sourceLines = JSON.parse(readFileSync(new URL('../../public/data/rail-lines.json', import.meta.url), 'utf8')) as RailLine[]
+const sourceTracks = JSON.parse(readFileSync(new URL('../../public/data/track-segments.json', import.meta.url), 'utf8')) as TrackSegment[]
+function exhaustiveProjection(station: Baseline['stations'][number], tracks: TrackSegment[]): Coordinate {
+  const [sx, sy] = station.coordinate!, cos = Math.cos(sy * Math.PI / 180)
+  let best = { distance: Infinity, coordinate: station.coordinate! }
+  for (const track of tracks) for (let i = 1; i < track.geometry.coordinates.length; i++) {
+    const a = track.geometry.coordinates[i - 1], b = track.geometry.coordinates[i]
+    const ax = (a[0] - sx) * cos * 111_320, ay = (a[1] - sy) * 111_320
+    const bx = (b[0] - sx) * cos * 111_320, by = (b[1] - sy) * 111_320
+    const dx = bx - ax, dy = by - ay, length2 = dx * dx + dy * dy
+    const t = length2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length2)) : 0
+    const distance = Math.hypot(ax + t * dx, ay + t * dy)
+    if (distance < best.distance) best = { distance, coordinate: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] }
+  }
+  return best.coordinate
+}
 
 describe('trackOwners', () => {
   it('lists every line referencing a track in data order, once each', () => {
@@ -116,6 +134,10 @@ describe('scenario features (separate source from the baseline)', () => {
 })
 
 describe('baselinePointFeatures', () => {
+  it('reuses the spatial index across map and inspector consumers while baseline arrays stay stable', () => {
+    expect(buildStationTrackSpatialIndex(sourceLines, sourceTracks)).toBe(buildStationTrackSpatialIndex(sourceLines, sourceTracks))
+  })
+
   it('shows existing stations only for visible lines', () => {
     const data: Baseline = { ...baseline([line('a', [], 'construction')], []), stations: [{ id: 'st', name: '서울', lineIds: ['a'], coordinate: [126.97, 37.55], sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }] }
     expect(baselinePointFeatures(data, allVisible).features).toHaveLength(1)
@@ -129,9 +151,101 @@ describe('baselinePointFeatures', () => {
       { id: 'facility-3', name: '좌표 없는 역', lineIds: ['a'], coordinate: null, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null },
     ] }
     expect(baselinePointFeatures(data, allVisible).features.map(feature => feature.properties)).toEqual([
-      { kind: 'existing', id: 'facility-1', name: '같은 이름' },
-      { kind: 'existing', id: 'facility-2', name: '같은 이름' },
+      { kind: 'existing', id: 'facility-1', name: '같은 이름', displayAdjusted: false, displayOffsetMeters: 0, sourceCoordinate: [126.97, 37.55] },
+      { kind: 'existing', id: 'facility-2', name: '같은 이름', displayAdjusted: false, displayOffsetMeters: 0, sourceCoordinate: [126.98, 37.56] },
     ])
+  })
+
+  it.each([
+    ['인천공항1터미널', 'kr15041331-arex-airport-railroad-인천공항1터미널', 'arex-airport-railroad', 'osm-way-94974945-0'],
+    ['공항화물청사', 'kr15041331-arex-airport-railroad-공항화물청사', 'arex-airport-railroad', 'osm-way-590256568-0'],
+    ['가정중앙시장 (인천2호선)', 'kr15083751-incheon-metro-2-가정중앙시장', 'incheon-metro-2', 'osm-way-1054178848-0'],
+  ])('projects %s onto its actual owned OSM track and preserves the official source coordinate', (label, stationId, lineId, trackId) => {
+    const station = sourceStations.find(item => item.id === stationId)!
+    const officialLine = sourceLines.find(item => item.id === lineId)!
+    const physicalTracks = sourceTracks.filter(item => officialLine.trackSegmentIds?.includes(item.id))
+    expect(officialLine.trackSegmentIds).toContain(trackId)
+    const data: Baseline = { ...baseline([officialLine], physicalTracks), stations: [station] }
+    const feature = baselinePointFeatures(data, allVisible).features[0]
+    expect(feature.properties?.name).toBe(station.name)
+    expect(feature.properties).toMatchObject({ displayAdjusted: true, sourceCoordinate: station.coordinate })
+    expect(feature.properties?.displayOffsetMeters).toBeGreaterThan(0)
+    expect(feature.properties?.displayOffsetMeters).toBeLessThan(STATION_TRACK_DISPLAY_LIMIT_METERS)
+    if (feature.geometry.type !== 'Point') throw new Error('기준망 역 표시는 Point여야 합니다.')
+    expect(feature.geometry.coordinates).not.toEqual(station.coordinate)
+    expect(feature.geometry.coordinates).toEqual(exhaustiveProjection(station, physicalTracks))
+    expect(station.coordinate).toEqual(feature.properties?.sourceCoordinate)
+    expect(label).not.toBe('')
+  })
+
+  it('keeps the source point when no owned track exists or its nearest track is beyond 325m', () => {
+    const source: Coordinate = [126.97, 37.55]
+    const station = { id: 'st', name: '검증 역', lineIds: ['a'], coordinate: source, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
+    const noLineTrack = baseline([line('a', [])], [track('unowned')])
+    const distant = baseline([line('a', ['far'])], [track('far', [[126.97, 37.554], [126.98, 37.554]])])
+    for (const data of [noLineTrack, distant]) {
+      const feature = baselinePointFeatures({ ...data, stations: [station] }, allVisible).features[0]
+      expect(feature.geometry).toMatchObject({ type: 'Point', coordinates: source })
+      expect(feature.properties).toMatchObject({ displayAdjusted: false, sourceCoordinate: source })
+    }
+  })
+
+  it('projects Wangil within 325m and keeps all 891 source station positions inside the display limit', () => {
+    const wangil = sourceStations.find(station => station.name === '왕길' && station.lineIds.includes('incheon-metro-2'))!
+    expect(wangil.coordinate).toEqual([126.642284, 37.592191])
+    const feature = baselinePointFeatures({ ...baseline(sourceLines, sourceTracks), stations: sourceStations }, allVisible).features.find(item => item.properties?.id === wangil.id)!
+    expect(feature.properties).toMatchObject({ displayAdjusted: true, sourceCoordinate: [126.642284, 37.592191] })
+    expect(feature.properties?.displayOffsetMeters).toBeGreaterThanOrEqual(300)
+    expect(feature.properties?.displayOffsetMeters).toBeLessThan(STATION_TRACK_DISPLAY_LIMIT_METERS)
+    const nearest = exhaustiveProjection(wangil, sourceLines.filter(item => wangil.lineIds.includes(item.id)).flatMap(item => item.trackSegmentIds ?? []).map(id => sourceTracks.find(track => track.id === id)!).filter(Boolean))
+    const nearestDistance = Math.hypot((nearest[0] - wangil.coordinate![0]) * Math.cos(wangil.coordinate![1] * Math.PI / 180) * 111_320, (nearest[1] - wangil.coordinate![1]) * 111_320)
+    expect(nearestDistance).toBeGreaterThan(300)
+    expect(feature.geometry).toMatchObject({ type: 'Point', coordinates: nearest })
+    expect(wangil.coordinate).toEqual([126.642284, 37.592191])
+
+    const trackById = new Map(sourceTracks.map(item => [item.id, item]))
+    const index = buildStationTrackSpatialIndex(sourceLines, sourceTracks)
+    const allFeatures = baselinePointFeatures({ ...baseline(sourceLines, sourceTracks), stations: sourceStations }, allVisible)
+    let checked = 0, maxDistance = 0, maxDistanceStation = ''
+    const exceptions: string[] = []
+    for (const station of sourceStations) {
+      if (!station.coordinate) continue
+      const owned = sourceLines.filter(item => station.lineIds.includes(item.id)).flatMap(item => item.trackSegmentIds ?? []).map(id => trackById.get(id)).filter((item): item is TrackSegment => !!item)
+      if (!owned.length) continue
+      checked++
+      const [sx, sy] = station.coordinate
+      const expectedNearest = exhaustiveProjection(station, owned)
+      const indexedNearest = nearestStationTrackPoint(station, sourceLines, sourceTracks, index)
+      const [px, py] = expectedNearest
+      const distance = Math.hypot((px - sx) * Math.cos(sy * Math.PI / 180) * 111_320, (py - sy) * 111_320)
+      if (distance > maxDistance) { maxDistance = distance; maxDistanceStation = station.name }
+      const actualFeature = allFeatures.features.find(item => item.properties?.id === station.id)!
+      const expectedDisplayCoordinate = distance <= STATION_TRACK_DISPLAY_LIMIT_METERS ? expectedNearest : station.coordinate
+      expect(indexedNearest?.coordinate ?? station.coordinate, station.name).toEqual(expectedDisplayCoordinate)
+      expect(actualFeature.geometry, station.name).toMatchObject({ type: 'Point', coordinates: expectedDisplayCoordinate })
+      expect(actualFeature.properties, station.name).toMatchObject({ sourceCoordinate: station.coordinate, displayAdjusted: distance <= STATION_TRACK_DISPLAY_LIMIT_METERS })
+      if (distance > STATION_TRACK_DISPLAY_LIMIT_METERS) exceptions.push(`${station.name}:${distance.toFixed(3)}m`)
+    }
+    expect(checked).toBe(891)
+    expect(maxDistanceStation).toBe('왕길')
+    expect(maxDistance).toBeCloseTo(300.254, 2)
+    expect(exceptions).toEqual([])
+  })
+
+  it('reduces candidate segment checks by at least 10x across the full published station dataset', () => {
+    const index = buildStationTrackSpatialIndex(sourceLines, sourceTracks)
+    const trackById = new Map(sourceTracks.map(track => [track.id, track]))
+    let indexedCandidates = 0, exhaustiveCandidates = 0
+    for (const station of sourceStations) {
+      if (!station.coordinate) continue
+      const affiliated = sourceLines.filter(line => station.lineIds.includes(line.id))
+      const lineIds = affiliated.map(line => line.id)
+      indexedCandidates += stationTrackCandidates(station, index, lineIds).length
+      const ids = new Set(affiliated.flatMap(line => line.trackSegmentIds ?? []))
+      for (const id of ids) exhaustiveCandidates += Math.max(0, (trackById.get(id)?.geometry.coordinates.length ?? 1) - 1)
+    }
+    expect(exhaustiveCandidates).toBeGreaterThan(1_000_000)
+    expect(indexedCandidates).toBeLessThan(exhaustiveCandidates / 10)
   })
 
   it('provides the selected station marker even when its line is hidden', () => {
@@ -140,9 +254,22 @@ describe('baselinePointFeatures', () => {
       { id: 'without-coordinate', name: '좌표 없음', lineIds: ['hidden'], coordinate: null, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null },
     ] }
     expect(baselinePointFeatures(data, { ...allVisible, operating: false }).features).toEqual([])
-    expect(selectedBaselinePointFeature(data, 'shown-on-selection').features[0].properties).toEqual({ kind: 'existing', id: 'shown-on-selection', name: '선택 역' })
+    expect(selectedBaselinePointFeature(data, 'shown-on-selection').features[0].properties).toMatchObject({ kind: 'existing', id: 'shown-on-selection', name: '선택 역', displayAdjusted: false, sourceCoordinate: [126.97, 37.55] })
     expect(selectedBaselinePointFeature(data, 'without-coordinate').features).toEqual([])
     expect(selectedBaselinePointFeature(data, null).features).toEqual([])
+  })
+
+  it('keeps the selected shared-station marker on the solo line track', () => {
+    const source: Coordinate = [127, 37.5]
+    const lines = [line('solo', ['solo-track']), line('other', ['other-track'])]
+    const tracks = [track('solo-track', [[127.001, 37.5], [127.002, 37.5]]), track('other-track', [[127.0001, 37.5], [127.0002, 37.5]])]
+    const station = { id: 'shared-selected', name: '충주역', lineIds: ['solo', 'other'], coordinate: source, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
+    const data = { ...baseline(lines, tracks), stations: [station] }
+    const selectedAll = selectedBaselinePointFeature(data, station.id).features[0]
+    const selectedSolo = selectedBaselinePointFeature(data, station.id, 'solo').features[0]
+    expect(selectedAll.geometry).toMatchObject({ type: 'Point', coordinates: [127.0001, 37.5] })
+    expect(selectedSolo.geometry).toMatchObject({ type: 'Point', coordinates: [127.001, 37.5] })
+    expect(selectedSolo.properties).toMatchObject({ sourceCoordinate: source, displayAdjusted: true })
   })
 })
 
@@ -163,6 +290,15 @@ describe('solo line view (#65)', () => {
 
   it('shows only the solo line stations, including shared stations', () => {
     expect(baselinePointFeatures(data, allVisible, 'seoul-metro-4').features.map(feature => feature.properties!.id)).toEqual(['shared', 'only-4'])
+  })
+
+  it('does not project a shared station onto another line while solo view is active', () => {
+    const source: Coordinate = [126.97, 37.55]
+    const lines = [line('solo-a', ['far']), line('other-b', ['near'])]
+    const tracks = [track('far', [[126.98, 37.55], [126.981, 37.55]]), track('near', [[126.9701, 37.55], [126.9702, 37.55]])]
+    const station = { id: 'shared-solo', name: '공유 역', lineIds: ['solo-a', 'other-b'], coordinate: source, sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }
+    const points = baselinePointFeatures({ ...baseline(lines, tracks), stations: [station] }, allVisible, 'solo-a')
+    expect(points.features[0].geometry).toMatchObject({ type: 'Point', coordinates: source })
   })
 
   it('shows the solo line even when its status group is switched off', () => {

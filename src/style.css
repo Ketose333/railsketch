@@ -57,7 +57,7 @@ select option { color: var(--text); background: var(--surface); }
 }
 .brand-mark {
   width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #fff;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4fd8 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: var(--rail-line-1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .brand-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; border-radius: 12px; }
 .brand-home:hover .brand-name { color: var(--accent-text); }
@@ -131,7 +131,8 @@ select option { color: var(--text); background: var(--surface); }
 .panel-heading { display: flex; align-items: flex-start; gap: 12px; padding: 18px 14px 16px 18px; flex: none; }
 .panel-heading > div { flex: 1; min-width: 0; }
 .panel:not(.collapsed) .panel-heading { border-bottom: 1px solid var(--border); }
-.heading-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; }
+.rail-icon { display: grid; place-items: center; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; flex: none; }
+.heading-tile { width: 40px; height: 40px; }
 .tint-blue { background: var(--tint-blue); color: var(--tint-blue-fg); }
 .tint-pink { background: var(--tint-pink); color: var(--tint-pink-fg); }
 .eyebrow { font-size: 11px; letter-spacing: 0.06em; color: var(--accent-text); font-weight: 700; margin: 1px 0 3px; }
@@ -231,11 +232,11 @@ select option { color: var(--text); background: var(--surface); }
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--text);
 }
 .station-list > button:hover { border-color: var(--border-strong); }
-.station-list > button.selected { border-color: var(--route-color, #0054A6); background: color-mix(in srgb, var(--route-color, #0054A6) 12%, var(--surface-2)); }
+.station-list > button.selected { border-color: var(--route-color, var(--rail-line-1)); background: color-mix(in srgb, var(--route-color, var(--rail-line-1)) 12%, var(--surface-2)); }
 .station-list small { display: block; font-size: 11px; font-weight: 400; color: var(--text-faint); margin-top: 2px; }
 .station-number {
   display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%;
-  background: var(--route-color, #0054A6); color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 2px var(--text);
+  background: var(--route-color, var(--rail-line-1)); color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 2px var(--text);
 }
 .empty-note { font-size: 12px; color: var(--text-faint); background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: 12px; padding: 14px; line-height: 1.5; margin: 0; }
 .selected-card { background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 14px; padding: 2px 12px 12px; margin-top: 14px; }

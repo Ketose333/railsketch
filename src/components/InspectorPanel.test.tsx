@@ -22,7 +22,8 @@ describe('existing station detail', () => {
     expect(html).toContain('기존 노선')
     expect(html).toContain('좌표 없음(지도 위치 표시 불가)')
     expect(html).toContain('원천 날짜 미표기')
-    expect(html).toContain('기준망 조사 중')
+    expect(html).toContain('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+    expect(html).not.toContain('조사 상태')
     expect(html).toContain('승하차 통계와 예측')
     expect(html).toContain('현재 제공 자료 없음')
     expect(html).toContain('https://example.org/station')
@@ -69,7 +70,7 @@ describe('station lookup and technical evidence presentation', () => {
     const beforeDetails = html.split('<details')[0]
     expect(beforeDetails).toContain('기관')
     expect(beforeDetails).toContain('좌표 없음(지도 위치 표시 불가)')
-    expect(beforeDetails).toContain('기준망 조사 중')
+    expect(beforeDetails).not.toContain('조사 상태')
     expect(beforeDetails).not.toContain('station-a')
     expect(beforeDetails).not.toContain('https://example.org/station')
     expect(html).toContain('<details class="technical-details"><summary>역 기술 상세와 원천 링크')
@@ -108,20 +109,48 @@ describe('route color field (#59)', () => {
     expect(html).toMatch(/<input[^>]*type="color"[^>]*value="#12ab9f"/)
     expect(html).toContain('aria-label="가상 노선 색상 선택"')
     expect(html).toMatch(/class="route-color-preview"[^>]*data-color="#12AB9F"[^>]*background-color:#12AB9F/)
-    expect(html).toMatch(/class="heading-tile" style="background-color:#12AB9F;color:/)
+    expect(html).toMatch(/class="rail-icon heading-tile" style="background-color:#004A85;color:/)
     expect(html).toContain('#12AB9F</code>')
     expect(html).not.toMatch(/type="color"[^>]*disabled/)
   })
 
+  it('explains that Delete affects only the selected object and may reset adjacent alignment', () => {
+    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'vertex', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    expect(html).toContain('선택한 선형 점만 제거합니다.')
+    expect(html).toContain('연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며')
+    expect(html).toContain('노선 전체는 삭제하지 않습니다.')
+    expect(html).toContain('aria-label="선택한 선형 점 삭제"')
+  })
+
+  it('explains that a line segment cannot be deleted without breaking the continuous route', () => {
+    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
+    expect(html).toContain('선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요.')
+    expect(html).toContain('Delete 키를 누르면 안내가 표시됩니다.')
+    expect(html).not.toContain('aria-label="선택한 선형 점 삭제"')
+  })
+
+  it('explains the display-only station point offset and retains source coordinates in technical details', () => {
+    const source: [number, number] = [126.458091, 37.447549]
+    const line = { ...baseline.lines[0], id: 'arex-airport-railroad', trackSegmentIds: ['track'] }
+    const station = { ...baseline.stations[0], id: 'kr15041331-arex-airport-railroad-terminal', name: '인천공항1터미널', lineIds: [line.id], coordinate: source }
+    const segment: TrackSegment = { id: 'track', geometry: { type: 'LineString', coordinates: [[source[0], source[1] + .001], [source[0] + .001, source[1] + .001]] }, sourceName: 'OSM', sourceUrl: 'https://example.org/track', sourceDate: '2026-09-28', railway: 'subway', osmWayId: 1 }
+    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={{ ...baseline, lines: [line], stations: [station], tracks: [segment] }} mode="select" selected={null} selectedExistingStationId={station.id} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
+    expect(html).toContain('인천공항1터미널')
+    expect(html).toContain('지도 표시점은 원천 좌표에서 약 111m 떨어진 소속 선로 위에 표시합니다.')
+    expect(html).toContain('원천 좌표는 변경하지 않았습니다.')
+    expect(html).toContain('37.447549, 126.458091 (WGS84)')
+    expect(station.coordinate).toEqual(source)
+  })
+
   it('shows the default blue for legacy routes without a color', () => {
     const html = render(scenario, () => {})
-    expect(html).toMatch(/type="color"[^>]*value="#0054a6"/)
-    expect(html).toContain('#0054A6</code>')
+    expect(html).toMatch(/type="color"[^>]*value="#004a85"/)
+    expect(html).toContain('#004A85</code>')
   })
 
   it('uses the chosen fill and readable digits for every station number badge', () => {
     const stations = Array.from({ length: 3 }, (_, index) => ({ id: String(index), name: `역 ${index + 1}`, coordinate: [127, 37] as [number, number] }))
-    for (const [color, foreground] of [['#ffffff', '#000000'], ['#000000', '#ffffff'], ['#0054A6', '#ffffff']]) {
+    for (const [color, foreground] of [['#ffffff', '#000000'], ['#000000', '#ffffff'], ['#004A85', '#ffffff']]) {
       const html = render({ ...scenario, routes: [{ ...scenario.routes[0], color, stations }] })
       const badges = html.match(/class="station-number"[^>]*>\d<\/span>/g)!
       expect(badges).toHaveLength(3)

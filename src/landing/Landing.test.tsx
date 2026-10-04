@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Landing from './Landing'
 import { VISUAL_TOKENS } from '../config'
+import { contrastTextColor } from '../lib/colorContrast'
 import { decorativePunctuation, joinedSentences, textOf } from '../lib/koreanText'
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`../../public/data/${name}.json`, import.meta.url), 'utf8'))
@@ -29,24 +30,36 @@ describe('landing page (#63)', () => {
     expect(html).toContain(`href="${base}data-sources"`)
     for (const title of ['새 노선 그리기', '저장한 작업 열기', '자료 범위와 출처']) expect(html).toContain(`<h2>${title}</h2>`)
     expect(html).toContain(__BASELINE_STATS__.stations.toLocaleString('ko-KR'))
-    expect(html).toContain('조사 중')
     expect(html).toContain('교차 검토와 도로 따라가기는 참고용입니다.')
-    expect(html).toContain('이 브라우저에만 저장')
+    expect(html).toContain('작업은 이 브라우저에 저장되니 JSON으로 백업하세요.')
     expect(html).not.toMatch(/베타|beta/i)
   })
   it('colours decorative entry icons with official Seoul metro 1, 2 and 3 line tokens', () => {
     const html = renderToStaticMarkup(<Landing/>)
-    expect(html).toContain(`--feature-icon-color:${VISUAL_TOKENS.seoulMetro1}`)
-    expect(html).toContain(`--feature-icon-color:${VISUAL_TOKENS.seoulMetro2}`)
-    expect(html).toContain(`--feature-icon-color:${VISUAL_TOKENS.seoulMetro3}`)
+    for (const color of [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]) expect(html).toContain(`background-color:${color};color:${contrastTextColor(color)}`)
   })
-  it('keeps the Seoul line icons at 3:1 or better on their shared surface in both themes', () => {
+  it('keeps shared icon foreground contrast above 4.5:1 in both themes', () => {
     const html = renderToStaticMarkup(<Landing/>)
-    expect(html).toContain(`--feature-icon-surface:${VISUAL_TOKENS.iconSurface}`)
     const lineColors = [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]
     for (const theme of ['dark', 'light']) {
-      for (const color of lineColors) expect(contrastRatio(color, VISUAL_TOKENS.iconSurface), `${theme} ${color}`).toBeGreaterThanOrEqual(3)
+      for (const color of lineColors) {
+        expect(html).toContain(`background-color:${color};color:${contrastTextColor(color)}`)
+        expect(contrastRatio(contrastTextColor(color), color), `${theme} ${color}`).toBeGreaterThanOrEqual(4.5)
+      }
     }
+  })
+  it('uses identical official hues for each card icon and its CTA', () => {
+    const html = renderToStaticMarkup(<Landing/>)
+    const cards = [...html.matchAll(/<article class="landing-card tone-[^"]+">([\s\S]*?)<\/article>/g)].map(match => match[1])
+    const colors = [VISUAL_TOKENS.seoulMetro1, VISUAL_TOKENS.seoulMetro2, VISUAL_TOKENS.seoulMetro3]
+    expect(cards).toHaveLength(3)
+    cards.forEach((card, index) => {
+      const icon = card.match(/class="rail-icon landing-chip" style="background-color:([^;]+);color:([^"]+)/)!
+      const cta = card.match(/class="landing-cta"[^>]*style="background-color:([^;]+);color:([^"]+)"/)!
+      expect(icon[1]).toBe(colors[index])
+      expect(cta[1]).toBe(icon[1])
+      expect(cta[2]).toBe(icon[2])
+    })
   })
   it('keeps decorative, internal or technical copy off the landing (#65)', () => {
     const text = textOf(renderToStaticMarkup(<Landing/>))

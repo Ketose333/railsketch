@@ -9,7 +9,7 @@
 
 .sources-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(1120px, 100%); margin: 0 auto; padding: 20px 24px; }
 .sources .sources-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; border-radius: 12px; }
-.sources-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #3b82f6 0%, #1d4fd8 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.sources-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: var(--rail-line-1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .sources-wordmark { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .sources-actions { display: flex; align-items: center; gap: 4px; }
 .sources .sources-nav-link { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 999px; color: var(--text-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
@@ -30,8 +30,7 @@
 .callout-head { display: flex; align-items: center; gap: 10px; }
 .callout-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: var(--cat-amber-fg); background: var(--cat-amber-soft); }
 .callout h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-.callout-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
-.callout-list strong { display: block; color: var(--text); font-weight: 700; }
+.callout-copy { margin: 14px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 
 .category { margin: 0 0 40px; scroll-margin-top: 16px; }
 .category-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
@@ -41,6 +40,9 @@
 .tone-blue { color: var(--cat-blue-fg); background: var(--cat-blue-soft); }
 .tone-green { color: var(--cat-green-fg); background: var(--cat-green-soft); }
 .tone-amber { color: var(--cat-amber-fg); background: var(--cat-amber-soft); }
+.cat-chip.tone-blue { color: #fff; background: var(--rail-line-1); }
+.cat-chip.tone-green { color: #000000; background: var(--rail-line-2); }
+.cat-chip.tone-amber { color: #000000; background: var(--rail-line-3); }
 .tone-violet { color: var(--cat-violet-fg); background: var(--cat-violet-soft); }
 
 .card { padding: 18px 22px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-solid); }
@@ -86,7 +88,6 @@
 .sources .sources-pill a:hover { color: var(--text); text-decoration: underline; }
 
 @media (max-width: 760px) {
-  .callout-list, .font-grid { grid-template-columns: 1fr; }
   .sources-hero { padding: 24px 0 20px; }
 }
 @media (max-width: 480px) {

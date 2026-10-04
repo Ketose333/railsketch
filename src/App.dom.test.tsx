@@ -7,15 +7,17 @@ import type { DragTarget, Selected } from './components/InspectorPanel'
 import { MAX_ALIGNMENT_POINTS } from './lib/alignment'
 import { planarDistance } from './lib/stationAlong'
 import { UNMEASURABLE_MESSAGE } from './lib/stationEditing'
+import type { Map as MapInstance } from 'maplibre-gl'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다(#68).
-type MapProps = { scenario: Scenario; selected: Selected; mode: string; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
+type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
 let map: MapProps
 let roadRequest: { signal: AbortSignal; resolve: (path: Coordinate[]) => void } | null = null
 vi.mock('./components/MapCanvas', () => ({ default: (props: MapProps) => { map = props; return null } }))
-vi.mock('./lib/baseline', async original => ({ ...await original<typeof import('./lib/baseline')>(), loadBaseline: () => Promise.resolve({ coverage: null, lines: [], tracks: [], error: null, stations: [
+vi.mock('./lib/baseline', async original => ({ ...await original<typeof import('./lib/baseline')>(), loadBaseline: () => Promise.resolve({ coverage: null, lines: [{ id: 'camera-line', name: '카메라 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', trackSegmentIds: ['camera-track'], sourceName: '시험 자료', sourceUrl: 'https://example.com/line', sourceDate: null, verifiedAt: '2026-10-04', note: '' }], tracks: [{ id: 'camera-track', geometry: { type: 'LineString', coordinates: [[127.042, 37.51], [127.043, 37.51]] }, railway: 'subway', osmWayId: 1, sourceName: '시험 자료', sourceUrl: 'https://example.com/track', sourceDate: '2026-10-04' }], error: null, stations: [
+  { id: 'camera-offset', name: '투영 역', coordinate: [127.04, 37.51], lineIds: ['camera-line'], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-a', name: '기준망 역', coordinate: [127.02, 37.51], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-mid', name: '중간 역', coordinate: [127.015, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-limit', name: '한도 경계 역', coordinate: [127.015005, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
@@ -50,6 +52,79 @@ const inputText = (input: HTMLInputElement, value: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+
+it('moves the camera to the same display point used for the selected baseline station', async () => {
+  const flyTo = vi.fn()
+  map.mapRef.current = { flyTo, getZoom: () => 10 } as unknown as MapInstance
+  await run(() => map.onSelectExistingStation('camera-offset'))
+  expect(flyTo).toHaveBeenCalledWith({ center: [127.042, 37.51], zoom: 13 })
+  expect(map.soloLineId).toBeNull()
+})
+
+it('Delete without a selection is a no-op, while a selected baseline station receives a read-only message', async () => {
+  expect(container.querySelector('.key-hint')!.getAttribute('title')).toContain('선 구간/기준망 역은 삭제 불가 안내')
+  const before = map.scenario
+  const emptyDelete = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
+  await run(() => window.dispatchEvent(emptyDelete))
+  expect(emptyDelete.defaultPrevented).toBe(false)
+  expect(map.scenario).toBe(before)
+  expect(container.querySelector('.status-toast')).toBeNull()
+
+  await run(() => map.onSelectExistingStation('existing-a'))
+  expect(container.querySelector('.existing-detail')!.textContent).toContain('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+  const baselineDelete = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
+  await run(() => window.dispatchEvent(baselineDelete))
+  expect(baselineDelete.defaultPrevented).toBe(true)
+  expect(map.scenario).toBe(before)
+  expect(container.querySelector('.status-toast')!.textContent).toBe('기준망 역은 읽기 전용이며 삭제할 수 없습니다.')
+})
+
+it('Inspector and Delete remove only the selected virtual station and leave the route line intact', async () => {
+  await run(() => add(A))
+  await run(() => add(B))
+  const geometry = [...route().geometry.coordinates]
+  await run(() => map.onSelect({ kind: 'station', index: 0 }))
+  await run(() => (container.querySelector('[aria-label="선택한 역 삭제"]') as HTMLButtonElement).click())
+  expect(route().stations).toHaveLength(1)
+  expect(route().geometry.coordinates).toEqual(geometry)
+
+  await run(() => map.onSelect({ kind: 'station', index: 0 }))
+  const event = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
+  await run(() => window.dispatchEvent(event))
+  expect(event.defaultPrevented).toBe(true)
+  expect(route().stations).toHaveLength(0)
+  expect(route().geometry.coordinates).toEqual(geometry)
+})
+
+it('Delete on a line segment shows why an anchor must be selected and preserves the continuous line', async () => {
+  await run(() => add(A))
+  await run(() => add(B))
+  const before = map.scenario
+  await run(() => map.onSelect({ kind: 'segment', index: 0 }))
+  expect(container.querySelector('.selected-card')!.textContent).toContain('선 구간은 삭제할 수 없습니다.')
+  expect(container.querySelector('[aria-label="선택한 역 삭제"]')).toBeNull()
+  const event = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
+  await run(() => window.dispatchEvent(event))
+  expect(event.defaultPrevented).toBe(true)
+  expect(map.scenario).toBe(before)
+  expect(container.querySelector('.status-toast')!.textContent).toBe('선 구간은 삭제할 수 없습니다. 선형 점을 선택해 경로를 조정하세요.')
+})
+
+it('Delete on a curve handle straightens only its owning curve', async () => {
+  await run(() => add(A))
+  await run(() => add(B))
+  const geometry = [...route().geometry.coordinates]
+  await run(() => map.onSelect({ kind: 'segment', index: 0 }))
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('.curve-options button')].find(button => button.textContent === '곡선')!.click())
+  expect(route().alignment!.controls[0]).not.toBeNull()
+  await run(() => map.onSelect({ kind: 'control', index: 0 }))
+  expect(container.querySelector('[aria-label="곡선 해제"]')).toBeTruthy()
+  const event = new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true })
+  await run(() => window.dispatchEvent(event))
+  expect(event.defaultPrevented).toBe(true)
+  expect(route().alignment!.controls[0]).toBeNull()
+  expect(route().geometry.coordinates).toEqual(geometry)
+})
 const stationNameInput = () => container.querySelector('.selected-card .field-label input') as HTMLInputElement
 
 describe('App 기존 역 연결과 이름 맞추기 (#74)', () => {
