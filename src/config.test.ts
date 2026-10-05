@@ -26,9 +26,15 @@ describe('LINE_COLORS', () => {
   })
 
   it('records a hex colour and an official https source for every entry', () => {
+    const officialSourceHosts = new Set([
+      'news.seoul.go.kr', 'www.gtx-a.com', 'www.djtc.kr', 'www.airport.kr', 'www.grtc.co.kr', 'www.dtro.or.kr',
+      'www2.humetro.busan.kr', 'www.bglrt.com', 'info.korail.com',
+    ])
     for (const [id, entry] of Object.entries(LINE_COLORS)) {
       expect(entry.color, id).toMatch(/^#[0-9A-F]{6}$/)
-      expect(entry.source, id).toMatch(/^https:\/\/(news\.seoul\.go\.kr|www\.gtx-a\.com|www\.djtc\.kr)\//)
+      const source = new URL(entry.source)
+      expect(source.protocol, id).toBe('https:')
+      expect(officialSourceHosts.has(source.hostname), id).toBe(true)
       expect(entry.sourceNote, id).not.toBe('')
     }
   })
@@ -39,7 +45,7 @@ describe('LINE_COLORS', () => {
     expect(LINE_COLORS['seoul-metro-4']).toMatchObject({ color: '#009BCE', badge: '4' })
   })
 
-  it('uses published colours only for the 15 additionally verified operating lines', () => {
+  it('keeps the 15 previously verified operating line colours', () => {
     const verified = {
       'seoul-metro-7': '#6E7E31', 'seoul-metro-8': '#D11D70', 'seoul-metro-9': '#A49D87',
       'korail-suin-bundang': '#ECA300', shinbundang: '#B81B30', 'incheon-metro-1': '#B4C7E7',
@@ -51,6 +57,22 @@ describe('LINE_COLORS', () => {
       expect(LINE_COLORS[id].color, id).toBe(color)
       expect(isOfficialColor(id), id).toBe(true)
       expect(railLines.find(line => line.id === id)?.status, id).toBe('operating')
+    }
+  })
+
+  it('uses operator route-map colours for nationwide metro and commuter lines', () => {
+    const verified = {
+      'incheon-airport-maglev': '#FFAE43',
+      'gwangju-metro-1': '#009088',
+      'daegu-metro-1': '#FF1658', 'daegu-metro-2': '#01B695', 'daegu-metro-3': '#FEC100',
+      'busan-metro-1': '#F39801', 'busan-metro-2': '#B7D45E', 'busan-metro-3': '#DDA62F', 'busan-metro-4': '#7891C7',
+      'busan-gimhae-lrt': '#863CB5', 'korail-donghae-metro': '#005BAC', 'korail-daegyeong': '#0065B3',
+    }
+    for (const [id, color] of Object.entries(verified)) {
+      expect(LINE_COLORS[id].color, id).toBe(color)
+      expect(isOfficialColor(id), id).toBe(true)
+      expect(railLines.find(line => line.id === id)?.status, id).toBe('operating')
+      expect(lineColor({ id, status: 'operating' }), id).toBe(color)
     }
   })
 
