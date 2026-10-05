@@ -40,7 +40,7 @@ describe('data sources page (#63)', () => {
       'https://openfreemap.org/', 'https://openmaptiles.org/', 'https://www.openstreetmap.org/copyright',
     ]
     for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
-    expect(text).toContain('Open Database License 1.0 (ODbL)')
+    expect(text).toContain('ODbL 1.0')
     expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
     expect(text).toContain('자료 묶음 기준일 2026-10-05')
   })

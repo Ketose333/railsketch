@@ -10,7 +10,7 @@ import type { Map as MapInstance } from 'maplibre-gl'
 import { appendAnchor, applyRoadPath, connectStationToCoordinate, hasRoadPath, isCoordinate, moveAnchor, moveCurveHandle, removeAnchor, selectedSegmentIndex, setSegmentCurved, translateRoute } from './lib/alignment'
 import { attachStation, moveStation, placeStation, remapStationSelection, stationIndexById, type NearTest, type StationPlacement } from './lib/stationEditing'
 import { pushHistory, previewDrag, redoHistory, undoHistory, type History } from './lib/history'
-import { blankScenario, cloneScenario, parseScenario, routeColor } from './lib/scenario'
+import { blankScenario, cloneScenario, createEmptyRoute, MAX_SCENARIO_ROUTES, parseScenario, routeColor } from './lib/scenario'
 import { loadBaseline, type Baseline } from './lib/baseline'
 import { stationDisplayCoordinate } from './lib/mapFeatures'
 import { getWarnings } from './lib/warnings'
@@ -193,6 +193,35 @@ function App() {
     setMessage(`기존 역 ${existing.name}에 연결하고 역 이름을 맞췄습니다.`)
     setMode('select')
     return true
+  }
+  const addRoute = () => {
+    if (scenario.routes.length >= MAX_SCENARIO_ROUTES) { setMessage('시나리오에는 노선을 최대 50개까지 추가할 수 있습니다.'); return }
+    const added = createEmptyRoute(scenario.routes)
+    commit(s => updateRoute(s, draft => { draft.routes.push(added) }))
+    setActiveRouteId(added.id)
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('draw')
+    setMessage(`${added.name}을 추가했습니다. 지도에서 선형을 그리세요.`)
+  }
+  const deleteRoute = () => {
+    if (scenario.routes.length <= 1) { setMessage('시나리오에는 노선이 하나 이상 필요합니다.'); return }
+    const removedName = route.name
+    const nextRoute = scenario.routes.find(item => item.id !== route.id)!
+    commit(s => updateRoute(s, draft => { draft.routes = draft.routes.filter(item => item.id !== route.id) }))
+    setActiveRouteId(nextRoute.id)
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('select')
+    setMessage(`${removedName}을 삭제했습니다. 실행 취소로 되돌릴 수 있습니다.`)
+  }
+  const selectRoute = (id: string) => {
+    if (id === route.id) return
+    resetColorSession()
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('select')
+    setActiveRouteId(id)
   }
   const selectExistingStation = (id: string | null) => {
     setSelectedExistingStationId(id)
@@ -388,14 +417,13 @@ function App() {
     </header>
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
       <MapCanvas scenario={scenario} selected={selected} stationNameMode={stationNameMode} viewing={viewing} baseline={baseline} visible={visible} soloLineId={soloLine?.id ?? null} selectedLineId={visibleSelectedLineId} selectedExistingStationId={selectedExistingStationId} theme={theme} mode={mode} mapRef={mapRef} onAddVertex={point => { editRoute(route => appendAnchor(route, point)) }} onAddStation={addStation} onConnect={id => { connectExistingStation(id) }} onSelect={selection => { setSelected(selection); if (selection) { setSelectedExistingStationId(null); setRightCollapsed(false) } }} onSelectExistingStation={selectExistingStation} onDragStart={() => { dragOriginal.current = historyRef.current.current; dragRecorded.current = false; dragStationId.current = null }} onDragEnd={() => { dragOriginal.current = null; dragRecorded.current = false; dragStationId.current = null }} onDrag={dragSelection} onMessage={setMessage}/>
-      {scenario.routes.length > 1 && <select className="virtual-route-picker" aria-label="편집할 가상노선" value={route.id} onChange={event => { resetColorSession(); setSelected(null); setActiveRouteId(event.target.value) }}>{scenario.routes.map((r, i) => <option key={r.id} value={r.id}>{r.name} · {r.proposalReference ? '제안 기반 설계안' : `노선 ${i + 1}`}</option>)}</select>}
       {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
       <EditorToolbar viewing={viewing} mode={mode} setMode={setMode} canUndo={!!history.past.length} canRedo={!!history.future.length} undo={undo} redo={redo}/>
-      <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} onViewing={() => { if (!viewing) road.cancel(ROAD_CANCEL_MESSAGE); resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
+      <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) road.cancel(ROAD_CANCEL_MESSAGE); resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={status => setVisible(prev => ({ ...prev, [status]: !prev[status] }))} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
-    {!viewing && <InspectorPanel onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onSelectStation={index => { const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); mapRef.current?.flyTo({ center: station.coordinate, zoom: Math.max(mapRef.current.getZoom(), 14) }) }} onSelectExistingStation={selectExistingStation} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') draft.routes[0].stations[selected.index].name = name }))} onRemove={removeSelected} onSetCurved={changeCurved} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) mapRef.current?.flyTo({ center: warning.location, zoom: 15 }) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
+    {!viewing && <InspectorPanel onAddRoute={addRoute} onDeleteRoute={deleteRoute} onSelectRoute={selectRoute} canAddRoute={scenario.routes.length < MAX_SCENARIO_ROUTES} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} onSelectStation={index => { const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); mapRef.current?.flyTo({ center: station.coordinate, zoom: Math.max(mapRef.current.getZoom(), 14) }) }} onSelectExistingStation={selectExistingStation} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') draft.routes[0].stations[selected.index].name = name }))} onRemove={removeSelected} onSetCurved={changeCurved} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) mapRef.current?.flyTo({ center: warning.location, zoom: 15 }) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
     {imageExport && <ExportImageDialog blockReason={exportBlockReason(route.geometry.coordinates)} schematicBlockReason={exportBlockReason(route.geometry.coordinates, 'schematic', route.stations)} excludedStationCount={route.stations.filter(station => !station.along).length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onExport={options => { void handleImageExport(options) }} onClose={closeImageExport}/>}
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
     {showSaved && <div className="modal-backdrop" onMouseDown={() => setShowSaved(false)}><div className="modal" role="dialog" aria-modal="true" aria-label="저장된 작업" onMouseDown={event => event.stopPropagation()}><div className="modal-header"><h2>저장된 작업</h2><button className="icon-button" onClick={() => setShowSaved(false)} aria-label="닫기" title="닫기"><X size={16} aria-hidden="true"/></button></div><p>이 브라우저에 저장된 시나리오입니다. 다른 기기에서는 JSON 파일을 가져오세요.</p><button className="new-button" onClick={() => { replace(blankScenario(baseline.coverage?.asOf ?? 'unavailable')); setShowSaved(false) }}><Plus size={16} aria-hidden="true"/>새 시나리오</button>{saved.length ? saved.map(item => <div className="saved-row" key={item.id}><span><strong>{item.name}</strong><small>{new Date(item.updatedAt).toLocaleString('ko-KR')}</small></span><button onClick={() => { replace(item); setShowSaved(false) }}>열기</button><button onClick={async () => { const copy = cloneScenario(item); copy.id = crypto.randomUUID(); copy.name = `${copy.name} 복제`; copy.updatedAt = new Date().toISOString(); try { await saveScenario(copy); await refreshSaved(); replace(copy); setShowSaved(false) } catch (error) { setMessage(error instanceof Error ? error.message : '복제에 실패했습니다.') } }}>복제</button></div>) : <p className="empty-note">저장된 작업이 없습니다.</p>}</div></div>}

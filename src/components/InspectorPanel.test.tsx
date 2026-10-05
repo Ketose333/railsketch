@@ -7,6 +7,7 @@ import { getWarnings } from '../lib/warnings'
 import type { ObstacleKind, ObstacleSnapshot, TileEntry } from '../lib/obstacleTiles'
 import type { Obstacle, Scenario, TrackSegment, Warning } from '../types'
 
+const routeManagement = { canAddRoute: true, onAddRoute: () => {}, onDeleteRoute: () => {}, onSelectRoute: (_id: string) => {} }
 const scenario: Scenario = { schemaVersion: 1, id: 'scenario', name: '시나리오', updatedAt: '', dataVersion: '2026-09-30', routes: [{ id: 'route', name: '새 노선', geometry: { type: 'LineString', coordinates: [] }, stations: [] }] }
 const baseline: Baseline = {
   coverage: { schemaVersion: 1, regionId: 'region', label: '수도권', bbox: [126, 36, 128, 39], asOf: '2026-09-30', completeness: 'draft', reviewedSources: [] },
@@ -17,7 +18,7 @@ const baseline: Baseline = {
 
 describe('existing station detail', () => {
   it('shows concise read-only station information without the long delete note or source links', () => {
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('기존 노선')
     expect(html).toContain('좌표 없음(지도 위치 표시 불가)')
     expect(html).toContain('원천 날짜 미표기')
@@ -37,7 +38,7 @@ describe('existing station detail', () => {
       sourceName: 'OpenStreetMap contributors / Geofabrik', sourceUrl: 'https://www.openstreetmap.org/node/3832481411',
       nameSourceName: '인천국제공항공사', nameSourceUrl: 'https://www.airport.kr/ap_ko/985/subview.do' }
     const data = { ...baseline, stations: [namedStation] }
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={data} mode="select" selected={null} selectedExistingStationId="maglev-first" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={data} mode="select" selected={null} selectedExistingStationId="maglev-first" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('인천공항 제1 여객터미널')
     expect(html).toContain('OpenStreetMap contributors / Geofabrik')
     expect(html).toContain('역명 출처')
@@ -48,7 +49,7 @@ describe('existing station detail', () => {
   })
 
   it('explains that selecting a search result connects it in connect mode', () => {
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="connect" selected={{ kind: 'station', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="connect" selected={{ kind: 'station', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('검색 결과를 누르면 해당 기존 역에 연결합니다')
   })
 })
@@ -70,7 +71,7 @@ describe('station lookup and technical evidence presentation', () => {
     expect(renderToStaticMarkup(<StationSearchResults stations={[]} lines={baseline.lines} selectedId={null} onSelect={() => {}}/>)).toContain('일치하는 역이 없습니다.')
   })
   it('keeps concise station information while omitting technical IDs, coordinates, and links', () => {
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     const beforeDetails = html.split('<details')[0]
     expect(beforeDetails).toContain('기관')
     expect(beforeDetails).toContain('좌표 없음(지도 위치 표시 불가)')
@@ -81,7 +82,7 @@ describe('station lookup and technical evidence presentation', () => {
   })
   it('exposes only the selected segment curve toggle with its active state and sketch limitation', () => {
     const drawn = { ...scenario, routes: [setSegmentCurved({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: [[127, 37], [127.02, 37]] } }, 0, true)] }
-    const html = renderToStaticMarkup(<InspectorPanel scenario={drawn} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={drawn} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('aria-label="구간 1 선형"')
     expect(html).toContain('aria-pressed="true">곡선')
     expect(html).toContain('곡선 중점 손잡이를 당겨')
@@ -103,7 +104,7 @@ describe('station lookup and technical evidence presentation', () => {
 })
 
 describe('route color field (#59)', () => {
-  const render = (data: Scenario, onChangeRouteColor?: (color: string) => void) => renderToStaticMarkup(<InspectorPanel scenario={data} baseline={baseline} mode="select" selected={null} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeRouteColor={onChangeRouteColor} onCommitRouteColor={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+  const render = (data: Scenario, onChangeRouteColor?: (color: string) => void) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={data} baseline={baseline} mode="select" selected={null} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeRouteColor={onChangeRouteColor} onCommitRouteColor={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
 
   it('shows a color input with a preview swatch for the chosen route color', () => {
     const html = render({ ...scenario, routes: [{ ...scenario.routes[0], color: '#12AB9F' }] }, () => {})
@@ -117,7 +118,7 @@ describe('route color field (#59)', () => {
   })
 
   it('explains that Delete affects only the selected object and may reset adjacent alignment', () => {
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'vertex', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'vertex', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('선택한 선형 점만 제거합니다.')
     expect(html).toContain('연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며')
     expect(html).toContain('노선 전체는 삭제하지 않습니다.')
@@ -125,7 +126,7 @@ describe('route color field (#59)', () => {
   })
 
   it('explains that a line segment cannot be deleted without breaking the continuous route', () => {
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
     expect(html).toContain('선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요.')
     expect(html).toContain('Delete 키를 누르면 안내가 표시됩니다.')
     expect(html).not.toContain('aria-label="선택한 선형 점 삭제"')
@@ -136,7 +137,7 @@ describe('route color field (#59)', () => {
     const line = { ...baseline.lines[0], id: 'arex-airport-railroad', trackSegmentIds: ['track'] }
     const station = { ...baseline.stations[0], id: 'kr15041331-arex-airport-railroad-terminal', name: '인천공항1터미널', lineIds: [line.id], coordinate: source }
     const segment: TrackSegment = { id: 'track', geometry: { type: 'LineString', coordinates: [[source[0], source[1] + .001], [source[0] + .001, source[1] + .001]] }, sourceName: 'OSM', sourceUrl: 'https://example.org/track', sourceDate: '2026-09-28', railway: 'subway', osmWayId: 1 }
-    const html = renderToStaticMarkup(<InspectorPanel scenario={scenario} baseline={{ ...baseline, lines: [line], stations: [station], tracks: [segment] }} mode="select" selected={null} selectedExistingStationId={station.id} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={{ ...baseline, lines: [line], stations: [station], tracks: [segment] }} mode="select" selected={null} selectedExistingStationId={station.id} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
     expect(html).toContain('인천공항1터미널')
     expect(html).not.toContain('지도 표시점은 원천 좌표')
     expect(html).not.toContain('원천 좌표는 변경하지 않았습니다.')
@@ -168,7 +169,7 @@ describe('route color field (#59)', () => {
 
 describe('road follow control (#59)', () => {
   const routeWith = (paths?: ([number, number][] | null)[]) => ({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: paths?.[0] ?? [[127, 37], [127.02, 37]] as [number, number][] }, alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [null], ...(paths && { paths }) } })
-  const render = (data: Scenario, roadStatus: { segment: number; phase: 'index' | 'tiles' | 'search' } | null = null) => renderToStaticMarkup(<InspectorPanel scenario={data} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} roadStatus={roadStatus} onFollowRoad={() => {}} onCancelRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+  const render = (data: Scenario, roadStatus: { segment: number; phase: 'index' | 'tiles' | 'search' } | null = null) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={data} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} roadStatus={roadStatus} onFollowRoad={() => {}} onCancelRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
 
   it('offers the road button for a selected segment with the honesty notice', () => {
     const html = render({ ...scenario, routes: [routeWith()] })
@@ -198,7 +199,7 @@ describe('editor panel copy spacing (#65)', () => {
   it('keeps sentences apart in the rendered inspector text', async () => {
     const { joinedSentences, textOf } = await import('../lib/koreanText')
     const curved = setSegmentCurved({ ...scenario.routes[0], geometry: { type: 'LineString', coordinates: [[127, 37], [127.1, 37.1]] }, alignment: { anchors: [[127, 37], [127.1, 37.1]], controls: [null] } }, 0, true)
-    const html = renderToStaticMarkup(<InspectorPanel scenario={{ ...scenario, routes: [curved] }} baseline={baseline} mode="connect" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} onFollowRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={{ ...scenario, routes: [curved] }} baseline={baseline} mode="connect" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId="station-a" warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} onFollowRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(joinedSentences(textOf(html))).toEqual([])
   })
 })

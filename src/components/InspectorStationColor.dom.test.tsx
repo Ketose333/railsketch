@@ -22,7 +22,7 @@ for (const theme of ['light', 'dark']) {
     ]
     const props: ComponentProps<typeof InspectorPanel> = {
       scenario, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, mode: 'select', selected: { kind: 'station', index: 1 }, selectedExistingStationId: null,
-      warnings: [], canRetryTiles: false, onRetryTiles: vi.fn(), onSelectStation: vi.fn(), onSelectExistingStation: vi.fn(), onChangeScenarioName: vi.fn(), onChangeRouteName: vi.fn(), onChangeRouteColor: vi.fn(), onChangeStationName: vi.fn(), onRemove: vi.fn(), onDisconnect: vi.fn(), onWarningClick: vi.fn(), collapsed: false, onToggleCollapsed: vi.fn(),
+      warnings: [], canRetryTiles: false, canAddRoute: true, onAddRoute: vi.fn(), onDeleteRoute: vi.fn(), onSelectRoute: vi.fn(), onRetryTiles: vi.fn(), onSelectStation: vi.fn(), onSelectExistingStation: vi.fn(), onChangeScenarioName: vi.fn(), onChangeRouteName: vi.fn(), onChangeRouteColor: vi.fn(), onChangeStationName: vi.fn(), onRemove: vi.fn(), onDisconnect: vi.fn(), onWarningClick: vi.fn(), collapsed: false, onToggleCollapsed: vi.fn(),
     }
     try {
       for (const [color, background, foreground] of [

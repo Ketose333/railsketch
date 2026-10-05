@@ -25,6 +25,17 @@ def lines_by_id():
 
 
 class BaselineDataTest(unittest.TestCase):
+    def test_station_freshness_overrides_are_in_committed_baseline(self):
+        stations = module.read("stations.json")
+        gyeongju = [s for s in stations if s["id"] == "kr15067652-kr-gyeongbu-high-speed-신경주"]
+        bukulsan = [s for s in stations if s["id"] == f"osm-korail-donghae-line-way-{build_baseline.KORAIL_BUKULSAN_AREA}"]
+        self.assertEqual(len(gyeongju), 1)
+        self.assertEqual(gyeongju[0]["name"], "경주역")
+        self.assertEqual(gyeongju[0]["nameSourceDate"], "2025-12-15")
+        self.assertEqual(len(bukulsan), 1)
+        self.assertEqual(bukulsan[0]["name"], "북울산역")
+        self.assertEqual(bukulsan[0]["lineIds"], ["korail-donghae-line"])
+
     def test_committed_data_contract(self):
         result = module.validate(include_building=False)
         self.assertGreaterEqual(result["lines"], 60)
@@ -417,6 +428,26 @@ class StationSourceTest(unittest.TestCase):
         self.assertEqual(alone[0]["name"], "뚝섬유원지")
         self.assertNotIn("nameSourceUrl", alone[0])
 
+    def test_gyeongju_station_name_uses_current_korail_name_source(self):
+        class Handler:
+            stops, relations = {}, []
+
+        class Geometry:
+            def distance(self, line_id, coordinate):
+                return 0
+
+        record = {"lineId": "kr-gyeongbu-high-speed", "name": "신경주역", "code": None,
+                  "coordinate": [129.138925, 35.798341], "datasetId": 15067652,
+                  "sourceName": station_sources.KR, "sourceUrl": station_sources.DATA_GO.format(15067652),
+                  "sourceDate": "2025-07-11"}
+        stations, _ = build_baseline.build_stations([record], Handler(), Geometry(), extra_stops={})
+        self.assertEqual(stations[0]["id"], "kr15067652-kr-gyeongbu-high-speed-신경주")
+        self.assertEqual(stations[0]["name"], "경주역")
+        self.assertEqual(stations[0]["sourceDate"], "2025-07-11")
+        self.assertEqual(stations[0]["nameSourceName"], "한국철도공사")
+        self.assertEqual(stations[0]["nameSourceUrl"], build_baseline.KORAIL_GYEONGJU_NAME_SOURCE[0])
+        self.assertEqual(stations[0]["nameSourceDate"], "2025-12-15")
+
     def test_buramsan_display_name_is_facility_specific_and_preserves_sources(self):
         class Handler:
             stops, relations = {}, []
@@ -489,6 +520,46 @@ class StationSourceTest(unittest.TestCase):
 
 
 class FacilityStationTest(unittest.TestCase):
+    def test_bukulsan_station_area_is_added_only_with_reviewed_identity_and_track(self):
+        from types import SimpleNamespace
+
+        center = (129.371775, 35.614725)
+        ring = [(center[0] - 0.0001, center[1] - 0.0001), (center[0] + 0.0001, center[1] - 0.0001),
+                (center[0] + 0.0001, center[1] + 0.0001), (center[0] - 0.0001, center[1] + 0.0001),
+                (center[0] - 0.0001, center[1] - 0.0001)]
+        handler = build_baseline.OsmHandler()
+        way = SimpleNamespace(id=build_baseline.KORAIL_BUKULSAN_AREA,
+                              tags={"building": "train_station", "name": "북울산역"},
+                              nodes=[SimpleNamespace(lon=x, lat=y) for x, y in ring])
+        handler.way(way)
+        self.assertIn(build_baseline.KORAIL_BUKULSAN_AREA, handler.station_areas)
+
+        class Geometry:
+            def distance(self, line_id, coordinate):
+                return 62 if line_id == "korail-donghae-line" else None
+
+        stations, anomalies = build_baseline.build_stations([], handler, Geometry(), extra_stops={})
+        self.assertEqual(anomalies, [])
+        self.assertEqual(len(stations), 1)
+        self.assertEqual(stations[0]["name"], "북울산역")
+        self.assertEqual(stations[0]["lineIds"], ["korail-donghae-line"])
+        self.assertEqual(stations[0]["sourceUrl"], f"https://www.openstreetmap.org/way/{build_baseline.KORAIL_BUKULSAN_AREA}")
+        self.assertEqual(stations[0]["nameSourceName"], "한국철도공사")
+        self.assertEqual(stations[0]["nameSourceDate"], "2025-12-15")
+
+        bad = build_baseline.OsmHandler()
+        with self.assertRaises(ValueError):
+            bad.way(SimpleNamespace(id=build_baseline.KORAIL_BUKULSAN_AREA,
+                                    tags={"building": "train_station", "name": "다른 역"},
+                                    nodes=[SimpleNamespace(lon=x, lat=y) for x, y in ring]))
+
+        class FarGeometry:
+            def distance(self, line_id, coordinate):
+                return 1000
+
+        with self.assertRaises(ValueError):
+            build_baseline.build_stations([], handler, FarGeometry(), extra_stops={})
+
     def test_nationwide_coordinate_parser_uses_only_evidenced_memberships(self):
         names = ["가남", "감곡장호원", "앙성온천", "만종", "서원주", "부발", "서울", "합덕"]
         rows = [["지역본부", "역명", "위도", "경도", "출입구 개수"]]

@@ -100,10 +100,10 @@ export default function LayerPanel({ baseline, visible, toggle, selectedLineId, 
       })}</div>
       <div className="left-footer">
         <p><span className="legend-swatch" style={{ backgroundColor: virtualLineColor }}/>사용자가 그린 가상 노선</p>
-        <p><span className="legend-swatch" style={{ backgroundColor: UNASSIGNED_TRACK_COLOR }}/>OSM 물리 선로 {baseline.tracks.length}개 구간(노선 미귀속은 회색){!visible.operating && ', 지도 표시 꺼짐(교차 검사에는 포함)'}</p>
+        <p><span className="legend-swatch" style={{ backgroundColor: UNASSIGNED_TRACK_COLOR }}/>실제 선로 · 미분류는 회색</p>
         <p>역 원천 좌표가 소속 선로에서 325m 이내면 지도 표시점만 선로에 맞춥니다. 원천 좌표는 보존합니다.</p>
         <p>선로 색은 해당 선로를 쓰는 노선색이며, 선이 겹쳐도 환승으로 자동 연결되지 않습니다.</p>
-        <p className="data-attribution">선로, 건물, 하천: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a>, <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik 추출</a></p>
+        <p className="data-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik</a></p>
       </div>
     </div>}
   </aside>

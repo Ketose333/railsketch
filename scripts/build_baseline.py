@@ -15,7 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import osmium
-from shapely.geometry import LineString, MultiLineString, Point
+from shapely.geometry import LineString, MultiLineString, Point, Polygon
 from coverage_scope import BBOX, SCOPE, SOURCE_BOUNDARY, extent, inside as scope_inside, project
 
 from line_track_corrections import fill_gaps, gap_fill_evidence
@@ -45,16 +45,30 @@ OSM_STATION_LINES = {
     "gwangju-metro-1", "daegu-metro-1", "daegu-metro-2", "daegu-metro-3", "korail-daegyeong",
     "busan-metro-1", "busan-metro-2", "busan-metro-3", "busan-metro-4", "busan-gimhae-lrt", "korail-donghae-metro",
 }
-# Lines whose displayed station names follow the operator's own page rather than
-# the coordinate file. The airport authority shows a longer first-stop name; the
-# coordinate source and facility-specific id stay unchanged.
+# Display names backed by newer official station-name evidence. The coordinate
+# source and facility-specific id stay unchanged.
 LINE_NAME_SOURCES = {"incheon-airport-maglev": AIRPORT_MAGLEV_SOURCE}
 # Keys, ids and anomaly names keep the coordinate file's name; only the output
 # `name` shows the display name. A line in LINE_NAME_SOURCES wins over
 # EXTRA_LINE_STOPS for its name source.
 STATION_DISPLAY_NAMES = {
     ("incheon-airport-maglev", "인천공항1터미널"): "인천공항 제1 여객터미널",
+    ("kr-gyeongbu-high-speed", "신경주"): "경주역",
 }
+KORAIL_GYEONGJU_NAME_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",
+    "한국철도공사", "2025-12-15",
+)
+STATION_DISPLAY_SOURCES = {
+    ("kr-gyeongbu-high-speed", "신경주"): KORAIL_GYEONGJU_NAME_SOURCE,
+}
+# 북울산역은 2025년 국가철도공단 좌표 목록 갱신 뒤 열차 정차역으로
+# 안내됐다. PBF에 포함된 역사 건물만 대상으로 역명을 추가한다.
+KORAIL_BUKULSAN_AREA = 1289575589
+KORAIL_BUKULSAN_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",
+    "한국철도공사", "2025-12-15",
+)
 # Facility-specific labels: keep the source record, rename evidence and identity
 # intact. Do not strip parenthesized names globally or match other facilities.
 FACILITY_DISPLAY_NAMES = {"seoul-metro-4-409": "불암산"}
@@ -208,12 +222,14 @@ class OsmHandler(osmium.SimpleHandler):
         self.extent = extent()
         self.ways: dict[int, dict] = {}
         self.stops: dict[int, dict] = {}
+        self.station_areas: dict[int, dict] = {}
         self.relations: list[dict] = []
 
     def read(self, path):
         """C++ tag filtering preserves the full location cache before callbacks."""
         tags = [("railway", value) for value in RAILWAYS | {"station", "halt", "stop"}]
         tags += [("public_transport", value) for value in ("station", "stop_position")]
+        tags += [("building", "train_station")]
         tags += [("route", value) for value in ("train", "subway", "light_rail", "monorail", "tram")]
         stream = osmium.FileProcessor(str(path)).with_locations("flex_mem").with_filter(osmium.filter.TagFilter(*tags))
         for item in stream:
@@ -239,6 +255,20 @@ class OsmHandler(osmium.SimpleHandler):
 
     def way(self, way) -> None:
         railway = way.tags.get("railway")
+        if way.id == KORAIL_BUKULSAN_AREA:
+            try:
+                coords = [(n.lon, n.lat) for n in way.nodes]
+            except osmium.InvalidLocationError:
+                coords = []
+            name = way.tags.get("name:ko") or way.tags.get("name")
+            if (name != "북울산역" or way.tags.get("building") != "train_station"
+                    or len(coords) < 4 or coords[0] != coords[-1]):
+                raise ValueError(f"Reviewed Bukulsan station area {way.id} differs")
+            area = Polygon(coords)
+            if not area.is_valid or area.area <= 0:
+                raise ValueError(f"Reviewed Bukulsan station area {way.id} is invalid")
+            center = area.centroid
+            self.station_areas[way.id] = {"name": name, "coordinate": [center.x, center.y]}
         if railway not in RAILWAYS:
             return
         try:
@@ -537,6 +567,9 @@ def build_stations(records: list[dict], handler: OsmHandler, geometry: LineGeome
         elif line_id in LINE_NAME_SOURCES:
             item["nameSourceName"] = LINE_NAME_SOURCES[line_id][1]
             item["nameSourceUrl"] = LINE_NAME_SOURCES[line_id][0]
+        elif key in STATION_DISPLAY_SOURCES:
+            url, org, date = STATION_DISPLAY_SOURCES[key]
+            item.update({"nameSourceName": org, "nameSourceUrl": url, "nameSourceDate": date})
         if problems:
             replacement = nearest_same_name(line_id, name)
             anomaly = {"stationId": station_id, "name": name, "lineId": line_id, "officialCoordinate": coordinate,
@@ -593,6 +626,22 @@ def build_stations(records: list[dict], handler: OsmHandler, geometry: LineGeome
                 item["nameSourceName"] = org
                 item["nameSourceUrl"] = url
             stations.append(item)
+    area = getattr(handler, "station_areas", {}).get(KORAIL_BUKULSAN_AREA)
+    if area is not None:
+        line_id = "korail-donghae-line"
+        key = (line_id, norm("북울산역"))
+        if area["name"] != "북울산역" or key in seen:
+            raise ValueError("Reviewed Bukulsan station identity differs or is duplicated")
+        coordinate = [round(value, DIGITS) for value in area["coordinate"]]
+        distance = geometry.distance(line_id, coordinate)
+        if not inside(coordinate) or distance is None or distance > STATION_TRACK_LIMIT_M:
+            raise ValueError("Reviewed Bukulsan station area is outside mapped Donghae Line tracks")
+        url, org, date = KORAIL_BUKULSAN_SOURCE
+        stations.append({"id": f"osm-{line_id}-way-{KORAIL_BUKULSAN_AREA}", "name": area["name"],
+                         "lineIds": [line_id], "coordinate": coordinate, "sourceName": OSM_NAME,
+                         "sourceUrl": f"https://www.openstreetmap.org/way/{KORAIL_BUKULSAN_AREA}",
+                         "sourceDate": OSM_DATE, "nameSourceName": org, "nameSourceUrl": url,
+                         "nameSourceDate": date})
     add_reviewed_station_membership(stations, handler, geometry)
     add_regional_shared_membership(stations, handler, geometry)
     ids = [item["id"] for item in stations]

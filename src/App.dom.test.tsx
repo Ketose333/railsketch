@@ -12,7 +12,7 @@ import type { Map as MapInstance } from 'maplibre-gl'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다(#68).
-type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
+type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddVertex: (point: Coordinate) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
 let generator: ComponentProps<typeof import('./components/ProposalDialog').default>
 vi.mock('./components/ProposalDialog', () => ({ default: (props: typeof generator) => { generator = props; return null } }))
 let map: MapProps
@@ -52,6 +52,65 @@ const undo = async () => run(() => (container.querySelector('button[title="실�
 const A: Coordinate = [127, 37.5], B: Coordinate = [127.01, 37.5]
 it('mounts one map canvas for the editor', () => {
   expect(mapCanvasMountCount).toBe(1)
+})
+
+it('creates, draws, edits, deletes, and restores a practical route from the route list', async () => {
+  const addButton = container.querySelector<HTMLButtonElement>('[aria-label="노선 추가"]')!
+  expect(addButton.disabled).toBe(false)
+  await run(() => addButton.click())
+  expect(map.scenario.routes).toHaveLength(2)
+  expect(map.mode).toBe('draw')
+  expect(route().name).toBe('가상 2호선')
+
+  const west: Coordinate = [127.02, 37.5]
+  const center: Coordinate = [127.035, 37.515]
+  const east: Coordinate = [127.05, 37.51]
+  await run(() => { map.onAddVertex(west); map.onAddVertex(center); map.onAddVertex(east) })
+  for (const point of [west, center, east]) {
+    await run(() => (container.querySelector('button[title^="역 추가"]') as HTMLButtonElement).click())
+    expect(map.mode).toBe('station')
+    await run(() => add(point))
+    expect(map.mode).toBe('select')
+  }
+  expect(route().geometry.coordinates).toEqual([west, center, east])
+  expect(route().stations.map(station => station.coordinate)).toEqual([west, center, east])
+
+  const routeName = container.querySelectorAll<HTMLInputElement>('.right-panel .field-label input')[1]
+  await run(() => inputText(routeName, '서부·도심 연결선'))
+  expect(route().name).toBe('서부·도심 연결선')
+
+  await run(() => map.onSelect({ kind: 'station', index: 1 }))
+  await run(() => (container.querySelector('[aria-label="선택한 역 삭제"]') as HTMLButtonElement).click())
+  expect(route().stations).toHaveLength(2)
+  await undo()
+  expect(route().stations).toHaveLength(3)
+
+  await run(() => map.onSelect({ kind: 'vertex', index: 1 }))
+  await run(() => (container.querySelector('[aria-label="선택한 선형 점 삭제"]') as HTMLButtonElement).click())
+  expect(route().geometry.coordinates).toEqual([west, east])
+  await undo()
+  expect(route().geometry.coordinates).toEqual([west, center, east])
+
+  const addedId = route().id
+  await run(() => (container.querySelector('[aria-label="선택한 노선 삭제"]') as HTMLButtonElement).click())
+  expect(map.scenario.routes).toHaveLength(1)
+  expect(map.scenario.routes.some(item => item.id === addedId)).toBe(false)
+  await undo()
+  expect(map.scenario.routes.some(item => item.id === addedId)).toBe(true)
+  expect(map.scenario.routes.find(item => item.id === addedId)!.stations).toHaveLength(3)
+})
+
+it('keeps route selection available while viewing a multi-route scenario', async () => {
+  await run(() => (container.querySelector('[aria-label="노선 추가"]') as HTMLButtonElement).click())
+  const activeId = route().id
+  const otherId = map.scenario.routes.find(item => item.id !== activeId)!.id
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('.map-view-controls button')].find(button => button.textContent === '감상용 보기')!.click())
+  expect(container.querySelector('.right-panel')).toBeNull()
+  const picker = container.querySelector<HTMLSelectElement>('[aria-label="감상용 노선 선택"]')!
+  expect(picker.options).toHaveLength(2)
+  await run(() => { picker.value = otherId; picker.dispatchEvent(new Event('change', { bubbles: true })) })
+  expect(map.scenario.routes[0].id).toBe(otherId)
+  expect(container.querySelector('.map-view-controls button')!.textContent).toBe('편집으로 돌아가기')
 })
 // 지도 대신 클릭 지점과 선 위 점의 거리(m)로 24px 판정을 흉내 낸다.
 const add = (point: Coordinate, metres = 30) => map.onAddStation(point, coordinate => planarDistance(point, coordinate) <= metres)

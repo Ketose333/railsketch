@@ -1,7 +1,7 @@
 import CostReview from './CostReview'
 import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, CircleHelp, LoaderCircle, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, CircleHelp, LoaderCircle, Plus, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { Baseline } from '../lib/baseline'
 import { searchStations } from '../lib/stationSearch'
 import { selectedSegmentIndex } from '../lib/alignment'
@@ -17,7 +17,7 @@ import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coo
 export type PointDragTarget = { kind: 'vertex' | 'station' | 'control'; index: number }
 export type DragTarget = PointDragTarget | { kind: 'route'; origin: Coordinate }
 export type Selected = PointDragTarget | { kind: 'segment'; index: number } | null
-type Props = { scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; onRetryTiles: () => void; onApplyCostStudy?: (study: RouteCostStudy) => void; onSuggestStations?: (settings: { maxStations: number; minSpacingMetres: number }) => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
+type Props = { scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; canAddRoute: boolean; onAddRoute: () => void; onDeleteRoute: () => void; onSelectRoute: (id: string) => void; onRetryTiles: () => void; onApplyCostStudy?: (study: RouteCostStudy) => void; onSuggestStations?: (settings: { maxStations: number; minSpacingMetres: number }) => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
 const lineNames = (station: BaselineStation, lines: RailLine[]) => station.lineIds.map(id => lines.find(line => line.id === id)?.name ?? '노선명 미확인')
 
 export function StationSearchResults({ stations, lines, selectedId, onSelect }: { stations: BaselineStation[]; lines: RailLine[]; selectedId: string | null; onSelect: (id: string) => void }) {
@@ -77,7 +77,7 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
   return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon">{warning.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{warning.message}</strong><small>{summary}</small></span></button>{summary !== warning.evidence && <details className="technical-details"><summary>검토 근거와 기술 상세</summary><p>{warning.evidence}</p></details>}</div>
 }
 
-export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
+export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, canAddRoute, onAddRoute, onDeleteRoute, onSelectRoute, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
   const [showAll, setShowAll] = useState(false)
   const [stationQuery, setStationQuery] = useState('')
   const route = scenario.routes[0]
@@ -98,6 +98,15 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '시나리오 편집 펼치기' : '시나리오 편집 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
     {!collapsed && <div className="panel-body">
+      <section className="route-management" aria-label="가상 노선 관리">
+        <div className="section-title"><h3>노선 목록</h3><span className="count-pill">{scenario.routes.length}개</span></div>
+        <label className="field-label">편집할 노선<select aria-label="편집할 가상노선" value={route.id} onChange={event => onSelectRoute(event.target.value)}>{scenario.routes.map((item, index) => <option key={item.id} value={item.id}>{item.name} ({item.proposalReference ? '제안 기반' : `노선 ${index + 1}`})</option>)}</select></label>
+        <div className="route-management-actions">
+          <button className="text-button" type="button" aria-label="노선 추가" title="새 노선을 추가하고 그리기 도구를 엽니다." disabled={!canAddRoute} onClick={onAddRoute}><Plus size={14} aria-hidden="true"/>노선 추가</button>
+          <button className="text-button route-delete-button" type="button" aria-label="선택한 노선 삭제" title={scenario.routes.length > 1 ? '선택한 노선을 삭제합니다. 실행 취소로 되돌릴 수 있습니다.' : '시나리오에는 노선이 하나 이상 필요합니다.'} disabled={scenario.routes.length <= 1} onClick={onDeleteRoute}><Trash2 size={14} aria-hidden="true"/>노선 삭제</button>
+        </div>
+        {scenario.routes.length <= 1 && <p className="small-note">노선은 하나 이상 남아 있어야 합니다.</p>}
+      </section>
       <section className="station-search-section" aria-label="기존 역 검색">
         <div className="section-title station-search-heading"><h3>기존 역 찾기</h3><span className="count-pill">{baseline.stations.length}개</span></div>
         {mode === 'connect' && <p className="small-note">가상 역을 선택한 뒤 검색 결과를 누르면 해당 기존 역에 연결합니다.</p>}
@@ -108,7 +117,8 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
           {existingStation.nameSourceName && <><dt>역명 출처</dt><dd>{existingStation.nameSourceName}</dd></>}
-          <dt>원천 날짜</dt><dd>{existingStation.sourceDate ?? '원천 날짜 미표기'}</dd>
+          {existingStation.nameSourceDate && <><dt>역명 기준일</dt><dd>{existingStation.nameSourceDate}</dd></>}
+          <dt>좌표 기준일</dt><dd>{existingStation.sourceDate ?? '원천 날짜 미표기'}</dd>
         </dl></section>}
       </section>
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>

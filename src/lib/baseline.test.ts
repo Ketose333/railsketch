@@ -65,6 +65,9 @@ it('requires a paired and safe station name source when present', async () => {
     return loadBaseline()
   }
   expect((await read(station)).stations).toEqual([station])
+  expect((await read({ ...station, nameSourceDate: '2025-12-15' })).stations[0].nameSourceDate).toBe('2025-12-15')
+  expect((await read({ ...station, nameSourceDate: 'not-a-date' })).stations).toEqual([])
+  expect((await read({ ...station, nameSourceDate: '2025-12-15', nameSourceName: undefined })).stations).toEqual([])
   expect((await read({ ...station, nameSourceUrl: 'javascript:alert(1)' })).stations).toEqual([])
   const { nameSourceUrl: _unused, ...missingUrl } = station
   expect((await read(missingUrl)).stations).toEqual([])

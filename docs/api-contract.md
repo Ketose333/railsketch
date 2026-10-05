@@ -98,7 +98,7 @@
 
 `sourceDate`는 원천의 실제 발행·갱신일이며 확인되지 않으면 `null`이다. 오늘 확인한 날짜는 `verifiedAt`에 따로 기록한다. 화면에서는 원천 날짜 미표기를 그대로 알리고 확인일을 발행일처럼 표시하지 않는다.
 
-`public/data/stations.json`은 `{id, name, lineIds, coordinate:[longitude,latitude], sourceName, sourceUrl, sourceDate}` 객체의 배열이다. 좌표가 없는 역은 `coordinate:null`로 둘 수 있다. 동일 역명이어도 다른 시설은 자동 병합하지 않는다. 공식 표시명과 좌표 원천이 다르면 선택 필드 `nameSourceName`, `nameSourceUrl`로 표시명 근거를 추가한다. 기존 `sourceName`, `sourceUrl`, `sourceDate`는 좌표·시설 자료의 원천으로 유지하고, 역 상세에서 두 근거를 각각 확인할 수 있게 한다.
+`public/data/stations.json`은 `{id, name, lineIds, coordinate:[longitude,latitude], sourceName, sourceUrl, sourceDate}` 객체의 배열이다. 좌표가 없는 역은 `coordinate:null`로 둘 수 있다. 동일 역명이어도 다른 시설은 자동 병합하지 않는다. 공식 표시명과 좌표 원천이 다르면 선택 필드 `nameSourceName`, `nameSourceUrl`, `nameSourceDate`로 표시명 근거와 기준일을 추가한다. 기존 `sourceName`, `sourceUrl`, `sourceDate`는 좌표·시설 자료의 원천으로 유지하고, 역 상세에서 두 근거와 날짜를 각각 확인할 수 있게 한다.
 
 ### 기존 역 조회와 향후 분석 결과
 

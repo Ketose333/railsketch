@@ -20,7 +20,8 @@ function railLine(value: unknown): boolean {
 }
 function station(value: unknown): boolean {
   return record(value) && string(value.id) && string(value.name) && sources(value) && strings(value.lineIds) && (value.coordinate === null || coordinate(value.coordinate)) &&
-    (value.nameSourceName === undefined && value.nameSourceUrl === undefined || string(value.nameSourceName) && string(value.nameSourceUrl) && /^https?:\/\//i.test(value.nameSourceUrl))
+    (value.nameSourceName === undefined && value.nameSourceUrl === undefined || string(value.nameSourceName) && string(value.nameSourceUrl) && /^https?:\/\//i.test(value.nameSourceUrl)) &&
+    (value.nameSourceDate === undefined || string(value.nameSourceDate) && string(value.nameSourceName) && /^\d{4}-\d{2}-\d{2}$/.test(value.nameSourceDate))
 }
 function track(value: unknown): boolean {
   return record(value) && string(value.id) && sources(value) && line(value.geometry) && string(value.railway) && (string(value.osmWayId) || typeof value.osmWayId === 'number' && Number.isFinite(value.osmWayId))

@@ -179,6 +179,19 @@ describe('virtual route legend (#59)', () => {
   })
 })
 
+describe('rail map legend copy', () => {
+  it('uses short user facing copy while keeping linked source credits', () => {
+    const html = renderToStaticMarkup(<LayerPanel baseline={baseline} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    expect(html).toContain('실제 선로 · 미분류는 회색')
+    expect(html).not.toContain('OSM 물리 선로')
+    expect(html).not.toContain('24,600개 구간')
+    expect(html).toContain('© <a href="https://www.openstreetmap.org/copyright"')
+    expect(html).toContain('OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html"')
+    expect(html).not.toContain('ODbL')
+    expect(html).not.toContain('Geofabrik 추출')
+  })
+})
+
 describe('layer panel copy spacing (#65)', () => {
   it('keeps sentences apart in the rendered panel text', async () => {
     const { joinedSentences, textOf } = await import('../lib/koreanText')

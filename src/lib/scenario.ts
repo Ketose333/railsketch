@@ -8,6 +8,8 @@ import type { Coordinate, Scenario, ScenarioRoute, ScenarioStation, StationAlong
 
 const MAX_POINTS = MAX_ALIGNMENT_POINTS
 const MAX_STATIONS = 500
+export const MAX_SCENARIO_ROUTES = 50
+const NEW_ROUTE_COLORS = [VIRTUAL_LINE_COLOR, '#D9485F', '#168A68', '#7657B5', '#C27A00', '#087EA4'] as const
 
 export { isCoordinate } from './alignment'
 
@@ -39,7 +41,7 @@ function checkStationsAlong(stations: ScenarioStation[], segments: Coordinate[][
 export function parseScenario(value: unknown): Scenario {
   if (!value || typeof value !== 'object') throw Error('올바른 시나리오 파일이 아닙니다.')
   const data = value as Record<string, unknown>
-  if (data.schemaVersion !== 1 || !id(data.id) || typeof data.name !== 'string' || typeof data.updatedAt !== 'string' || typeof data.dataVersion !== 'string' || !Array.isArray(data.routes) || data.routes.length < 1 || data.routes.length > 50) throw Error('시나리오에는 노선이 1개 이상 50개 이하 있어야 합니다.')
+  if (data.schemaVersion !== 1 || !id(data.id) || typeof data.name !== 'string' || typeof data.updatedAt !== 'string' || typeof data.dataVersion !== 'string' || !Array.isArray(data.routes) || data.routes.length < 1 || data.routes.length > MAX_SCENARIO_ROUTES) throw Error('시나리오에는 노선이 1개 이상 50개 이하 있어야 합니다.')
   if (data.name.length > 100 || data.dataVersion.length > 100) throw Error('시나리오 정보가 너무 깁니다.')
   if (Number.isNaN(Date.parse(data.updatedAt))) throw Error('시나리오 수정 시각이 올바르지 않습니다.')
   if (JSON.stringify(data).length > 4 * 1024 * 1024 || data.routes.reduce((n: number, r: ScenarioRoute) => n + (r?.geometry?.coordinates?.length ?? 0), 0) > 20_000) throw Error('시나리오 크기 상한을 넘었습니다.')
@@ -70,6 +72,24 @@ export function parseScenario(value: unknown): Scenario {
 
 export function blankScenario(dataVersion: string): Scenario {
   return { schemaVersion: 1, id: crypto.randomUUID(), name: '새 시나리오', updatedAt: new Date().toISOString(), dataVersion, routes: [{ id: crypto.randomUUID(), name: '가상 1호선', geometry: { type: 'LineString', coordinates: [] }, stations: [] }] }
+}
+
+/** Create a distinct, empty route that is ready for drawing in the editor. */
+export function createEmptyRoute(routes: ScenarioRoute[]): ScenarioRoute {
+  let number = 1
+  while (routes.some(route => route.name === `가상 ${number}호선`)) number++
+  const usedColors = new Set(routes.map(route => routeColor(route).toUpperCase()))
+  const generatedColors = Array.from({ length: MAX_SCENARIO_ROUTES }, (_, index) => {
+    const hue = (211 + index * 137.508) % 360
+    const saturation = 0.68, lightness = 0.36
+    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation
+    const x = chroma * (1 - Math.abs((hue / 60) % 2 - 1))
+    const [r, g, b] = hue < 60 ? [chroma, x, 0] : hue < 120 ? [x, chroma, 0] : hue < 180 ? [0, chroma, x] : hue < 240 ? [0, x, chroma] : hue < 300 ? [x, 0, chroma] : [chroma, 0, x]
+    const m = lightness - chroma / 2
+    return `#${[r, g, b].map(channel => Math.round((channel + m) * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  })
+  const color = [...NEW_ROUTE_COLORS, ...generatedColors].find(candidate => !usedColors.has(candidate.toUpperCase()))!
+  return { id: crypto.randomUUID(), name: `가상 ${number}호선`, color, geometry: { type: 'LineString', coordinates: [] }, stations: [] }
 }
 
 export function cloneScenario(scenario: Scenario): Scenario { return structuredClone(scenario) }

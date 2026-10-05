@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { parseScenario } from './scenario'
+import { createEmptyRoute, parseScenario, routeColor } from './scenario'
+import type { Scenario } from '../types'
 
-const make = () => ({ schemaVersion: 1, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
+const make = (): Scenario => ({ schemaVersion: 1, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
 
 it('round-trips a valid scenario', () => {
   const data = make()
@@ -45,6 +46,20 @@ it('rejects duplicate station ids, empty or overlong ids', () => {
 it('rejects an unparseable updatedAt', () => {
   const data = make(); data.updatedAt = 'not-a-date'
   expect(() => parseScenario(data)).toThrow()
+})
+
+it('creates an empty uniquely named route with a distinct visible color', () => {
+  const first = make().routes[0]
+  const created = createEmptyRoute([first])
+  expect(created.name).toBe('가상 2호선')
+  expect(created.geometry.coordinates).toEqual([])
+  expect(created.stations).toEqual([])
+  expect(routeColor(created)).not.toBe(routeColor(first))
+  expect(createEmptyRoute([first, { ...first, name: '가상 2호선', id: 'r2' }]).name).toBe('가상 3호선')
+
+  const routes = [first]
+  while (routes.length < 50) routes.push(createEmptyRoute(routes))
+  expect(new Set(routes.map(routeColor)).size).toBe(50)
 })
 
 it('strips unknown fields', () => {

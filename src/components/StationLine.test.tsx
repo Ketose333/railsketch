@@ -9,9 +9,10 @@ import type { Baseline } from '../lib/baseline'
 import type { Coordinate, Scenario, ScenarioRoute } from '../types'
 
 const baseline: Baseline = { coverage: null, lines: [], stations: [], tracks: [], error: null }
+const routeManagement = { canAddRoute: true, onAddRoute: () => {}, onDeleteRoute: () => {}, onSelectRoute: (_id: string) => {} }
 const scenarioOf = (route: ScenarioRoute): Scenario => ({ schemaVersion: 1, id: 's', name: '시나리오', updatedAt: '', dataVersion: 'x', routes: [route] })
 const empty: ScenarioRoute = { id: 'r', name: '가상', geometry: { type: 'LineString', coordinates: [] }, stations: [] }
-const inspector = (route: ScenarioRoute, index: number, onAttach?: () => void) => renderToStaticMarkup(<InspectorPanel scenario={scenarioOf(route)} baseline={baseline} mode="select" selected={{ kind: 'station', index }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onAttachStation={onAttach} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+const inspector = (route: ScenarioRoute, index: number, onAttach?: () => void) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenarioOf(route)} baseline={baseline} mode="select" selected={{ kind: 'station', index }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onAttachStation={onAttach} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
 
 describe('station on the line in the inspector (#68)', () => {
   it('offers an attach button for an off-line station and disables it without a line', () => {

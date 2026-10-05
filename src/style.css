@@ -98,6 +98,7 @@ select option { color: var(--text); background: var(--surface); }
 .tool.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35); }
 .toolbar-key-hint { flex: none; padding: 2px 4px; border: 1px solid currentColor; border-radius: 5px; font: 600 9px/1.35 var(--font-body); opacity: .72; }
 .tool.active .toolbar-key-hint { color: #fff; opacity: .82; }
+.tool-label-compact { display: none; }
 .toolbar-divider { width: 1px; height: 22px; background: var(--border-strong); margin: 0 5px; flex: none; }
 
 .status-toast {
@@ -324,7 +325,13 @@ select option { color: var(--text); background: var(--surface); }
 @media (max-width: 1280px) {
   :root { --left-w: 280px; --right-w: 312px; }
   .tool-label { display: none; }
-  .tool { padding: 0 11px; }
+  .tool-label-compact { display: inline; }
+  .toolbar-key-hint { display: none; }
+  .tool { gap: 4px; padding: 0 5px; font-size: 11px; }
+  .toolbar { scrollbar-width: thin; }
+  .toolbar::-webkit-scrollbar { display: block; height: 4px; }
+  .toolbar::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--border-strong); }
+  .toolbar::-webkit-scrollbar-track { background: var(--surface-2); }
 }
 @media (max-width: 1000px) {
   :root { --left-w: 250px; --right-w: 280px; }
@@ -340,6 +347,7 @@ select option { color: var(--text); background: var(--surface); }
   .top-actions { height: 46px; overflow-x: auto; }
   .map-stage { position: relative; inset: auto; height: 62vh; min-height: 400px; margin: 0 10px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
   .toolbar { top: 10px; left: 10px; right: 10px; max-width: calc(100% - 20px); }
+  .toolbar-key-hint { display: none; }
   .maplibregl-ctrl-bottom-right { right: 0; bottom: 50px; }
   .maplibregl-ctrl-bottom-left { left: 0; bottom: 0; }
   .status-toast { left: 48px; right: 54px; bottom: 10px; width: auto; max-width: none; }
@@ -364,6 +372,13 @@ select option { color: var(--text); background: var(--surface); }
 .draft-badge { color: var(--cat-amber-fg); background: var(--cat-amber-soft); border-radius: 999px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; line-height: 1.5; }
 
 /* Keep the existing panel frame; separate station lookup from editable fields. */
+.route-management { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.route-management .section-title { margin: 0 0 8px; }
+.route-management .field-label { margin-bottom: 8px; }
+.route-management-actions { display: flex; gap: 14px; align-items: center; }
+.route-management-actions .text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; cursor: pointer; }
+.route-management-actions .text-button:disabled { opacity: .48; cursor: not-allowed; }
+.route-management .small-note { margin: 5px 0 0; }
 .station-search-section { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .technical-details { margin-top: 10px; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
 .technical-details summary { cursor: pointer; color: var(--accent-text); padding: 5px 0; }
