@@ -119,6 +119,18 @@ class LedgerCorrectionsOnPublishedDataTest(unittest.TestCase):
 
     def test_corrections_apply_or_are_already_applied(self):
         lines, tracks = copy.deepcopy(self.lines), copy.deepcopy(self.tracks)
+        # The historical rectangle has been superseded. Its endpoint cuts must
+        # not delete tracks now lying inside the uniform radial scope.
+        if self.bbox != [126.1, 36.26, 127.92, 38.3]:
+            self.assertFalse(any("boundaryTrim" in row for row in self.rows.values()))
+            by_id = {item["id"]: item for item in tracks}
+            for line_id, (ways, _) in GAP_FILL_WAYS.items():
+                owned = next(line["trackSegmentIds"] for line in lines if line["id"] == line_id)
+                self.assertTrue(set(ways) <= {by_id[t]["osmWayId"] for t in owned})
+            for line_id in ("korail-gyeongbu", "korail-honam-line", "korail-janghang-line"):
+                owned = next(line["trackSegmentIds"] for line in lines if line["id"] == line_id)
+                self.assertLess(min(p[1] for t in owned for p in by_id[t]["geometry"]["coordinates"]), 36.26)
+            return
         regenerated = any("boundaryTrim" in row for row in self.rows.values())
         if regenerated:
             self.assertEqual({line_id for line_id, row in self.rows.items() if "boundaryTrim" in row}, {t["lineId"] for t in BOUNDARY_TRIMS})

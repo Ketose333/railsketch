@@ -1,0 +1,27 @@
+{
+  "center": [
+    126.969468,
+    37.557863
+  ],
+  "earthRadiusMetres": 6371008.8,
+  "centerName": "서울역",
+  "centerSourceUrl": "https://www.data.go.kr/data/15067652/fileData.do",
+  "centerSourceDate": "2025-07-11",
+  "bbox": [
+    124.24,
+    32.32,
+    132.4,
+    38.72
+  ],
+  "origin": [
+    124.24,
+    32.32
+  ],
+  "tileSize": 0.08,
+  "sourceRegion": "South Korea",
+  "mode": "national",
+  "obstacleTileSizes": {
+    "building": 0.02,
+    "waterway": 0.08
+  }
+}

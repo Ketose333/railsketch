@@ -4,8 +4,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { FONT_FILES, HTML_PAGES, verifyRelease } from './verify-release.mjs'
 import { parseTileIndex, parseTile } from '../src/lib/obstacleTiles'
+import { parseRoadIndex, parseRoadTile, ROAD_BBOX, ROAD_ORIGIN, ROAD_TILE_SIZE } from '../src/lib/roads'
 import { createHash } from 'node:crypto'
+import scope from '../src/data/coverage-scope.json'
 let dir
+const index = (kind, tiles) => ({ schemaVersion: 1, kind, tileSize: scope.obstacleTileSizes[kind], origin: scope.origin, scope, coverageMode: 'observed-features-only', clipped: kind === 'waterway', sourceName: 'fixture source', sourceUrl: 'https://example.org/source', sourceDate: null, tiles })
 const building = [{ id: 'b', kind: 'building', geometry: { type: 'Polygon', coordinates: [[[127, 37], [127.1, 37], [127.1, 37.1], [127, 37]]] } }]
 async function file(path, text = 'ok') {
   await mkdir(join(dir, path, '..'), { recursive: true })
@@ -26,10 +29,17 @@ beforeEach(async () => {
   await file('404.html', '<a href="/">홈</a>')
   await file('data-sources.html', '<script type="module" src="/assets/sources-a1.js"></script><link href="/assets/sources-a1.css"><a href="data/stations.json">역 자료</a><a href="/">대문</a><a href="#top">맨 위로</a>')
   for (const path of ['assets/sources-a1.js', 'assets/sources-a1.css']) await file(path)
+  await file('data/obstacles/waterway/index.json', JSON.stringify(index('waterway', { '0_0': { count: 1 } })))
   await file('data/obstacles/waterway/tiles/0_0.json', '[{"id":"a","kind":"waterway","geometry":{"type":"LineString","coordinates":[[127,37],[127.1,37.1]]}}]')
 })
 afterEach(async () => { await rm(dir, { recursive: true, force: true }) })
 describe('static release bundle gate', () => {
+  it.each([['scope', undefined], ['scope', { mode: 'radial' }], ['origin', [126, 36.5]], ['tileSize', 0.02], ['coverageMode', undefined]])('rejects stale obstacle coverage %s=%j', async (field, value) => {
+    const stale = index('waterway', { '0_0': { count: 1 } })
+    stale[field] = value
+    await file('data/obstacles/waterway/index.json', JSON.stringify(stale))
+    await expect(verifyRelease(dir)).rejects.toThrow('색인 범위 또는 격자')
+  })
   it('checks referenced files and distinguishes omitted building data from zero obstacles', async () => {
     const result = await verifyRelease(dir)
     expect(result.building).toContain('판정 불가')
@@ -147,14 +157,18 @@ describe('multi-page site gate', () => {
 })
 
 describe('road reference data gate', () => {
+  const tileText = JSON.stringify({ schemaVersion: 1, tile: '37_58', nodes: [[1, 127250000, 37030000], [2, 127260000, 37030000]], edges: [[10, 0, 1, 2, 0, 0, 0, 0, []]] }) + '\n'
   const roadIndex = (overrides = {}, meta = {}) => ({
+    schemaVersion: 1, kind: 'road-reference', coverageMode: 'observed-features-only', scope, bbox: ROAD_BBOX, origin: ROAD_ORIGIN, tileSize: ROAD_TILE_SIZE,
     sourceName: 'OSM', sourceUrl: 'https://download.geofabrik.de/asia/south-korea.html', sourceDate: '2026-09-28',
     sourceSha256: '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff', license: 'ODbL-1.0',
     roadKinds: ['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link'], nodeFields: ['id', 'lonE6', 'latE6'],
     edgeFields: ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape'], coordinateScale: 1000000,
+    tiles: { '37_58': { edges: 1, nodes: 2, bytes: Buffer.byteLength(tileText), sha256: createHash('sha256').update(tileText).digest('hex'), ...meta } }, ...overrides,
   })
   async function roads(overrides, meta) {
     await file('data/roads/index.json', JSON.stringify(roadIndex(overrides, meta)))
+    await file('data/roads/37_58.json', tileText)
   }
 
   it('keeps builds without road data valid', async () => {
@@ -164,6 +178,7 @@ describe('road reference data gate', () => {
     await roads()
     expect((await verifyRelease(dir)).roads).toContain('SHA-256 확인')
     const index = parseRoadIndex(roadIndex())
+    expect(() => parseRoadTile(JSON.parse(tileText), '37_58', index.tiles['37_58'])).not.toThrow()
   })
   it.each([
     ['해시 불일치', {}, { sha256: '0'.repeat(64) }],
@@ -178,6 +193,7 @@ describe('road reference data gate', () => {
   it.each([
     ['roadKinds', ['primary', 'motorway']], ['edgeFields', ['wayId']], ['nodeFields', ['id']], ['coordinateScale', 1000],
     ['origin', [0, 0]], ['bbox', [-180, -90, 180, 90]], ['tileSize', 0.000001],
+    ['scope', undefined], ['scope', { mode: 'radial' }], ['coverageMode', undefined],
   ])('rejects a road index whose %s differs from the runtime parser', async (field, value) => {
     await roads({ [field]: value })
     expect(() => parseRoadIndex(roadIndex({ [field]: value }))).toThrow()
@@ -197,6 +213,7 @@ describe('road reference data gate', () => {
   })
   it('rejects missing tiles, unindexed files, orphaned road files and oversized tiles', async () => {
     await roads()
+    await unlink(join(dir, 'data/roads/37_58.json'))
     await expect(verifyRelease(dir)).rejects.toThrow('누락')
     await roads()
     await file('data/roads/1_1.json', tileText)

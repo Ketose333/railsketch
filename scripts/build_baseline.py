@@ -1,3 +1,4 @@
+"""Rebuild the nationwide South Korea baseline from pinned, licensed source files.
 
 Usage:
   python scripts/build_baseline.py --osm SOURCE.osm.pbf --stations-dir DIR
@@ -14,7 +15,10 @@ from collections import defaultdict
 from pathlib import Path
 
 import osmium
+from coverage_scope import BBOX, SCOPE, SOURCE_BOUNDARY, extent, inside as scope_inside, project
 
+from line_track_corrections import fill_gaps, gap_fill_evidence
+from rail_line_ledger import (AIRPORT_MAGLEV_SOURCE, GAP_FILL_WAYS, GTX_A_SUSEO_DONGTAN_STOPS, EXCLUDED_PLANS,
                               match_rules, public_lines)
 from route_classifier import classify, facility_lines, railway_way_name
 import station_sources
@@ -22,6 +26,8 @@ import station_sources
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public" / "data"
 
+# WGS84 tile envelope; actual extraction follows the pinned source boundary.
+REFERENCE_BBOX = BBOX
 OSM_FILE = "south-korea-260928.osm.pbf"
 OSM_SHA = "7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff"
 OSM_DATE = "2026-09-28"
@@ -35,6 +41,8 @@ SAME_NAME_LIMIT_M = 500.0
 OSM_STATION_LINES = {
     "ui-sinseol", "sillim", "gimpo-goldline", "korail-seohae", "gtx-a-north",
     "gtx-a-suseo-dongtan", "korail-gyooe-line", "daejeon-metro-1",
+    "gwangju-metro-1", "daegu-metro-1", "daegu-metro-2", "daegu-metro-3", "korail-daegyeong",
+    "busan-metro-1", "busan-metro-2", "busan-metro-3", "busan-metro-4", "busan-gimhae-lrt", "korail-donghae-metro",
 }
 LINE_NAME_SOURCES = {"incheon-airport-maglev": AIRPORT_MAGLEV_SOURCE}
 # Keys, ids and anomaly names keep the coordinate file's name; only the output
@@ -51,6 +59,7 @@ STOP_RELATIONS = {"korail-gyooe-line": "교외선 무궁화호"}
 # Official stops that the OSM route relations omit as stop members. The node is
 # the operator-tagged station of that service; the name comes from the source.
 EXTRA_LINE_STOPS = {
+    "korail-donghae-metro": {7461024100: ("부산원동", ("https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=7509", "한국철도공사", "2020-03-26"))},
     # node 10787176950: railway=station, operator=지티엑스에이운영주식회사
     "gtx-a-suseo-dongtan": {10787176950: ("성남", GTX_A_SUSEO_DONGTAN_STOPS)},
     "korail-jungbunaeryuk-line": {9104562711: ("감곡장호원", station_sources.KORAIL_JUNGBU_SOURCE)},
@@ -192,6 +201,7 @@ def metres(geometry: LineString) -> LineString:
 class OsmHandler(osmium.SimpleHandler):
     def __init__(self) -> None:
         super().__init__()
+        self.extent = extent()
         self.ways: dict[int, dict] = {}
         self.stops: dict[int, dict] = {}
         self.relations: list[dict] = []
@@ -219,6 +229,7 @@ class OsmHandler(osmium.SimpleHandler):
         if not stop_like or not name or not node.location.valid():
             return
         x, y = node.location.lon, node.location.lat
+        if scope_inside([x, y]):
             self.stops[node.id] = {"name": name, "coordinate": [round(x, DIGITS), round(y, DIGITS)],
                                    "tags": {key: tags.get(key) for key in ("railway", "public_transport", "train", "operator")}}
 
@@ -339,6 +350,7 @@ class LineGeometry:
 
 
 def inside(coordinate) -> bool:
+    return scope_inside(coordinate)
 
 
 REGIONAL_SHARED_STATIONS = {
@@ -616,6 +628,8 @@ def main() -> None:
     geometry = LineGeometry(tracks, mapped)
     stations, anomalies = build_stations(records, handler, geometry)
     # 역이 정해진 뒤 범위 경계에서 잘린 시설 끝을 마지막 수록역에서 끊고, 거리 근거는 보정 후 선로로 다시 잰다.
+    # Previous rectangular-boundary corrections must not cut newly included track.
+    trims = {}
     geometry = LineGeometry(tracks, {line["id"]: set(line["trackSegmentIds"]) for line in lines})
     tracks_by_id = {track["id"]: track for track in tracks}
     rows = []
@@ -658,7 +672,10 @@ def main() -> None:
                      | ({SEOWONJU_OPERATION_SOURCE} if any(s["id"] == "kr15127532-korail-jungang-line-서원주"
                                                         for s in stations) else set()))
     coverage = {
+        "schemaVersion": 1, "regionId": "south-korea", "label": "대한민국 전국 철도", "bbox": list(BBOX),
         "referenceBbox": list(REFERENCE_BBOX),
+        "sourceBoundary": SOURCE_BOUNDARY,
+        "limitations": "대한민국 고정 OSM 추출 범위 내 자료만 수록. 북한·바다와 원천 누락은 전수 조사 또는 자료 없음으로 확정하지 않습니다.",
         "asOf": max(line["verifiedAt"] for line in lines), "completeness": "draft", "reviewedSources": sources,
     }
     save("coverage.json", coverage)

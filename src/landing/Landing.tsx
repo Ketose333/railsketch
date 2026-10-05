@@ -36,6 +36,7 @@ const Phrases = ({ parts }: { parts: readonly ReactNode[] }) => <>{parts.map((pa
     <main className="landing-main">
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title">어떤 노선을 그려 볼까요?</h1>
+        <p className="landing-lede"><Phrases parts={['전국 철도 기준망 위에 가상 철도 노선을 직접 그리고,', '기존 선로나 하천과의 교차를 검토해 보세요.']}/></p>
       </section>
       <section className="landing-cards" aria-label="시작하기">
         {CARDS.map(({ tone, icon: Icon, color, title, body, cta, href }) => <article className={`landing-card tone-${tone}`} key={title}>
