@@ -56,6 +56,19 @@ describe('baselineLineFeatures', () => {
     expect(tracks[0]).toMatchObject({ lineId: 'seoul-metro-1', color: LINE_COLORS['seoul-metro-1'].color, slot: 0, assigned: true })
   })
 
+  it('renders the Gyeongui facility and both passenger lines in one unified color', () => {
+    const lineIds = ['korail-gyeongui-jungang-main', 'korail-gyeongui-line', 'korail-gyeongui-seoul-branch']
+    const lines = sourceLines
+      .filter(item => lineIds.includes(item.id))
+      .map(item => ({ ...item, trackSegmentIds: item.trackSegmentIds?.slice(0, 1) }))
+    const trackIds = new Set(lines.flatMap(item => item.trackSegmentIds ?? []))
+    const tracks = sourceTracks.filter(item => trackIds.has(item.id))
+    const rendered = props(baselineLineFeatures(baseline(lines, tracks), allVisible), 'track')
+
+    expect(new Set(rendered.map(item => item.lineId))).toEqual(new Set(lineIds))
+    expect(new Set(rendered.map(item => item.color))).toEqual(new Set([LINE_COLORS['korail-gyeongui-jungang-main'].color]))
+  })
+
   it('draws shared tracks side by side with symmetric offsets and one casing', () => {
     const collection = baselineLineFeatures(data, allVisible)
     const shared = props(collection, 'track').filter(item => item.id === 't1')

@@ -15,6 +15,20 @@ export const SEOUL_LINE_COLORS_PDF = 'https://news.seoul.go.kr/culture/files/202
 export const GTX_A_ROUTE_MAP = 'https://www.gtx-a.com/libraryDetail.do?boardId=2'
 /** 대전 1호선 운영기관(대전교통공사) 공식 홈페이지 CI 안내. */
 export const DAEJEON_TRANSIT_CI = 'https://www.djtc.kr/kor/page.do?menuIdx=458'
+/** 인천공항 공식 자기부상열차 노선 안내. */
+export const INCHEON_AIRPORT_MAGLEV_MAP = 'https://www.airport.kr/ap_ko/985/subview.do'
+/** 광주교통공사 사이버스테이션의 1호선 노선도. */
+export const GWANGJU_TRANSIT_MAP = 'https://www.grtc.co.kr/cyber?timetable=2'
+/** 대구교통공사 공식 도시철도 노선도. */
+export const DAEGU_TRANSIT_MAP = 'https://www.dtro.or.kr/cmsh/dtro.or.kr/html/nosundo.html'
+/** 부산교통공사 전동차 내 노선도 및 노선별 내려받기. */
+export const BUSAN_TRANSIT_MAP = 'https://www2.humetro.busan.kr/homepage/manage/page/subLocation.do?menu_no=10010101'
+/** 한국철도공사 대구권 광역철도 노선도. */
+export const KORAIL_DAEGU_TRANSIT_MAP = 'https://info.korail.com/info/contents.do?key=2952'
+/** 한국철도공사 경남권 광역철도 노선도. */
+export const KORAIL_GYEONGNAM_TRANSIT_MAP = 'https://info.korail.com/info/contents.do?key=2951'
+/** 부산김해경전철 운영사의 공식 노선도. */
+export const BUSAN_GIMHAE_TRANSIT_MAP = 'https://www.bglrt.com/00012.web'
 
 /** inferred: 공식 문서가 이 노선 id 를 직접 지정하지 않아 같은 계통의 공식색을 준용(추정)한 경우. */
 export type LineColor = { color: string; badge?: string; source: string; sourceNote: string; inferred?: true }
@@ -51,6 +65,18 @@ export const LINE_COLORS: Record<string, LineColor> = {
   'korail-gyeonggang': { color: '#0B318F', source: SEOUL_LINE_COLORS_PDF, sourceNote: '서울시 노선색 3쪽 경강, RGB 11/49/143' },
   'korail-seohae': { color: '#5EAC41', source: SEOUL_LINE_COLORS_PDF, sourceNote: '서울시 노선색 3쪽 서해, RGB 94/172/65' },
   'daejeon-metro-1': { color: '#0BA13B', source: DAEJEON_TRANSIT_CI, sourceNote: '대전교통공사 CI 녹색(Pantone 7481 C, CMYK 85/0/100/0) 준용(추정). 노선색 지정 원문 미확인', inferred: true },
+  'incheon-airport-maglev': { color: '#FFAE43', source: INCHEON_AIRPORT_MAGLEV_MAP, sourceNote: '인천공항 공식 자기부상열차 안내 페이지의 노선 선색, RGB 255/174/67' },
+  'gwangju-metro-1': { color: '#009088', source: GWANGJU_TRANSIT_MAP, sourceNote: '광주교통공사 사이버스테이션 1호선 노선도 색, RGB 0/144/136' },
+  'daegu-metro-1': { color: '#FF1658', source: DAEGU_TRANSIT_MAP, sourceNote: '대구교통공사 공식 노선도 1호선 색, RGB 255/22/88' },
+  'daegu-metro-2': { color: '#01B695', source: DAEGU_TRANSIT_MAP, sourceNote: '대구교통공사 공식 노선도 2호선 색, RGB 1/182/149' },
+  'daegu-metro-3': { color: '#FEC100', source: DAEGU_TRANSIT_MAP, sourceNote: '대구교통공사 공식 노선도 3호선 색, RGB 254/193/0' },
+  'busan-metro-1': { color: '#F39801', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 1호선 노선도 색, RGB 243/152/1' },
+  'busan-metro-2': { color: '#B7D45E', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 2호선 노선도 색, RGB 183/212/94' },
+  'busan-metro-3': { color: '#DDA62F', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 3호선 노선도 색, RGB 221/166/47' },
+  'busan-metro-4': { color: '#7891C7', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 4호선 노선도 색, RGB 120/145/199' },
+  'busan-gimhae-lrt': { color: '#863CB5', source: BUSAN_GIMHAE_TRANSIT_MAP, sourceNote: '부산김해경전철 운영사 노선도 색, RGB 134/60/181' },
+  'korail-donghae-metro': { color: '#005BAC', source: KORAIL_GYEONGNAM_TRANSIT_MAP, sourceNote: '한국철도공사 경남권 광역철도 노선도 동해선 색, RGB 0/91/172' },
+  'korail-daegyeong': { color: '#0065B3', source: KORAIL_DAEGU_TRANSIT_MAP, sourceNote: '한국철도공사 대구권 광역철도 노선도 대경선 색, RGB 0/101/179' },
   'gtx-a-north': { color: '#925F8A', source: GTX_A_ROUTE_MAP, sourceNote: 'SG레일 노선표 범례 색, RGB 146/95/138' },
   'gtx-a-suseo-dongtan': { color: '#925F8A', source: GTX_A_ROUTE_MAP, sourceNote: 'SG레일 GTX-A 노선표 범례 색, RGB 146/95/138. 북부와 남부의 연속 운행 여부와 별개인 계통 색상' },
 }
