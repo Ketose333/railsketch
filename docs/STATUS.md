@@ -1,6 +1,6 @@
 # 프로젝트 상태
 
-마지막 갱신일: 2026-10-05
+마지막 갱신일: 2026-10-06
 
 ## 현재 상태
 
@@ -8,15 +8,16 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `9c154e5`(2026-10-05), 14,443파일(신규3/재사용14,440), 초기 JSON11,156,919 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://a4102cc4.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `7288007`(2026-10-06), 14,443파일(신규10/재사용14,433), 초기 JSON11,157,609 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://b66d4d87.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
-| 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,303, 물리 선로24,600, `completeness:draft`. 기존892역 ID/원천좌표 보존 |
+| 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,304, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
 | 도로 참고 자료 | 고정 OSM 전국 주요도로1,813타일(41,558,983 bytes), 요청 시에만 로드. 원본·단순화 경로의 원천 경계 검사 |
 | CI | `auto-review.yml`: 기준망 검증과 unittest, `npm run build`, `npm test`, 배포 검사 |
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
+- #26 기준망 역 정보와 노선 편집 사용성 개선 (Closes #25). `신경주`를 `경주역`으로 표시하고 북울산역을 추가해 역1,304개로 갱신했다. 북울산역 위치는 고정 OSM 역사 건물 중심점이며 동해선 시설 선로에서 61.7m 떨어져 있다. 실제 운행 정차는 확인되지 않아 라우팅 미지원으로 유지했다. 노선 목록에서 추가·선택·삭제, 삭제 실행 취소와 마지막 노선 보호, 감상용 노선 선택을 제공하고 좁은 화면 도구 표시를 개선했다. 화면 E2E에서 서대문–광화문–종각–종로3가–을지로3가–충무로 노선을 만들고 역/노선 추가·삭제·실행 취소·선택 전환을 확인했다. 독립 리뷰 P3(감사 문서의 정적 파일 수/초기 JSON 크기) 수정 후 P1/P2/P3 잔존 0. Vitest 60파일 772 PASS·1skip, Python134 PASS, 빌드·릴리스 검증·GitHub `verify` PASS. G1/G3.5/G6와 시크릿 스캔 PASS. Squash `72880079`. Cloudflare Pages 프로덕션 14,443파일(신규10/재사용14,433), 초기 JSON11,157,609 bytes. [배포](https://b66d4d87.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev)의 대문·편집기·출처·역/라우팅/범위 JSON HTTP200 및 빌드 바이트 일치 확인. 라우팅은 398개 역 지원·906개 미지원, 북울산역은 미지원이다.
 - #22 추정 노선 아이콘 색상·숫자 표기 통일 (Closes #21). 경의선 서울역 지선과 경의·중앙선의 실제 색상 값은 같았지만 추정 노선 칩에 opacity와 점선 outline을 적용해 다르게 보이던 원인을 제거했다. `N호선` 숫자를 원형 배지 안에 표시하고 운영/계획 노선의 글자 대비를 조정했다. 원장 숫자 노선 전체 렌더링 테스트와 원형 크기 회귀 검사를 추가했다. 독립 리뷰 P2(계획 노선 숫자 대비)를 수정하고 재검토해 P1/P2/P3 잔존 0. Vitest 60파일 768 PASS·1skip, `npm run build`, `npm run verify:release`(14,443파일·초기 JSON11,156,919 bytes), GitHub `verify` PASS. G1/G3.5/G6와 staged diff 시크릿 검사 PASS. 운영 주소 대문·편집기·기준망 JSON HEAD HTTP200/MIME 확인, 편집기에서 경의선 두 칩 색상 일치·점선 없음·숫자 배지 원형을 확인했다. 앱 콘솔 오류는 없고 외부 지도 스타일의 `wood-pattern` 누락 경고 1건(기존 기록)을 확인했다. Squash `9c154e5b` (구현 커밋 `5bfe7075`). Cloudflare 프로덕션 14,443파일(신규3/재사용14,440), [배포](https://a4102cc4.railsketch.pages.dev); 공개 안정 주소는 [railsketch.pages.dev](https://railsketch.pages.dev).
 - #18 전국 도시철도 노선색 누락 보완 (Closes #17). 운영기관 노선도 색을 대조해 인천공항 자기부상철도·광주 1호선·대구 1~3호선·부산 1~4호선·부산김해경전철·동해선 광역전철·대경선 12개 색을 추가했다. 경의선 시설·서울역 지선·경의중앙선 본선 지도 피처가 `#6AC2B3`로 일치하는 회귀 검증을 추가했다. 독립 리뷰 P2(도시철도 전체 색 강제) 및 P3(HTTPS 출처 검사 누락)를 수정했고 P1/P2/P3 잔존 0. Vitest 60파일 766 PASS·1skip, 빌드·정적 릴리스 검증(14,443파일)·GitHub `verify` PASS, G1/G3.5/G6와 staged diff 시크릿 검사 PASS. Squash `4f37bcf` (구현 커밋 `1eb1707a`). Cloudflare 프로덕션 14,443파일(신규6/재사용14,437), [배포](https://fe860843.railsketch.pages.dev). 배포 주소와 기본 주소의 대문·편집기·출처·기준망 JSON HTTP200/MIME 및 빌드 바이트 일치 확인.
 - #16 대한민국 전국 철도망과 검사 자료 확장 (Closes #15). 서울역300km 후보를 고정 대한민국 추출 경계로 대체하고 광주·대구·부산 도시철도·대경선·동해선 및 일반/고속철도를 확장했다. 노선163·역1,303·선로24,600, 역 있는59개 목록 표시, 기존892역 ID/원천좌표 모두 보존. 도로1,813타일·41,558,983 bytes, 건물10,656타일·333,980,763 bytes, 수계1,853타일·55,313,510 bytes. 미수록 셀은 판정 불가, 경계 이탈 선분 및 도로 원본/단순화 경로 거부, 현재scope/grid를 배포 검사에 고정. 독립 원지적 P2 3/P3 5 모두 수정, 잔존P1/P2/P3 0. Python131 PASS, Vitest60파일764 PASS·1skip, TypeScript/기준망·운행 검증/최종 빌드·릴리스/GitHub verify PASS, G1/G3.5/G6·커밋/푸시 시크릿 스캔 PASS. 브라우저1303역/59노선·부산원동 검색/선택·로딩/console 오류0 확인 후 서버/탭 종료. Squash `21d6d1b`, Cloudflare 프로덕션14,443파일(신규11,274/재사용3,169), [배포](https://8634356b.railsketch.pages.dev). 기본/배포 주소 HTML·JS·CSS·기준망 JSON·장애물 색인/표본타일·도로색인의 HTTP200/MIME/빌드바이트 일치 확인. 전국 전수성과 공식 측량 정밀도는 미확인으로 draft 유지.
