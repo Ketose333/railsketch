@@ -17,7 +17,7 @@ const baseline: Baseline = {
 }
 
 function render(extra: Partial<RailLine>, selectedLineId: string | null = null, options: { soloLineId?: string | null; stations?: Baseline['stations'] } = {}) {
-  return renderToStaticMarkup(<LayerPanel baseline={{ ...baseline, lines: [{ ...line, ...extra }], stations: options.stations ?? [] }} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}} soloLineId={options.soloLineId ?? null} setSoloLine={() => {}}/>)
+  return renderToStaticMarkup(<LayerPanel baseline={{ ...baseline, lines: [{ ...line, ...extra }], stations: options.stations ?? [{ ...station('default', null), lineIds: [extra.id ?? line.id] }] }} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}} soloLineId={options.soloLineId ?? null} setSoloLine={() => {}}/>)
 }
 /** 행 요약(<summary>)과 펼친 영역을 나눠 본다. */
 function parts(html: string) {
@@ -27,6 +27,22 @@ function parts(html: string) {
   return { summary, basic }
 }
 const station = (id: string, coordinate: [number, number] | null = [127, 37]) => ({ id, name: id, lineIds: [line.id], coordinate, sourceName: 's', sourceUrl: 'https://example.org/s', sourceDate: null })
+
+describe('역 없는 노선 목록 제외', () => {
+  it('hides zero-station lines even with mapped geometry and removes empty status groups', () => {
+    const empty = { ...line, id: 'empty', name: '역 없는 계획', status: 'concept' as const, trackSegmentIds: ['part-a'] }
+    const input = { ...baseline, lines: [line, empty], stations: [station('registered', null)] }
+    const html = renderToStaticMarkup(<LayerPanel baseline={input} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
+    expect(html).toContain('검토 노선'); expect(html).toContain('역 1개')
+    expect(html).not.toContain('역 없는 계획'); expect(html).not.toContain('<strong>구상</strong>')
+    expect(html).toContain('<strong>운영 중</strong><em>1</em>')
+    expect(input.lines).toHaveLength(2)
+  })
+  it('shows no zero-count groups when all lines have no stations', () => {
+    expect(render({}, null, { stations: [] })).not.toContain('line-row')
+    expect(render({}, null, { stations: [] })).not.toContain('layer-head')
+  })
+})
 
 describe('line rows and minimal detail (#65, #67)', () => {
   it('shows formal regional names in the editor', () => {
@@ -55,7 +71,7 @@ describe('line rows and minimal detail (#65, #67)', () => {
   it('renders no collapsed details, source, color source or note', () => {
     const html = render({ trackSegmentIds: ['part-a'] })
     for (const gone of ['line-more', '자세히', '원천 기관', '노선색:', 'color-source', '원천 확인 메모', '자료 출처', '매핑된 선로']) expect(html).not.toContain(gone)
-    expect(parts(html).basic).toContain('운영 중, 일반철도, 역 0개')
+    expect(parts(html).basic).toContain('운영 중, 일반철도, 역 1개')
     expect(parts(html).basic).toContain('>이 노선만 보기</button>')
   })
 
@@ -169,7 +185,7 @@ describe('단독 보기 중 강조 버튼 (#69)', () => {
   })
   it('패널에서 단독 노선이 아닌 노선만 강조 버튼이 비활성이다', () => {
     const other = { ...line, id: 'other-line', name: '다른 노선', trackSegmentIds: ['part-b'] }
-    const html = renderToStaticMarkup(<LayerPanel baseline={{ ...baseline, lines: [{ ...line, trackSegmentIds: ['part-a'] }, other] }} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}} soloLineId={line.id} setSoloLine={() => {}}/>)
+    const html = renderToStaticMarkup(<LayerPanel baseline={{ ...baseline, lines: [{ ...line, trackSegmentIds: ['part-a'] }, other], stations: [station('a'), { ...station('b'), lineIds: [other.id] }] }} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}} soloLineId={line.id} setSoloLine={() => {}}/>)
     expect(html.match(/aria-disabled="true"/g)).toHaveLength(1)
   })
 })
