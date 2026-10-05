@@ -1,4 +1,6 @@
-import { parseGeneratedReference } from './railRouting'
+import { parseRouteCostStudy } from './proposalCosts'
+import { parseGeneratedReference } from './legacyRouteReference'
+import { parseDemandStudy, parseProposalReference, parseStationProposalRuns } from './proposalPlanning'
 import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
 import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
 import { VIRTUAL_LINE_COLOR } from '../config'
@@ -61,9 +63,9 @@ export function parseScenario(value: unknown): Scenario {
       if (expected.length !== route.geometry.coordinates.length || expected.some((point, index) => point[0] !== route.geometry.coordinates[index][0] || point[1] !== route.geometry.coordinates[index][1])) throw Error('곡선 편집 정보와 표시 선형이 일치하지 않습니다.')
     }
     if (stations.some(station => station.along)) checkStationsAlong(stations, sampleAlignmentSegments(alignment ?? routeAlignment(route as ScenarioRoute)))
-    return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }) }
+    return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }), ...(route.proposalReference !== undefined && { proposalReference: parseProposalReference(route.proposalReference) }), ...(route.stationProposalRuns !== undefined && { stationProposalRuns: parseStationProposalRuns(route.stationProposalRuns) }), ...(route.costStudy !== undefined && { costStudy: parseRouteCostStudy(route.costStudy) }) }
   })
-  return { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes }
+  return { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }) }
 }
 
 export function blankScenario(dataVersion: string): Scenario {

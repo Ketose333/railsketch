@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, SymbolLayerSpecification, FilterSpecification, GeoJSONSource, Map as MapInstance } from 'maplibre-gl'
 import type { Baseline } from '../lib/baseline'
-import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, dimmedOpacity, dimWhenSelected, scenarioLineFeatures, scenarioPointFeatures, selectedScenarioSegmentFeature, selectedBaselinePointFeature, selectedFilter } from '../lib/mapFeatures'
+import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, dimmedOpacity, dimWhenSelected, proposalReferenceFeatures, scenarioLineFeatures, scenarioPointFeatures, selectedScenarioSegmentFeature, selectedBaselinePointFeature, selectedFilter } from '../lib/mapFeatures'
 import type { StationNameMode } from '../lib/editorView'
 import { initialView } from '../lib/initialView'
 import { blankStyle, editHandlePaint, fetchMapStyle, lineCasingWidth, lineWidth, RAIL_LINE_LAYOUT, selectionCasingWidth, selectionWidth, STATION_LABEL_MINZOOM, stationCirclePaint, stationLabelLayout, stationLabelPaint, THEME_PAINT, VIRTUAL_STATION_HIT_PAINT, virtualStationCirclePaint, zoomedWidth, type Theme } from '../lib/theme'
@@ -27,7 +27,7 @@ type Props = {
 const is = (key: string, value: string | boolean): ExpressionSpecification => ['==', ['get', key], value]
 
 /** 기준망(드물게 바뀜)과 가상 노선(드래그마다 바뀜)을 source 로 분리해, 드래그 중 기준망 전체를 다시 올리지 않는다. */
-const SOURCES = ['baseline-lines', 'baseline-points', 'selected-existing-point', 'scenario-lines', 'scenario-points', 'selected-scenario-segment'] as const
+const SOURCES = ['baseline-lines', 'baseline-points', 'selected-existing-point', 'scenario-lines', 'scenario-points', 'selected-scenario-segment', 'proposal-reference'] as const
 /** 가상 정차역은 기존 역과 같은 작은 원이라, 잡기 쉽도록 보이지 않는 넓은 원을 함께 두고 그것으로 끌기 대상을 찾는다. */
 const EDIT_LAYERS = ['virtual-station-hit', 'virtual-stations', 'vertices', 'curve-controls']
 /**
@@ -70,6 +70,7 @@ export function addOverlay(map: MapInstance, theme: Theme) {
   map.addLayer({ id: 'baseline-lines-planned', type: 'line', source: 'baseline-lines', filter: ['all', is('kind', 'line'), is('dashed', true)], layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': lineWidth(), 'line-dasharray': [2, 2], 'line-opacity': 0.8 } })
   map.addLayer({ id: 'selected-casing', type: 'line', source: 'baseline-lines', filter: selectedFilter(null) as FilterSpecification, layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.selection, 'line-opacity': 0.9, 'line-width': selectionCasingWidth() } })
   map.addLayer({ id: 'selected-tracks', type: 'line', source: 'baseline-lines', filter: selectedFilter(null) as FilterSpecification, layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': selectionWidth() } })
+  map.addLayer({ id: 'proposal-reference-line', type: 'line', source: 'proposal-reference', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': theme === 'dark' ? '#cbd5e1' : '#475569', 'line-width': lineCasingWidth(1), 'line-dasharray': [1, 2], 'line-opacity': 0.7 } })
   map.addLayer({ id: 'virtual-casing', type: 'line', source: 'scenario-lines', filter: is('kind', 'virtual'), layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.casing, 'line-opacity': paint.casingOpacity, 'line-width': lineCasingWidth(1) } })
   map.addLayer({ id: 'virtual-line', type: 'line', source: 'scenario-lines', filter: is('kind', 'virtual'), layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': lineWidth() } })
   map.addLayer({ id: 'selected-virtual-casing', type: 'line', source: 'selected-scenario-segment', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.selection, 'line-opacity': 0.9, 'line-width': selectionCasingWidth() } })
@@ -128,7 +129,7 @@ export default function MapCanvas(props: Props) {
     if (!map.getLayer('virtual-stations')) return
     const { stationNameMode = 'all', viewing = false, selected, selectedExistingStationId } = latest.current
     const visibility = (id: string, show: boolean) => map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none')
-    for (const id of ['vertices', 'curve-controls', 'virtual-station-hit', 'selected-casing', 'selected-tracks', 'selected-virtual-casing', 'selected-virtual-segment', 'selected-existing-station']) visibility(id, !viewing)
+    for (const id of ['vertices', 'curve-controls', 'virtual-station-hit', 'selected-casing', 'selected-tracks', 'selected-virtual-casing', 'selected-virtual-segment', 'selected-existing-station', 'proposal-reference-line']) visibility(id, !viewing)
     visibility('existing-station-labels', stationNameMode === 'all')
     visibility('selected-existing-station-label', stationNameMode !== 'hidden')
     visibility('virtual-station-labels', stationNameMode === 'all')
@@ -138,6 +139,7 @@ export default function MapCanvas(props: Props) {
     for (const [id, text] of backgroundText.current) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', stationNameMode === 'hidden' ? '' : text)
   }
   const refreshScenario = (map: MapInstance) => {
+    setData(map, 'proposal-reference', proposalReferenceFeatures(latest.current.scenario))
     setData(map, 'scenario-lines', scenarioLineFeatures(latest.current.scenario))
     setData(map, 'scenario-points', scenarioPointFeatures(latest.current.scenario))
     setData(map, 'selected-scenario-segment', selectedScenarioSegmentFeature(latest.current.scenario, selectedSegmentIndex(latest.current.scenario.routes[0], latest.current.selected)))

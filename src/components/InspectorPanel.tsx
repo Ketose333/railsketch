@@ -1,3 +1,5 @@
+import CostReview from './CostReview'
+import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronDown, CircleHelp, LoaderCircle, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { Baseline } from '../lib/baseline'
@@ -8,13 +10,14 @@ import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
 import RailIcon from './RailIcon'
+import PlanningReview from './PlanningReview'
 import type { RoadStatus } from '../lib/useRoadFollow'
 import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coordinate } from '../types'
 
 export type PointDragTarget = { kind: 'vertex' | 'station' | 'control'; index: number }
 export type DragTarget = PointDragTarget | { kind: 'route'; origin: Coordinate }
 export type Selected = PointDragTarget | { kind: 'segment'; index: number } | null
-type Props = { scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; onRetryTiles: () => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
+type Props = { scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; onRetryTiles: () => void; onApplyCostStudy?: (study: RouteCostStudy) => void; onSuggestStations?: (settings: { maxStations: number; minSpacingMetres: number }) => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
 const lineNames = (station: BaselineStation, lines: RailLine[]) => station.lineIds.map(id => lines.find(line => line.id === id)?.name ?? '노선명 미확인')
 
 export function StationSearchResults({ stations, lines, selectedId, onSelect }: { stations: BaselineStation[]; lines: RailLine[]; selectedId: string | null; onSelect: (id: string) => void }) {
@@ -74,7 +77,7 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
   return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon">{warning.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{warning.message}</strong><small>{summary}</small></span></button>{summary !== warning.evidence && <details className="technical-details"><summary>검토 근거와 기술 상세</summary><p>{warning.evidence}</p></details>}</div>
 }
 
-export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, onRetryTiles, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
+export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
   const [showAll, setShowAll] = useState(false)
   const [stationQuery, setStationQuery] = useState('')
   const route = scenario.routes[0]
@@ -111,6 +114,8 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
+      <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
+      <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
       <p className="small-note">선을 클릭해 구간을 선택한 뒤 직선과 곡선을 바꿀 수 있습니다.</p>
       <div className="section-title"><h3>정차역</h3><span className="count-pill">{route.stations.length}개</span></div>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>

@@ -240,6 +240,12 @@ export function scenarioLineFeatures(scenario: Scenario): Collection {
   return { type: 'FeatureCollection', features }
 }
 
+/** The adopted original proposal is a separate immutable visual reference for the active design. */
+export function proposalReferenceFeatures(scenario: Scenario): Collection {
+  const reference = scenario.routes[0]?.proposalReference
+  return { type: 'FeatureCollection', features: reference ? [{ type: 'Feature', properties: { kind: 'proposal-reference', name: reference.name }, geometry: reference.geometry }] : [] }
+}
+
 export function scenarioPointFeatures(scenario: Scenario): Collection {
   const features: GeoJSON.Feature[] = []
   const route = scenario.routes[0]

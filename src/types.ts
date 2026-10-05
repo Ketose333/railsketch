@@ -14,6 +14,6 @@ export type StationAlong = { segment: number; t: number }
 export type ScenarioStation = { id: string; name: string; coordinate: Coordinate; connectsToStationId?: string; along?: StationAlong }
 /** paths[i]: 구간 i 에 사용자가 적용한 도로 참고 polyline(#59). 양끝은 앵커와 정확히 같고 그 구간 control 은 null 이다. */
 export type RouteAlignment = { anchors: Coordinate[]; controls: (Coordinate | null)[]; paths?: (Coordinate[] | null)[] }
-export type ScenarioRoute = { id: string; name: string; geometry: LineGeometry; stations: ScenarioStation[]; alignment?: RouteAlignment; color?: string; generatedFrom?: import('./lib/railRouting').GeneratedReference }
-export type Scenario = { schemaVersion: 1; id: string; name: string; updatedAt: string; dataVersion: string; routes: ScenarioRoute[] }
+export type ScenarioRoute = { id: string; name: string; geometry: LineGeometry; stations: ScenarioStation[]; alignment?: RouteAlignment; color?: string; generatedFrom?: import('./lib/legacyRouteReference').GeneratedReference; proposalReference?: import('./lib/proposalPlanning').ProposalReference; stationProposalRuns?: import('./lib/proposalPlanning').StationProposalRun[]; costStudy?: import('./lib/proposalCosts').RouteCostStudy }
+export type Scenario = { schemaVersion: 1; id: string; name: string; updatedAt: string; dataVersion: string; routes: ScenarioRoute[]; demandStudy?: import('./lib/proposalPlanning').DemandStudy }
 export type Warning = { id: string; type: 'sharp_turn' | 'planar_crossing' | 'insufficient_data'; severity: 'caution' | 'review' | 'unknown'; location: Coordinate | null; message: string; evidence: string }

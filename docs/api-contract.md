@@ -202,7 +202,37 @@ connectsToStationId가 있는 역만 흰 원과 검은 테두리의 환승 표�
 
 좌측 LineChip은 번호·공식색·추정색·중립색 모두 동일 크기 원형이다. 숫자와 색상 근거, 추정 안내와 비운행 중립 점선은 유지한다. 약칭과 공식색 검증은 별개로 처리한다.
 
-## 전국 확장 준비: 시설·운행계통·자동 생성 (2026-10-03 후속 요청)
+## 제안 기반 가상 철도망 설계 (2026-10-05)
+
+목적: 실제 제안의 선형을 근거로 철도 소외 지역을 연결하는 새 가상망을 설계한다. 기존 망의 승객 경로 찾기는 범위에서 제거했다. 현업자 검토 수준이 목표이며 현재는 평면 대안 편집과 자료 비교 단계다.
+
+### 원 제안과 편집 설계안
+
+`ScenarioRoute.proposalReference?`는 schemaVersion 1, lineId/name, planSource(name/url/date/verifiedAt), alignmentSource(name/url/date/crs/quality/accuracyMetres/fileSha256/usageTerms), 원본 geometry를 저장한다. 편집 대상 route.geometry와 원본은 서로 다른 배열이다. 원본은 변경하지 않고 활성 노선에 회색 점선으로 표시한다. 출처와 품질은 제공자 기록이며 공식 검증으로 표시하지 않는다.
+
+선형 입력은 2MiB 이하 UTF-8 GeoJSON LineString 또는 단일 Feature, WGS84 2차원 경위도 2~2000점이다. 투영 좌표는 변환 후 입력하며 명시적 crs·multipart·퇴화 선형은 거부한다. SHA-256은 실제 입력 바이트 기준이다. 기본 품질은 schematic, 정밀도 미확인은 null이다. HTTP(S) 출처·자료 이용 조건이 필요하다. 현재 계획 원장의 geometry:null에서 선형을 추정하지 않는다. 설계 길이와 양쪽 기록점 최근접 거리의 최대 편차만 비교하며 전체 곡선 최대 편차·측량 정확도로 해석하지 않는다.
+
+### 수요 자료와 정차역 후보
+
+`Scenario.demandStudy? = {dataset, catchmentMetres, fileSha256}`. dataset은 schemaVersion 1, sourceName/sourceUrl/sourceDate/year, metric(population/employment/observed_trips/relative_index), unit, coverage(sample/complete), coverageBbox, points(id/coordinate/value)를 갖는다. year는 1900~2200, points는 1~2000개, 고유 ID와 범위 안 WGS84 좌표를 요구한다. value는 0~1e12 유한수 또는 null이다. 억제·미관측값을 0으로 바꾸지 않는다. 원 자료의 단위·연도·범위·해시를 저장한다. 반경 100~3000m는 사용자 가정이다.
+
+노선별 선 위 역 역세권이 포괄하는 지점을 중복 없이 합한다. 운영 기준망 역의 역세권 밖 값도 비교하되 기준망 로드 실패·범위 밖에서는 null이다. draft 기준망에 누락이 있을 수 있어 철도 미설치 지역의 확정 판정으로 사용하지 않는다. complete는 제공자가 선언한 공간 범위와 결측 조건만 뜻한다. 인구·관측 통행값을 검증된 승객 예측으로 변환하지 않는다.
+
+정차역 후보는 실제 편집 선형에 자료 지점을 투영하고, 미포괄 양수값의 추가 합계를 탐욕적으로 크게 하는 위치를 순차 선택한다. 최소 역간 거리는 선형을 따른 거리다(100~5000m), 추가 개수는 1~20개이며 현재 운영·설계 역세권 중복을 제외한다. 기준망 범위 밖 후보는 거부한다. 계산량 상한을 넘으면 실행을 거부하고 자료 분할을 안내한다. 1회 적용은 1회 undo이며 원 제안은 바꾸지 않는다. `stationProposalRuns?`(최대 50회)에 생성 시각·자료 출처/연도/지표/해시·반경/역간거리/개수·추가 역 ID를 보존한다. 전체 최적해나 입지 승인으로 표현하지 않는다.
+
+### 비용 가정
+
+`ScenarioRoute.costStudy? = {schemaVersion:1,basisGeometry,sectionKinds,baseYear,sourceName,sourceUrl,newUnitCost,reuseUnitCost}`. 구간 분류는 new/reuse/unknown, 단가는 원/km의 {low,high} 또는 null이다. 양수 유한수·low<=high·high<=1e15·근거 이름·기준연도가 필요하다. 기존선 활용을 공간 중첩만으로 자동 추정하지 않는다. 실제 샘플 선형 구간 길이를 곱하며 필요한 단가 누락·미분류·기준 선형 변경 시 총액은 null이다. 적용은 1회 undo, 입력 가정은 저장/내보내기에서 보존한다. 용지·차량·구조물 상세 비용과 실제 사업비 인증은 별도다.
+
+### 저장 호환과 현업 수준의 후속 범위
+
+기존 schemaVersion 1과 저장키를 유지하고 신규 필드는 선택적이다. 최소 환승 `generatedFrom`은 과거 파일 호환 파서만 남기며 실행 기능은 없다. 계획 선택·시나리오 변경 후 늦게 완료된 파일 읽기는 적용하지 않는다. 전체 시나리오 4MiB·50노선·설계 좌표 20000점 제한을 유지한다.
+
+공식 CAD/GIS 선형과 좌표계·개정판, 원곡선/완화곡선·캔트·설계속도·측점, 지형/종단/구조물/정거장·환경/필지 제약, 보행망/O/D/운행 모형 보정, 항목별 사업비와 재현 가능한 내보내기를 단계적으로 구현해야 한다. 현재 일반 곡선 편집기는 철도 선형 설계 기준 검증기가 아니다. 확보 경로·이용 조건·미확보 자료는 [조사 기록](audit/proposal-planning-sources.md)을 따른다.
+
+## 과거 계약: 시설·운행계통·최소 환승 생성 (2026-10-03, 생성 기능 폐기)
+
+2026-10-05 사용자 의도에 맞춰 최소 환승 탐색과 생성 UI·실행 코드는 제거했다. 아래 탐색 설명은 과거 구현 기록이며 신규 기능 요구사항이 아니다. 오프라인 운행 연결 자료의 검증과 이전 `generatedFrom` 파일 파싱만 유지한다. 신규 설계는 아래 제안 기반 설계 계약을 따른다.
 
 이 절은 앞선 수도권 추출 범위와 #79 편집기 약칭 계약을 대체한다. 편집기와 원장은 지역·체계를 구별하는 정식 name을 사용한다. PNG만 축약하며 실제 출력에 같은 번호의 다른 지역 계통이 함께 포함될 때 지역명을 붙인다. 선택 메타데이터 regionId/regionName/number/serviceId/kind는 명칭 충돌과 시설·운행계통 구분용이며 근거 없는 운행 연결을 허가하지 않는다.
 
