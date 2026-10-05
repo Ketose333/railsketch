@@ -1,9 +1,12 @@
+import CostReview from './CostReview'
+import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Baseline } from '../lib/baseline'
 import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
 import RailIcon from './RailIcon'
+import PlanningReview from './PlanningReview'
 import type { RoadStatus } from '../lib/useRoadFollow'
 import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coordinate } from '../types'
 
@@ -92,6 +95,8 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
+        <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
+        <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}
     </div>}

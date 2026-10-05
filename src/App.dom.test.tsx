@@ -12,6 +12,8 @@ import type { Map as MapInstance } from 'maplibre-gl'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다.
+let generator: ComponentProps<typeof import('./components/ProposalDialog').default>
+vi.mock('./components/ProposalDialog', () => ({ default: (props: typeof generator) => { generator = props; return null } }))
 let map: MapProps
 let mapCanvasMountCount = 0
 let roadRequest: { signal: AbortSignal; resolve: (path: Coordinate[]) => void } | null = null
@@ -387,7 +389,14 @@ it('도로 찾기 중 감상 보기로 전환하면 요청을 취소하고 늦�
   await act(async () => { request.resolve([A, [127.005, 37.504], B]); await Promise.resolve() })
   expect(map.scenario).toBe(before)
 })
+it('제안 선형 추가는한undo이고활성선택은JSON저장순서와원제안을바꾸지않는다', async () => {
+  const { appendProposal } = await import('./lib/proposalPlanning')
   const { saveScenario } = await import('./lib/storage')
+  const original = map.scenario
+  const reference = { schemaVersion: 1 as const, lineId: 'proposal', name: '제안', planSource: { name: '시험 계획', url: 'https://example.com/plan', date: null, verifiedAt: '2026-10-05' }, alignmentSource: { name: '시험 선형', url: 'https://example.com/alignment', date: null, quality: 'digitized' as const, crs: 'EPSG:4326' as const, accuracyMetres: null, fileSha256: 'a'.repeat(64), usageTerms: '시험 입력' }, geometry: { type: 'LineString' as const, coordinates: [A, B] } }
+  const next = appendProposal(appendProposal(original, reference), { ...reference, name: '대안' })
+  expect(container.textContent).not.toContain('노선 자동 생성')
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === '제안 노선 설계')!.click())
   await run(() => { expect(generator.apply(next, original)).toBe(true) })
   expect(map.scenario.routes).toHaveLength(3)
   const choose = () => { const e = container.querySelector<HTMLSelectElement>('[aria-label="편집할 가상노선"]')!; e.value = next.routes[2].id; e.dispatchEvent(new Event('change', { bubbles: true })) }
@@ -399,4 +408,5 @@ it('도로 찾기 중 감상 보기로 전환하면 요청을 취소하고 늦�
   await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
   const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
   expect(saved.routes.map(r => r.id)).toEqual(next.routes.map(r => r.id))
+  expect(saved.routes.map(r => r.proposalReference)).toEqual(next.routes.map(r => r.proposalReference))
 })

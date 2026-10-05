@@ -1,0 +1,5 @@
+.proposal-dialog a, .planning-review a { color: var(--accent); overflow-wrap: anywhere; }
+.planning-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
+.planning-review th, .planning-review td { text-align: left; padding: 6px 3px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.cost-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
+.cost-review a { color: var(--accent); }

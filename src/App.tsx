@@ -1,4 +1,8 @@
+import { parseRouteCostStudy, type RouteCostStudy } from './lib/proposalCosts'
 import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
+import ProposalDialog from './components/ProposalDialog'
+import { suggestDemandStations } from './lib/demandStationProposal'
+import { parseStationProposalRuns } from './lib/proposalPlanning'
 import type { Map as MapInstance } from 'maplibre-gl'
 import { pushHistory, previewDrag, redoHistory, undoHistory, type History } from './lib/history'
 import { loadBaseline, type Baseline } from './lib/baseline'
@@ -243,6 +247,23 @@ function App() {
       }
       return true
   }
+  const applyCostStudy = (study: RouteCostStudy) => {
+    if (editRoute(current => ({ ...current, costStudy: parseRouteCostStudy(study) }))) setMessage('공사비 근거와 구간 분류를 적용했습니다.')
+  }
+  const suggestStations = (settings: { maxStations: number; minSpacingMetres: number }) => {
+    const study = historyRef.current.current.demandStudy
+    if (!study) { setMessage('먼저 수요 비교 자료를 적용해 주세요.'); return }
+    let count = 0
+    const applied = editRoute(current => {
+      const result = suggestDemandStations(current, study, baseline, settings)
+      if (!result.addedStationIds.length) throw Error('현재 자료와 역세권·역간 거리 가정에서 추가할 후보가 없습니다.')
+      count = result.addedStationIds.length
+      const dataset = study.dataset
+      const runs = parseStationProposalRuns([...(current.stationProposalRuns ?? []), { createdAt: new Date().toISOString(), source: { name: dataset.sourceName, url: dataset.sourceUrl, date: dataset.sourceDate, year: dataset.year, metric: dataset.metric, fileSha256: study.fileSha256 }, settings: { ...settings, catchmentMetres: study.catchmentMetres }, addedStationIds: result.addedStationIds }])
+      return { ...result.route, stationProposalRuns: runs }
+    })
+    if (applied) { setSelected(null); setMessage(`수요 자료를 기준으로 정차역 후보 ${count}개를 추가했습니다. 실제 입지는 별도 검토가 필요합니다.`) }
+  }
     const translated = editRoute(route => {
       if (target.kind === 'route') {
         const original = (dragOriginal.current ?? historyRef.current.current).routes[0]
@@ -321,6 +342,7 @@ function App() {
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
+    {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
   </div>
 }
 

@@ -59,6 +59,7 @@ type PickHit = { layer?: { id: string }; geometry?: unknown }
   map.addLayer({ id: 'baseline-lines-planned', type: 'line', source: 'baseline-lines', filter: ['all', is('kind', 'line'), is('dashed', true)], layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': lineWidth(), 'line-dasharray': [2, 2], 'line-opacity': 0.8 } })
   map.addLayer({ id: 'selected-casing', type: 'line', source: 'baseline-lines', filter: selectedFilter(null) as FilterSpecification, layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.selection, 'line-opacity': 0.9, 'line-width': selectionCasingWidth() } })
   map.addLayer({ id: 'selected-tracks', type: 'line', source: 'baseline-lines', filter: selectedFilter(null) as FilterSpecification, layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': selectionWidth() } })
+  map.addLayer({ id: 'proposal-reference-line', type: 'line', source: 'proposal-reference', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': theme === 'dark' ? '#cbd5e1' : '#475569', 'line-width': lineCasingWidth(1), 'line-dasharray': [1, 2], 'line-opacity': 0.7 } })
   map.addLayer({ id: 'virtual-casing', type: 'line', source: 'scenario-lines', filter: is('kind', 'virtual'), layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.casing, 'line-opacity': paint.casingOpacity, 'line-width': lineCasingWidth(1) } })
   map.addLayer({ id: 'virtual-line', type: 'line', source: 'scenario-lines', filter: is('kind', 'virtual'), layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': lineWidth() } })
   map.addLayer({ id: 'selected-virtual-casing', type: 'line', source: 'selected-scenario-segment', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.selection, 'line-opacity': 0.9, 'line-width': selectionCasingWidth() } })
@@ -124,6 +125,7 @@ export default function MapCanvas(props: Props) {
     for (const [id, text] of backgroundText.current) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', stationNameMode === 'hidden' ? '' : text)
   }
   const refreshScenario = (map: MapInstance) => {
+    setData(map, 'proposal-reference', proposalReferenceFeatures(latest.current.scenario))
     setData(map, 'scenario-lines', scenarioLineFeatures(latest.current.scenario))
     setData(map, 'scenario-points', scenarioPointFeatures(latest.current.scenario))
     setData(map, 'selected-scenario-segment', selectedScenarioSegmentFeature(latest.current.scenario, selectedSegmentIndex(latest.current.scenario.routes[0], latest.current.selected)))
