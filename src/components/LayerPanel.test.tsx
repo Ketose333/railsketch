@@ -6,6 +6,8 @@ import { LINE_COLORS, NEUTRAL_LINE_COLOR, VISUAL_TOKENS } from '../config'
 import type { Baseline } from '../lib/baseline'
 import type { NetworkStatus, RailLine } from '../types'
 
+const sourceLines = JSON.parse(readFileSync(new URL('../../public/data/rail-lines.json', import.meta.url), 'utf8')) as RailLine[]
+
 const visible: Record<NetworkStatus, boolean> = { operating: true, construction: true, approved: true, basic_plan: true, network_plan: true, concept: true }
 const line: RailLine = { id: 'fixture-line', name: '검토 노선', mode: 'conventional', status: 'operating', geometry: null, geometryQuality: 'unknown', sourceName: '원천 기관', sourceUrl: 'https://example.org/line', sourceDate: null, verifiedAt: '2026-10-02', note: '원천 확인 메모' }
 const baseline: Baseline = {
@@ -111,7 +113,7 @@ describe('line rows and minimal detail (#65, #67)', () => {
 })
 
 describe('uniform circular line chips (#79)', () => {
-  const chip = (id: string, status: RailLine['status'] = 'operating') => renderToStaticMarkup(<LineChip line={{ id, status, name: '노선 원명' }}/>)
+  const chip = (id: string, status: RailLine['status'] = 'operating', name = '노선 원명') => renderToStaticMarkup(<LineChip line={{ id, status, name }}/>)
   it('keeps numbered, official, inferred, neutral and planned color contracts', () => {
     expect(chip('seoul-metro-1')).toContain('>1</span>')
     expect(chip('seoul-metro-1')).toContain(`background-color:${LINE_COLORS['seoul-metro-1'].color}`)
@@ -124,6 +126,28 @@ describe('uniform circular line chips (#79)', () => {
     expect(chip('unknown', 'concept')).toContain(`border-color:${NEUTRAL_LINE_COLOR.planned}`)
     expect(chip('seoul-metro-1', 'construction')).toContain('line-chip badge dashed')
     expect(chip('seoul-metro-1', 'construction')).toContain('background-color:transparent')
+    expect(chip('seoul-metro-1', 'construction')).toContain('color:var(--text)')
+  })
+  it('puts every numbered line name in a circular number badge', () => {
+    const numbered = sourceLines.filter(line => /\d+\s*호선/.test(line.name))
+    expect(numbered.length).toBeGreaterThan(0)
+    for (const line of numbered) {
+      const number = /(\d+)\s*호선/.exec(line.name)![1]
+      const markup = chip(line.id, line.status, line.name)
+      expect(markup, line.id).toContain(`>${number}</span>`)
+      expect(markup, line.id).toContain('class="line-chip badge')
+      if (line.status !== 'operating') expect(markup, line.id).toContain('color:var(--text)')
+    }
+  })
+  it('renders the inferred Gyeongui Seoul branch at full Gyeongui-Jungang color without a dotted outline', () => {
+    const main = chip('korail-gyeongui-jungang-main', 'operating', '경의·중앙선')
+    const branch = chip('korail-gyeongui-seoul-branch', 'operating', '경의선 서울역 지선')
+    const colorStyle = (html: string) => /style="([^"]+)"/.exec(html)?.[1]
+    expect(colorStyle(branch)).toBe(colorStyle(main))
+    expect(branch).toContain('line-chip inferred')
+    expect(branch).toContain('background-color:#6AC2B3')
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8')
+    expect(css).not.toMatch(/\.line-chip\.inferred\s*\{/)
   })
   it('defines one circular size for every chip without shape-changing overrides', () => {
     const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8')

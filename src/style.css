@@ -210,7 +210,6 @@ select option { color: var(--text); background: var(--surface); }
 .line-chip.badge {
   color: #fff; font-size: 12px; font-weight: 800;
 }
-.line-chip.inferred { opacity: 0.75; outline: 1px dashed var(--text-faint); outline-offset: -3px; }
 .line-chip.dashed { border-style: dashed; }
 
 .left-footer { margin-top: 12px; padding: 12px 6px 0; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.6; color: var(--text-muted); }

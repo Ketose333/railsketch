@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, Layers, Locate, Search, X } from 'lucide-react'
 import { groupLines, MODE_LABEL } from '../lib/lineList'
 import { lineDisplayName } from '../lib/lineDisplayName'
+import { contrastTextColor } from '../lib/colorContrast'
 import RailIcon from './RailIcon'
 import type { Baseline } from '../lib/baseline'
 import type { NetworkStatus, RailLine } from '../types'
@@ -12,9 +13,10 @@ type Props = { baseline: Baseline; visible: Record<NetworkStatus, boolean>; togg
 export function LineChip({ line }: { line: Pick<RailLine, 'id' | 'status' | 'name'> }) {
   const official = LINE_COLORS[line.id]
   const color = lineColor(line)
+  const badge = official?.badge ?? /(\d+)\s*호선/.exec(line.name)?.[1]
   const dashed = line.status === 'operating' ? '' : ' dashed'
   const coloredStyle = { backgroundColor: line.status === 'operating' ? color : 'transparent', borderColor: color }
-  if (official?.badge) return <span className={`line-chip badge${dashed}`} style={{ ...coloredStyle, color: line.status === 'operating' ? '#fff' : color }} aria-hidden="true">{official.badge}</span>
+  if (badge) return <span className={`line-chip badge${dashed}`} style={{ ...coloredStyle, color: line.status === 'operating' ? contrastTextColor(color) : 'var(--text)' }} title={official?.inferred ? '공식색 준용(추정)' : undefined} aria-hidden="true">{badge}</span>
   if (official?.inferred) return <span className={`line-chip inferred${dashed}`} style={coloredStyle} title="공식색 준용(추정)" aria-hidden="true"/>
   if (official) return <span className={`line-chip official${dashed}`} style={coloredStyle} aria-hidden="true"/>
   return <span className={line.status === 'operating' ? 'line-chip neutral' : 'line-chip neutral dashed'} style={{ borderColor: color }} title="공식 노선색 미확인(중립색)" aria-hidden="true"/>
