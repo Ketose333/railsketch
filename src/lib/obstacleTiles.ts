@@ -5,7 +5,7 @@ export type ObstacleKind = 'waterway' | 'building'
 export const OBSTACLE_KINDS: ObstacleKind[] = ['building', 'waterway']
 export const OBSTACLE_LABEL: Record<ObstacleKind, string> = { building: '건물', waterway: '하천' }
 
-export type TileIndex = { schemaVersion: 1; kind: ObstacleKind; tileSize: number; origin: Coordinate; clipped: boolean; sourceName: string; sourceUrl: string; sourceDate: string | null; tiles: Record<string, { count: number; bytes?: number }> }
+export type TileIndex = { schemaVersion: 1; kind: ObstacleKind; tileSize: number; origin: Coordinate; clipped: boolean; sourceName: string; sourceUrl: string; sourceDate: string | null; coverageMode?: 'observed-features-only'; tiles: Record<string, { count: number; bytes?: number }> }
 export type TileEntry = { state: 'loaded'; items: Obstacle[] } | { state: 'loading' } | { state: 'failed'; message: string }
 export type ObstacleSetSnapshot =
   | { status: 'loading' }
@@ -80,8 +80,10 @@ export function parseTileIndex(value: unknown, kind: ObstacleKind): TileIndex {
   if (typeof value.clipped !== 'boolean') throw Error('clipped가 올바르지 않습니다.')
   if (!text(value.sourceName) || !text(value.sourceUrl) || !/^https?:\/\//i.test(value.sourceUrl) || !(typeof value.sourceDate === 'string' || value.sourceDate === null)) throw Error('출처 정보가 올바르지 않습니다.')
   if (!isRecord(tiles)) throw Error('tiles가 올바르지 않습니다.')
+  if (value.coverageMode !== undefined && value.coverageMode !== 'observed-features-only') throw Error('coverageMode가 올바르지 않습니다.')
   for (const [key, entry] of Object.entries(tiles)) {
     if (!/^-?\d+_-?\d+$/.test(key) || !isRecord(entry) || !Number.isInteger(entry.count) || (entry.count as number) < 0) throw Error(`tiles.${key} 항목이 올바르지 않습니다.`)
+    if (value.coverageMode === 'observed-features-only' && entry.count === 0) throw Error('관측 도형 색인은 빈 타일을 자료 있음으로 표시할 수 없습니다.')
   }
   return value as unknown as TileIndex
 }

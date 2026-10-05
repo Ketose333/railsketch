@@ -20,7 +20,7 @@ from build_baseline import BBOX, OSM_DATE, OSM_FILE, OSM_SHA, OSM_URL, OSM_NAME,
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ("public/data/rail-lines.json", "public/data/track-segments.json", "docs/audit/unassigned-tracks.json")
 # Reviewed after GAP_FILL_WAYS and BOUNDARY_TRIMS regeneration; keep this gate strict.
-TARGET_COUNTS = {"unresolved": 406, "unnamed_adjacent_to_mapped": 73, "existing_line_residual": 67}
+TARGET_COUNTS = {"unresolved": 787, "unnamed_adjacent_to_mapped": 317, "existing_line_residual": 41}
 AUDIT_TAGS = ("name", "name:ko", "ref", "service", "usage", "operator", "railway")
 ROUTES = ("train", "subway", "light_rail", "monorail", "tram", "railway")
 RAW_SCOPE = "full_osm_way_before_bbox_clipping"

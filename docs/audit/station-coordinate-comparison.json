@@ -159,24 +159,24 @@
     }
   ],
   "inputSha256": {
-    "public/data/stations.json": "5f9c87feaefbbe56eabf4e601b60978794a1bc5a671b076dfff13b2f78db1044",
-    "public/data/route-mapping-evidence.json": "be944503c5fbbbe24d61bc5a78244aee58e8a060dc35556c34a3b16d5eaa64b1"
+    "public/data/stations.json": "098d99e9053c59c16fb3c67e2602e8c1f3f748c626b66f95551fc58e628ca79f",
+    "public/data/route-mapping-evidence.json": "b63a8e1cf638db4edb9673c7baf43a60483e03356127668651213e600c5d1eb5"
   },
   "summary": {
-    "osmSourcedStationCount": 123,
+    "osmSourcedStationCount": 403,
     "sameLineNormalizedNameCandidateStationCount": 25,
     "sameLineNormalizedNameCandidateRowCount": 29,
-    "noSameLineNameSourceStationCount": 98,
+    "noSameLineNameSourceStationCount": 378,
     "candidateCoordinateAvailableStationCount": 19,
     "candidateCoordinateMissingStationCount": 5,
     "candidateCoordinateInvalidStationCount": 1,
     "candidateCoordinateWithin300MOfOsmPointStationCount": 0,
     "candidateCoordinateBeyond300MOfOsmPointStationCount": 19,
-    "officialCoordinateAnomalyCount": 30,
-    "officialCoordinateAnomalySourceRowsVerified": 30,
+    "officialCoordinateAnomalyCount": 34,
+    "officialCoordinateAnomalySourceRowsVerified": 34,
     "correctedCoordinateSourceRowsVerified": 4,
     "anomalyResolutionCounts": {
-      "coordinate_null": 1,
+      "coordinate_null": 5,
       "official_correction": 4,
       "osm_fallback": 25
     }
@@ -913,6 +913,3441 @@
       ]
     },
     {
+      "stationId": "osm-busan-gimhae-lrt-1445407126",
+      "name": "박물관",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.871802,
+        35.240127
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407126",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407131",
+      "name": "가야대",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.864919,
+        35.266829
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407131",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407140",
+      "name": "장신대",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.867134,
+        35.259555
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407140",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407153",
+      "name": "연지공원",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.869223,
+        35.249657
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407153",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407210",
+      "name": "부원",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.883832,
+        35.226439
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407210",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407231",
+      "name": "김해시청",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.890328,
+        35.227064
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407231",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407236",
+      "name": "봉황",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.874199,
+        35.227344
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407236",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445407292",
+      "name": "수로왕릉",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.872028,
+        35.232917
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445407292",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445453065",
+      "name": "대사",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.938297,
+        35.217713
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445453065",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445453074",
+      "name": "불암",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.927822,
+        35.22224
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445453074",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445453085",
+      "name": "지내",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.923713,
+        35.227636
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445453085",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445453096",
+      "name": "김해대학",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.915582,
+        35.228987
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445453096",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926911",
+      "name": "대저",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.960512,
+        35.213032
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926911",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926921",
+      "name": "덕두",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.954137,
+        35.181968
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926921",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926925",
+      "name": "등구",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.963483,
+        35.196227
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926925",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926935",
+      "name": "괘법르네시떼",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.977718,
+        35.163243
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926935",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926941",
+      "name": "사상",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.985943,
+        35.162261
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926941",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445926947",
+      "name": "서부산유통지구",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.954916,
+        35.166382
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445926947",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445927212",
+      "name": "평강",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.950636,
+        35.214015
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445927212",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1445998098",
+      "name": "인제대",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.901742,
+        35.228066
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1445998098",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-gimhae-lrt-1773220048",
+      "name": "공항",
+      "lineIds": [
+        "busan-gimhae-lrt"
+      ],
+      "osmCoordinate": [
+        128.948531,
+        35.171918
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1773220048",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258680121",
+      "name": "장림",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.977387,
+        35.081935
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258680121",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258680122",
+      "name": "동매",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.973442,
+        35.089785
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258680122",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258680145",
+      "name": "당리",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.973824,
+        35.103446
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258680145",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258737396",
+      "name": "토성",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.019793,
+        35.100764
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258737396",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258737398",
+      "name": "자갈치",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.026712,
+        35.097285
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258737398",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258737399",
+      "name": "중앙",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.036369,
+        35.103842
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258737399",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258737400",
+      "name": "초량",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.04303,
+        35.121181
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258737400",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258778903",
+      "name": "좌천",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.054395,
+        35.134306
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258778903",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12258778904",
+      "name": "양정",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.07135,
+        35.173128
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12258778904",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12262300885",
+      "name": "다대포항",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.971436,
+        35.057888
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12262300885",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12262300887",
+      "name": "낫개",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.979785,
+        35.06544
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12262300887",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-12262300890",
+      "name": "신장림",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.976851,
+        35.074627
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12262300890",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-1768514188",
+      "name": "부산",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.039936,
+        35.115599
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768514188",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-1768514305",
+      "name": "범내골",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.059245,
+        35.14724
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768514305",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-1768527535",
+      "name": "동대신",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.017759,
+        35.11032
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768527535",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-1768570612",
+      "name": "범어사",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.092651,
+        35.273156
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768570612",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-1768570626",
+      "name": "남산",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.09246,
+        35.265244
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768570626",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-3218281362",
+      "name": "장전",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.088105,
+        35.238332
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3218281362",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173717",
+      "name": "연산",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.081451,
+        35.186006
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173717",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173742",
+      "name": "부산대",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.08932,
+        35.229694
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173742",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173825",
+      "name": "하단",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.966761,
+        35.106235
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173825",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173829",
+      "name": "사하",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.983094,
+        35.09984
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173829",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173831",
+      "name": "괴정",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.992862,
+        35.099931
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173831",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173833",
+      "name": "대티",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.999941,
+        35.103154
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173833",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173834",
+      "name": "서대신",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.012041,
+        35.110861
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173834",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-355173841",
+      "name": "남포",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.034947,
+        35.097924
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173841",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-3576723927",
+      "name": "부산진",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.049117,
+        35.128959
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3576723927",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5249625224",
+      "name": "다대포해수욕장",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.966232,
+        35.048086
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5249625224",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5584660001",
+      "name": "시청",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.076569,
+        35.179727
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5584660001",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5584681129",
+      "name": "신평",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        128.960693,
+        35.095492
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5584681129",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5585729133",
+      "name": "두실",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.091378,
+        35.257066
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5585729133",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586911445",
+      "name": "범일",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.059373,
+        35.140964
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586911445",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586913872",
+      "name": "동래",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.078496,
+        35.205747
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586913872",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586918600",
+      "name": "명륜",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.079877,
+        35.212845
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586918600",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586929414",
+      "name": "온천장",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.086188,
+        35.220038
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586929414",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586934869",
+      "name": "구서",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.091249,
+        35.246878
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586934869",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5586940145",
+      "name": "노포",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.095122,
+        35.283868
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5586940145",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5782717001",
+      "name": "서면",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.059526,
+        35.158165
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5782717001",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5784579405",
+      "name": "부전",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.062995,
+        35.162574
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5784579405",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-1-5784598702",
+      "name": "교대",
+      "lineIds": [
+        "busan-metro-1"
+      ],
+      "osmCoordinate": [
+        129.08001,
+        35.195372
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5784598702",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501759",
+      "name": "덕포",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.983761,
+        35.173912
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501759",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501761",
+      "name": "모덕",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.985544,
+        35.180371
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501761",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501767",
+      "name": "모라",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.988442,
+        35.189297
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501767",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501769",
+      "name": "수정",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.00917,
+        35.223303
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501769",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501771",
+      "name": "율리",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.012844,
+        35.246471
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501771",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501773",
+      "name": "동원",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.012344,
+        35.258646
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501773",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501776",
+      "name": "금곡",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.016869,
+        35.267389
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501776",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501778",
+      "name": "화명",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.013758,
+        35.235254
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501778",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501780",
+      "name": "남양산",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.019347,
+        35.325404
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501780",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-14102501784",
+      "name": "증산",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.010284,
+        35.308315
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/14102501784",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-1762460025",
+      "name": "구남",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.995017,
+        35.196945
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1762460025",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-1763825047",
+      "name": "민락",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.121681,
+        35.167283
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1763825047",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-1763825051",
+      "name": "남천",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.107842,
+        35.142134
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1763825051",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-1763825063",
+      "name": "사상",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.984666,
+        35.162217
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1763825063",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-1768296336",
+      "name": "개금",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.020475,
+        35.153267
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768296336",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173724",
+      "name": "서면",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.059103,
+        35.157708
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173724",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173857",
+      "name": "장산",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.175921,
+        35.169451
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173857",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173867",
+      "name": "동백",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.14809,
+        35.161277
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173867",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173869",
+      "name": "해운대",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.158809,
+        35.163685
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173869",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173871",
+      "name": "중동",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.16781,
+        35.166652
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173871",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173872",
+      "name": "광안",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.113103,
+        35.157927
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173872",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173882",
+      "name": "경성대·부경대",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.100531,
+        35.137558
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173882",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173884",
+      "name": "대연",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.092172,
+        35.135148
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173884",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173886",
+      "name": "금련산",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.11097,
+        35.149756
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173886",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173889",
+      "name": "문현",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.067331,
+        35.139139
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173889",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173891",
+      "name": "국제금융센터·부산은행",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.066713,
+        35.14572
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173891",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173893",
+      "name": "못골",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.084783,
+        35.134758
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173893",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173894",
+      "name": "지게골",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.074224,
+        35.135668
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173894",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173896",
+      "name": "가야",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.042782,
+        35.155848
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173896",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173898",
+      "name": "동의대",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.032139,
+        35.15398
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173898",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173900",
+      "name": "전포",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.065364,
+        35.152819
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173900",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173902",
+      "name": "부암",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.050506,
+        35.157439
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173902",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173904",
+      "name": "주례",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.00315,
+        35.150504
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173904",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173906",
+      "name": "감전",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.99088,
+        35.155705
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173906",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-355173909",
+      "name": "냉정",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.012426,
+        35.151285
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173909",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5208472153",
+      "name": "양산",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.026399,
+        35.338695
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5208472153",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5208472154",
+      "name": "부산대양산캠퍼스",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.014036,
+        35.316866
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5208472154",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5208472155",
+      "name": "호포",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.017502,
+        35.281004
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5208472155",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5277755940",
+      "name": "수영",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.114682,
+        35.165368
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5277755940",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5589003253",
+      "name": "센텀시티",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.131199,
+        35.168625
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5589003253",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-5782554525",
+      "name": "덕천",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.005061,
+        35.21078
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5782554525",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-8178763097",
+      "name": "구명",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        128.999622,
+        35.202883
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8178763097",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-2-8824179912",
+      "name": "벡스코",
+      "lineIds": [
+        "busan-metro-2"
+      ],
+      "osmCoordinate": [
+        129.138475,
+        35.168842
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8824179912",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-1446033914",
+      "name": "강서구청",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        128.98196,
+        35.211237
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1446033914",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-1768492968",
+      "name": "연산",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.081512,
+        35.185941
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768492968",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173852",
+      "name": "숙등",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.012754,
+        35.211977
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173852",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173854",
+      "name": "남산정",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.023926,
+        35.213325
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173854",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173861",
+      "name": "체육공원",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        128.969385,
+        35.212509
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173861",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173977",
+      "name": "미남",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.068705,
+        35.206544
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173977",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173979",
+      "name": "사직",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.065067,
+        35.19909
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173979",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-355173983",
+      "name": "거제",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.074009,
+        35.188493
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173983",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-4680300344",
+      "name": "만덕",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.036461,
+        35.212988
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4680300344",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-4958082599",
+      "name": "종합운동장",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.067498,
+        35.191414
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4958082599",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5197043948",
+      "name": "대저",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        128.961084,
+        35.213288
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5197043948",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5277755940",
+      "name": "수영",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.114682,
+        35.165368
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5277755940",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5277755943",
+      "name": "망미",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.107527,
+        35.171683
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5277755943",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5277767275",
+      "name": "물만골",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.085844,
+        35.176588
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5277767275",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5277767276",
+      "name": "배산",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.09576,
+        35.173412
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5277767276",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5782554524",
+      "name": "덕천",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        129.005795,
+        35.210227
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5782554524",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-3-5784647309",
+      "name": "구포",
+      "lineIds": [
+        "busan-metro-3"
+      ],
+      "osmCoordinate": [
+        128.99633,
+        35.20671
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5784647309",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865737568",
+      "name": "동래",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.077297,
+        35.204722
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865737568",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865742366",
+      "name": "영신대",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.146092,
+        35.225648
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865742366",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865742367",
+      "name": "고촌",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.16047,
+        35.236126
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865742367",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865742368",
+      "name": "금사",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.115238,
+        35.215792
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865742368",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865746769",
+      "name": "서동",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.107524,
+        35.213023
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865746769",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865760669",
+      "name": "수안",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.083879,
+        35.201725
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865760669",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-11865760670",
+      "name": "충렬사",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.097569,
+        35.199724
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/11865760670",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-1708284626",
+      "name": "반여농산물시장",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.123837,
+        35.217769
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1708284626",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-1708284703",
+      "name": "윗반송",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.153936,
+        35.232522
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1708284703",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-1708284775",
+      "name": "안평",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.171733,
+        35.237377
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1708284775",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-1708284778",
+      "name": "낙민",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.090823,
+        35.200188
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1708284778",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-1708285133",
+      "name": "명장",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.101762,
+        35.205379
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1708285133",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-5713867147",
+      "name": "석대",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.136842,
+        35.218172
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5713867147",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-busan-metro-4-5784625569",
+      "name": "미남",
+      "lineIds": [
+        "busan-metro-4"
+      ],
+      "osmCoordinate": [
+        129.068789,
+        35.206521
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5784625569",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-12435546136",
+      "name": "부호",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.80311,
+        35.900159
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12435546136",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-13482086719",
+      "name": "신기",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.701703,
+        35.866665
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/13482086719",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-13482086721",
+      "name": "율하",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.692791,
+        35.869676
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/13482086721",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-2889129928",
+      "name": "월촌",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.54589,
+        35.824011
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/2889129928",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173915",
+      "name": "대곡",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.512508,
+        35.809413
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173915",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173919",
+      "name": "월배",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.530435,
+        35.81611
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173919",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173975",
+      "name": "안심",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.73374,
+        35.871142
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173975",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173987",
+      "name": "방촌",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.669633,
+        35.879745
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173987",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173989",
+      "name": "해안",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.658863,
+        35.883549
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173989",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173991",
+      "name": "동촌",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.650366,
+        35.885997
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173991",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173993",
+      "name": "각산",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.723918,
+        35.867844
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173993",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355173994",
+      "name": "반야월",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.7137,
+        35.865894
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173994",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174006",
+      "name": "동구청",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.63236,
+        35.884496
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174006",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174015",
+      "name": "동대구역",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.627453,
+        35.877299
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174015",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174017",
+      "name": "대명",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.565032,
+        35.839226
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174017",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174018",
+      "name": "안지랑",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.57384,
+        35.839162
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174018",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174020",
+      "name": "송현",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.551976,
+        35.831248
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174020",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174022",
+      "name": "서부정류장",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.557157,
+        35.836901
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174022",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174024",
+      "name": "교대",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.590605,
+        35.850394
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174024",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174026",
+      "name": "현충로",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.581335,
+        35.840796
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174026",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-355174027",
+      "name": "영대병원",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.588649,
+        35.844385
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174027",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-369866478",
+      "name": "대구역",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.597085,
+        35.876225
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/369866478",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-369866487",
+      "name": "칠성시장",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.605062,
+        35.87606
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/369866487",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-369866525",
+      "name": "신천",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.617604,
+        35.874569
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/369866525",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-436702174",
+      "name": "상인",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.537852,
+        35.818939
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/436702174",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-4631762762",
+      "name": "화원",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.500393,
+        35.804279
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4631762762",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-4631762763",
+      "name": "설화명곡",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.489337,
+        35.798676
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4631762763",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-4662720187",
+      "name": "중앙로",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.594103,
+        35.87074
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4662720187",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-4938601811",
+      "name": "진천",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.522682,
+        35.813756
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4938601811",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-5079446856",
+      "name": "아양교",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.639926,
+        35.887119
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5079446856",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-5193662523",
+      "name": "용계",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.681384,
+        35.876231
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5193662523",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-5193866307",
+      "name": "반월당",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.593448,
+        35.865208
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5193866307",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-5344623608",
+      "name": "명덕",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.5908,
+        35.856942
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5344623608",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-8176079610",
+      "name": "대구한의대병원",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.751116,
+        35.87168
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8176079610",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-1-8176134033",
+      "name": "하양",
+      "lineIds": [
+        "daegu-metro-1"
+      ],
+      "osmCoordinate": [
+        128.817523,
+        35.909432
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8176134033",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-1695480026",
+      "name": "내당",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.56476,
+        35.860075
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1695480026",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-1869478577",
+      "name": "임당",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.741026,
+        35.834051
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1869478577",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-1869478584",
+      "name": "영남대",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.753576,
+        35.836566
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1869478584",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-1869478585",
+      "name": "정평",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.728291,
+        35.834026
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1869478585",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173911",
+      "name": "다사",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.457902,
+        35.86532
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173911",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173913",
+      "name": "대실",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.46565,
+        35.857272
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173913",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173917",
+      "name": "문양",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.437164,
+        35.864304
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173917",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173927",
+      "name": "감삼",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.548288,
+        35.854296
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173927",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173929",
+      "name": "두류",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.555779,
+        35.857151
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173929",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173931",
+      "name": "용산",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.528889,
+        35.848997
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173931",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173933",
+      "name": "죽전",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.538236,
+        35.850417
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173933",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173935",
+      "name": "이곡",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.515793,
+        35.850507
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173935",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173937",
+      "name": "강창",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.478096,
+        35.853074
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173937",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173939",
+      "name": "계명대",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.491928,
+        35.851482
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173939",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173941",
+      "name": "만촌",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.645112,
+        35.85883
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173941",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173943",
+      "name": "수성구청",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.635794,
+        35.858776
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173943",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173945",
+      "name": "범어",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.626498,
+        35.858977
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173945",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173947",
+      "name": "대구은행",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.61411,
+        35.85971
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173947",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173949",
+      "name": "경대병원",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.603014,
+        35.863036
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173949",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173953",
+      "name": "반고개",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.573662,
+        35.862386
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173953",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173958",
+      "name": "사월",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.716012,
+        35.836789
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173958",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173960",
+      "name": "신매",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.704955,
+        35.840765
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173960",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173962",
+      "name": "고산",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.69341,
+        35.842857
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173962",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173965",
+      "name": "수성알파시티",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.67996,
+        35.842594
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173965",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173967",
+      "name": "연호",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.671961,
+        35.846358
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173967",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355173969",
+      "name": "담티",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.65419,
+        35.854638
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173969",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-355174001",
+      "name": "반월당",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.593756,
+        35.865396
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174001",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-365420633",
+      "name": "성서산업단지",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.507024,
+        35.851685
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/365420633",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-2-5193866313",
+      "name": "청라언덕",
+      "lineIds": [
+        "daegu-metro-2"
+      ],
+      "osmCoordinate": [
+        128.583227,
+        35.865057
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5193866313",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3478855920",
+      "name": "황금",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.623901,
+        35.839037
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3478855920",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3478855924",
+      "name": "어린이세상",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.624445,
+        35.845156
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3478855924",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3478874606",
+      "name": "동천",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.556629,
+        35.93775
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3478874606",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256565",
+      "name": "팔달",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.546678,
+        35.897835
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256565",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256566",
+      "name": "달성공원",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.582052,
+        35.875696
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256566",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256570",
+      "name": "매천시장",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.545648,
+        35.904339
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256570",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256572",
+      "name": "공단",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.553548,
+        35.89203
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256572",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256573",
+      "name": "학정",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.559137,
+        35.951571
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256573",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256576",
+      "name": "수성시장",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.615996,
+        35.854298
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256576",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256577",
+      "name": "서문시장",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.582221,
+        35.869703
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256577",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256580",
+      "name": "매천",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.543359,
+        35.912723
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256580",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256581",
+      "name": "수성못",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.623188,
+        35.831413
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256581",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256582",
+      "name": "수성구민운동장",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.625152,
+        35.852365
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256582",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256584",
+      "name": "남산",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.583379,
+        35.856674
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256584",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256587",
+      "name": "북구청",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.581398,
+        35.883802
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256587",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256589",
+      "name": "범물",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.640013,
+        35.820951
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256589",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256590",
+      "name": "칠곡운암",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.554521,
+        35.931543
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256590",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256591",
+      "name": "구암",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.550275,
+        35.925777
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256591",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495256592",
+      "name": "건들바위",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.599592,
+        35.855388
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495256592",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257793",
+      "name": "대봉교",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.606335,
+        35.854966
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257793",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257795",
+      "name": "팔달시장",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.567867,
+        35.888865
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257795",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257796",
+      "name": "지산",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.631819,
+        35.825252
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257796",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257797",
+      "name": "용지",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.646436,
+        35.818265
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257797",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257802",
+      "name": "만평",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.561037,
+        35.889842
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257802",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-3495257807",
+      "name": "팔거",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.558301,
+        35.944128
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/3495257807",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-355173951",
+      "name": "청라언덕",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.582325,
+        35.864203
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173951",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-355174025",
+      "name": "명덕",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.590143,
+        35.856931
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355174025",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-5193818855",
+      "name": "원대",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.574296,
+        35.88787
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5193818855",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-8178809416",
+      "name": "태전",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.547359,
+        35.919753
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8178809416",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-daegu-metro-3-8288809727",
+      "name": "칠곡경대병원",
+      "lineIds": [
+        "daegu-metro-3"
+      ],
+      "osmCoordinate": [
+        128.559856,
+        35.958513
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8288809727",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
       "stationId": "osm-daejeon-metro-1-3335628556",
       "name": "신흥",
       "lineIds": [
@@ -1523,6 +4958,771 @@
         37.48702
       ],
       "osmSourceUrl": "https://www.openstreetmap.org/node/11778011712",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-2382902621",
+      "name": "금남로4가",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.914603,
+        35.150763
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/2382902621",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-2382902625",
+      "name": "금남로5가",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.910029,
+        35.153779
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/2382902625",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-2382904582",
+      "name": "도산",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.787612,
+        35.131573
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/2382904582",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173664",
+      "name": "광주송정",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.791684,
+        35.137626
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173664",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173671",
+      "name": "김대중컨벤션센터",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.841362,
+        35.143175
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173671",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173675",
+      "name": "송정공원",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.799525,
+        35.14355
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173675",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173677",
+      "name": "공항",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.811701,
+        35.144072
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173677",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173753",
+      "name": "문화전당",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.919869,
+        35.146721
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173753",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173762",
+      "name": "쌍촌",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.869556,
+        35.151535
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173762",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173764",
+      "name": "운천",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.858693,
+        35.150442
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173764",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173766",
+      "name": "농성",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.884117,
+        35.153257
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173766",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173768",
+      "name": "화정",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.876847,
+        35.151954
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173768",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173770",
+      "name": "양동시장",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.901722,
+        35.154561
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173770",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-355173781",
+      "name": "돌고개",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.895531,
+        35.151751
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/355173781",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-6244026456",
+      "name": "평동",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.7704,
+        35.124835
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/6244026456",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-6244089095",
+      "name": "소태",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.93227,
+        35.123655
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/6244089095",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-6244089096",
+      "name": "학동·증심사입구",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.928196,
+        35.133133
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/6244089096",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-6244089097",
+      "name": "녹동",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.934043,
+        35.106815
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/6244089097",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-8201420444",
+      "name": "상무",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.84864,
+        35.14677
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8201420444",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-gwangju-metro-1-8326379649",
+      "name": "남광주",
+      "lineIds": [
+        "gwangju-metro-1"
+      ],
+      "osmCoordinate": [
+        126.922869,
+        35.139406
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/8326379649",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-12473934979",
+      "name": "사곡",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.35656,
+        36.098865
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12473934979",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-12474122837",
+      "name": "서대구",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.540082,
+        35.881603
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12474122837",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-12474122848",
+      "name": "대구",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.594223,
+        35.876494
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12474122848",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-12474122861",
+      "name": "동대구",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.629801,
+        35.880068
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/12474122861",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-13609645235",
+      "name": "북삼",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.345315,
+        36.056096
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/13609645235",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-4608994466",
+      "name": "경산",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.727597,
+        35.818678
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4608994466",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-4839507938",
+      "name": "왜관",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.4005,
+        35.992615
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4839507938",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-daegyeong-9787544187",
+      "name": "구미",
+      "lineIds": [
+        "korail-daegyeong"
+      ],
+      "osmCoordinate": [
+        128.329855,
+        36.128626
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9787544187",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-1768225104",
+      "name": "부전",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.059216,
+        35.163734
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1768225104",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-1797118826",
+      "name": "오시리아",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.208991,
+        35.196922
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/1797118826",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-4095077969",
+      "name": "동래",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.092227,
+        35.19702
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4095077969",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-4496773368",
+      "name": "교대",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.078423,
+        35.193107
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4496773368",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-4658600734",
+      "name": "일광",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.233555,
+        35.269278
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4658600734",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-4903097243",
+      "name": "벡스코",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.136817,
+        35.171213
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/4903097243",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5583851138",
+      "name": "거제",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.073881,
+        35.189071
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5583851138",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5747409348",
+      "name": "재송",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.120197,
+        35.187408
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5747409348",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5747415215",
+      "name": "신해운대",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.176431,
+        35.181812
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5747415215",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5747416899",
+      "name": "송정",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.201707,
+        35.187113
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5747416899",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5757133251",
+      "name": "센텀",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.125346,
+        35.178466
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5757133251",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5757138366",
+      "name": "안락",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.101529,
+        35.196027
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5757138366",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-5786705263",
+      "name": "기장",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.218879,
+        35.245339
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/5786705263",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-7461024100",
+      "name": "부산원동",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.114162,
+        35.193625
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/7461024100",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375901242",
+      "name": "좌천",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.245773,
+        35.312382
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375901242",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375901249",
+      "name": "월내",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.27711,
+        35.328619
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375901249",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375901267",
+      "name": "서생",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.29307,
+        35.34684
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375901267",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375901282",
+      "name": "남창",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.281698,
+        35.420552
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375901282",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375901305",
+      "name": "망양",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.288051,
+        35.457238
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375901305",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375902236",
+      "name": "덕하",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.303447,
+        35.494735
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375902236",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375902246",
+      "name": "개운포",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.321935,
+        35.508222
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375902246",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9375902260",
+      "name": "태화강",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.353859,
+        35.538216
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9375902260",
+      "osmSourceDate": "2026-09-28",
+      "reviewStatus": "no_same_line_name_source",
+      "officialCandidateRows": []
+    },
+    {
+      "stationId": "osm-korail-donghae-metro-9376048215",
+      "name": "거제해맞이",
+      "lineIds": [
+        "korail-donghae-metro"
+      ],
+      "osmCoordinate": [
+        129.068814,
+        35.180606
+      ],
+      "osmSourceUrl": "https://www.openstreetmap.org/node/9376048215",
       "osmSourceDate": "2026-09-28",
       "reviewStatus": "no_same_line_name_source",
       "officialCandidateRows": []
@@ -2477,7 +6677,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 1835m"
+        "같은 이름 OSM 역과 1836m"
       ],
       "resolution": "official dataset 15041301",
       "correctedCoordinate": [
@@ -2503,7 +6703,7 @@
       "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
       "problems": [
         "노선 선로와 424m",
-        "같은 이름 OSM 역과 1171m"
+        "같은 이름 OSM 역과 1172m"
       ],
       "resolution": "official dataset 15041301",
       "correctedCoordinate": [
@@ -2528,7 +6728,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 6438m"
+        "같은 이름 OSM 역과 6434m"
       ],
       "resolution": "official dataset 15041301",
       "correctedCoordinate": [
@@ -2593,7 +6793,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15083751/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 7401m"
+        "같은 이름 OSM 역과 7402m"
       ],
       "resolution": "OSM node 6050655850",
       "officialSourceRowMatchCount": 1,
@@ -2613,7 +6813,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041300/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 28478m"
+        "같은 이름 OSM 역과 28526m"
       ],
       "resolution": "OSM node 11433141476",
       "officialSourceRowMatchCount": 1,
@@ -2673,7 +6873,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041303/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 994m"
+        "같은 이름 OSM 역과 996m"
       ],
       "resolution": "OSM node 5347811352",
       "officialSourceRowMatchCount": 1,
@@ -2693,7 +6893,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041303/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 7750m"
+        "같은 이름 OSM 역과 7741m"
       ],
       "resolution": "OSM node 9589229143",
       "officialSourceRowMatchCount": 1,
@@ -2713,8 +6913,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
       "problems": [
-        "노선 선로와 49408m",
-        "같은 이름 OSM 역과 54686m"
+        "노선 선로와 49559m",
+        "같은 이름 OSM 역과 54779m"
       ],
       "resolution": "OSM node 5909995038",
       "officialSourceRowMatchCount": 1,
@@ -2734,7 +6934,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 35666m"
+        "같은 이름 OSM 역과 35729m"
       ],
       "resolution": "OSM node 7287966289",
       "officialSourceRowMatchCount": 1,
@@ -2754,7 +6954,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 2453m"
+        "같은 이름 OSM 역과 2456m"
       ],
       "resolution": "OSM node 5910775256",
       "officialSourceRowMatchCount": 1,
@@ -2774,8 +6974,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041337/fileData.do",
       "problems": [
-        "노선 선로와 5829m",
-        "같은 이름 OSM 역과 18303m"
+        "노선 선로와 5839m",
+        "같은 이름 OSM 역과 18336m"
       ],
       "resolution": "OSM node 5624997112",
       "officialSourceRowMatchCount": 1,
@@ -2812,8 +7012,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041337/fileData.do",
       "problems": [
-        "노선 선로와 9356m",
-        "같은 이름 OSM 역과 15571m"
+        "노선 선로와 9372m",
+        "같은 이름 OSM 역과 15600m"
       ],
       "resolution": "OSM node 4820118359",
       "officialSourceRowMatchCount": 1,
@@ -2833,8 +7033,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041325/fileData.do",
       "problems": [
-        "노선 선로와 49900m",
-        "같은 이름 OSM 역과 50284m"
+        "노선 선로와 49988m",
+        "같은 이름 OSM 역과 50372m"
       ],
       "resolution": "OSM node 5350757262",
       "officialSourceRowMatchCount": 1,
@@ -2854,7 +7054,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041331/fileData.do",
       "problems": [
-        "노선 선로와 558m"
+        "노선 선로와 559m"
       ],
       "resolution": "OSM node 5919544712",
       "officialSourceRowMatchCount": 1,
@@ -2874,8 +7074,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041331/fileData.do",
       "problems": [
-        "노선 선로와 1103m",
-        "같은 이름 OSM 역과 1289m"
+        "노선 선로와 1104m",
+        "같은 이름 OSM 역과 1291m"
       ],
       "resolution": "OSM node 5919544837",
       "officialSourceRowMatchCount": 1,
@@ -2966,7 +7166,7 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041483/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 4482m"
+        "같은 이름 OSM 역과 4475m"
       ],
       "resolution": "OSM node 5884250545",
       "officialSourceRowMatchCount": 1,
@@ -3003,11 +7203,31 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15041487/fileData.do",
       "problems": [
-        "노선 선로와 2075m",
-        "같은 이름 OSM 역과 4941m"
+        "노선 선로와 2073m",
+        "같은 이름 OSM 역과 4943m"
       ],
       "resolution": "OSM node 5891334845",
       "officialSourceRowMatchCount": 2,
+      "officialSourceRowVerified": true,
+      "correctedSourceRowMatchCount": 0,
+      "correctedSourceRowVerified": null,
+      "officialCoordinateStatus": "valid",
+      "correctedCoordinateStatus": null
+    },
+    {
+      "stationId": "kr15067652-korail-chungbuk-line-삼탄",
+      "name": "삼탄역",
+      "lineId": "korail-chungbuk-line",
+      "officialCoordinate": [
+        128.029394,
+        37.071098
+      ],
+      "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+      "problems": [
+        "같은 이름 OSM 역과 862m"
+      ],
+      "resolution": "coordinate:null",
+      "officialSourceRowMatchCount": 1,
       "officialSourceRowVerified": true,
       "correctedSourceRowMatchCount": 0,
       "correctedSourceRowVerified": null,
@@ -3024,7 +7244,67 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
       "problems": [
-        "같은 이름 OSM 역과 2933m"
+        "같은 이름 OSM 역과 2934m"
+      ],
+      "resolution": "coordinate:null",
+      "officialSourceRowMatchCount": 1,
+      "officialSourceRowVerified": true,
+      "correctedSourceRowMatchCount": 0,
+      "correctedSourceRowVerified": null,
+      "officialCoordinateStatus": "valid",
+      "correctedCoordinateStatus": null
+    },
+    {
+      "stationId": "kr15067652-korail-gyeongjeon-line-횡천",
+      "name": "횡천역",
+      "lineId": "korail-gyeongjeon-line",
+      "officialCoordinate": [
+        127.808659,
+        35.103155
+      ],
+      "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+      "problems": [
+        "같은 이름 OSM 역과 768m"
+      ],
+      "resolution": "coordinate:null",
+      "officialSourceRowMatchCount": 1,
+      "officialSourceRowVerified": true,
+      "correctedSourceRowMatchCount": 0,
+      "correctedSourceRowVerified": null,
+      "officialCoordinateStatus": "valid",
+      "correctedCoordinateStatus": null
+    },
+    {
+      "stationId": "kr15067652-korail-taebaek-line-쌍용",
+      "name": "쌍용역",
+      "lineId": "korail-taebaek-line",
+      "officialCoordinate": [
+        128.328412,
+        37.174639
+      ],
+      "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+      "problems": [
+        "같은 이름 OSM 역과 115195m"
+      ],
+      "resolution": "coordinate:null",
+      "officialSourceRowMatchCount": 1,
+      "officialSourceRowVerified": true,
+      "correctedSourceRowMatchCount": 0,
+      "correctedSourceRowVerified": null,
+      "officialCoordinateStatus": "valid",
+      "correctedCoordinateStatus": null
+    },
+    {
+      "stationId": "kr15067652-korail-taebaek-line-영월",
+      "name": "영월역",
+      "lineId": "korail-taebaek-line",
+      "officialCoordinate": [
+        128.548305,
+        37.190198
+      ],
+      "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+      "problems": [
+        "같은 이름 OSM 역과 6035m"
       ],
       "resolution": "coordinate:null",
       "officialSourceRowMatchCount": 1,
@@ -3044,8 +7324,8 @@
       ],
       "officialSource": "https://www.data.go.kr/data/15127532/fileData.do",
       "problems": [
-        "노선 선로와 19143m",
-        "같은 이름 OSM 역과 23307m"
+        "노선 선로와 19217m",
+        "같은 이름 OSM 역과 23431m"
       ],
       "resolution": "OSM node 9104562711",
       "officialSourceRowMatchCount": 1,

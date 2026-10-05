@@ -26,9 +26,11 @@ const polygon = value => Array.isArray(value) && value.length > 0 && value.every
 const geometry = value => record(value) && (line(value) || value.type === 'Polygon' && polygon(value.coordinates) || value.type === 'MultiPolygon' && Array.isArray(value.coordinates) && value.coordinates.length > 0 && value.coordinates.every(polygon))
 const ROAD_SOURCE_SHA256 = '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff'
 const ROAD_TILE_KEY = /^(0|[1-9]\d{0,5})_(0|[1-9]\d{0,5})$/
+const SCOPE = JSON.parse(await readFile(new URL('../src/data/coverage-scope.json', import.meta.url), 'utf8'))
 // Keep aligned with parseRoadIndex/ROAD_LIMITS in src/lib/roads.ts.
 const ROAD_FORMAT = {
-  bbox: [126.1, 36.7, 127.9, 38.3], origin: [126, 36.5], tileSize: 0.04, coordinateScale: 1000000,
+  coverageMode: 'observed-features-only', scope: SCOPE,
+  bbox: SCOPE.bbox, origin: SCOPE.origin, tileSize: SCOPE.tileSize, coordinateScale: 1000000,
   roadKinds: ['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link'],
   nodeFields: ['id', 'lonE6', 'latE6'], edgeFields: ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape'],
 }
@@ -134,8 +136,10 @@ export async function verifyRelease(directory, limits = {}) {
     }
     const index = JSON.parse(await readFile(resolve(root, indexName), 'utf8'))
     if (!record(index) || index.schemaVersion !== 1 || index.kind !== kind || typeof index.tileSize !== 'number' || !(index.tileSize > 0) || !Number.isFinite(index.tileSize) || !Array.isArray(index.origin) || index.origin.length !== 2 || !index.origin.every(Number.isFinite) || typeof index.clipped !== 'boolean' || !sources(index) || !record(index.tiles)) fail(`잘못된 색인: ${kind}`)
+    if (index.coverageMode !== 'observed-features-only' || !same(index.scope, SCOPE) || !same(index.origin, SCOPE.origin) || index.tileSize !== SCOPE.obstacleTileSizes[kind] || index.clipped !== (kind === 'waterway')) fail(`잘못된 색인 범위 또는 격자: ${kind}`)
     for (const [key, tile] of Object.entries(index.tiles)) {
       if (!/^-?\d+_-?\d+$/.test(key) || !record(tile) || !Number.isInteger(tile.count) || tile.count < 0) fail(`잘못된 타일 항목: ${kind}`)
+      if (index.coverageMode === 'observed-features-only' && tile.count === 0) fail(`관측 자료 없는 빈 타일: ${kind}`)
       if (tile.count === 0) continue
       const name = `${prefix}tiles/${key}.json`
       requireFile(name)

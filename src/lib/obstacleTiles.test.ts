@@ -46,6 +46,11 @@ describe('index and tile validation', () => {
     expect(() => parseTile([{ id: 'a', kind: 'waterway', geometry: { type: 'LineString', coordinates: [[1, 2]] } }], 'waterway')).toThrow()
     expect(parseTile([item('waterway', 'a')], 'waterway')).toHaveLength(1)
   })
+  it('keeps feature-absent tiles unindexed instead of declaring no obstacles', () => {
+    const observed = { ...index('waterway', { '1_2': { count: 1, bytes: 100 } }), coverageMode: 'observed-features-only' }
+    expect(parseTileIndex(observed, 'waterway').tiles['2_2']).toBeUndefined()
+    expect(() => parseTileIndex({ ...observed, tiles: { '1_2': { count: 0 } } }, 'waterway')).toThrow('빈 타일')
+  })
 })
 
 describe('ObstacleTileStore', () => {

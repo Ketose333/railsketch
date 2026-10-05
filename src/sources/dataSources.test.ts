@@ -42,7 +42,7 @@ describe('data sources page (#63)', () => {
     for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
     expect(text).toContain('Open Database License 1.0 (ODbL)')
     expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
-    expect(text).toContain('자료 묶음 기준일 2026-10-03')
+    expect(text).toContain('자료 묶음 기준일 2026-10-05')
   })
   it('shows bundle counts as data-item totals rather than service totals', () => {
     const fmt = (value: number) => value.toLocaleString('en-US')
@@ -53,7 +53,7 @@ describe('data sources page (#63)', () => {
     expect(data('coverage').completeness).toBe('draft')
   })
   it('states practical accuracy, scope and local-work limitations', () => {
-    for (const limit of ['좌표와 노선 소속이 불확실', '2차원 도형 비교', '공개 자료에 건물은 포함하지 않습니다', '현재 브라우저에 저장되니', 'JSON으로 백업하세요']) expect(callout + text).toContain(limit)
+    for (const limit of ['좌표와 노선 소속이 불확실', '2차원 도형 비교', 'OSM 건물 외곽을 포함하되 원천 누락과 좌표 오차', '현재 브라우저에 저장되니', 'JSON으로 백업하세요']) expect(callout + text).toContain(limit)
     expect(text).not.toMatch(/조사 중|\bdraft\b/i)
     expect(callout).toContain('<p class="callout-copy">')
     expect(callout).not.toMatch(/<br|<ul|<ol/)

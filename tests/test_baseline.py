@@ -17,7 +17,7 @@ import station_sources  # noqa: E402
 import build_baseline  # noqa: E402
 import audit_unassigned_tracks  # noqa: E402
 
-BBOX = [126.1, 36.26, 127.92, 38.3]
+BBOX = list(build_baseline.BBOX)
 
 
 def lines_by_id():
@@ -35,9 +35,9 @@ class BaselineDataTest(unittest.TestCase):
         self.assertLess(result["staticFiles"], 20_000)
         self.assertLessEqual(result["obstacles"]["waterway"]["bytes"], 100_000_000)
 
-    def test_coverage_is_capital_area_draft(self):
+    def test_coverage_is_national_draft(self):
         coverage = module.read("coverage.json")
-        self.assertEqual(coverage["regionId"], "seoul-capital-area")
+        self.assertEqual(coverage["regionId"], "south-korea")
         self.assertEqual(coverage["completeness"], "draft")
         self.assertEqual(coverage["asOf"], max(line["verifiedAt"] for line in lines_by_id().values()))
         west, south, east, north = coverage["bbox"]
@@ -107,7 +107,7 @@ class BaselineDataTest(unittest.TestCase):
                 self.assertEqual(line["geometryQuality"], "unknown")
                 self.assertEqual(line["trackSegmentIds"], [])
                 self.assertTrue(all(part in line["note"] for part in note_parts))
-                self.assertIn("전체 구간의 bbox 포함이나 정확 선형은 주장하지 않음", line["note"])
+                self.assertIn("정확한 선형은 확인되지 않아", line["note"])
         self.assertEqual(lines["korail-chungbuk-line"]["status"], "operating")
         self.assertTrue(lines["korail-chungbuk-line"]["trackSegmentIds"])
         self.assertEqual(lines["cheonan-cheongju-airport-double-track"]["status"], "construction")
@@ -129,7 +129,7 @@ class BaselineDataTest(unittest.TestCase):
                     if "korail-chungbuk-line" in station["lineIds"]]
         self.assertTrue({"조치원역", "오송역", "청주역", "오근장역", "청주공항역", "증평역", "음성역", "주덕역", "충주역"}
                         <= {station["name"] for station in stations})
-        self.assertTrue(all(station["coordinate"] is not None for station in stations))
+        self.assertEqual([station["name"] for station in stations if station["coordinate"] is None], ["삼탄역"])
         evidence = {row["lineId"]: row for row in module.read("route-mapping-evidence.json")["rows"]}
         self.assertEqual(evidence["korail-chungbuk-line"]["osmWayNames"], ["충북선"])
         self.assertLessEqual(evidence["korail-chungbuk-line"]["stationDistanceMaxM"], 300)
@@ -171,7 +171,7 @@ class BaselineDataTest(unittest.TestCase):
         self.assertEqual(maglev_evidence["trackWayCount"], 9)
         self.assertLessEqual(maglev_evidence["stationDistanceMaxM"], 300)
 
-    def test_gangneung_line_only_maps_its_bbox_edge(self):
+    def test_gangneung_line_expands_beyond_old_bbox_edge(self):
         line = lines_by_id()["korail-gangneung-line"]
         self.assertEqual((line["mode"], line["status"]), ("conventional", "operating"))
         self.assertEqual(line["sourceUrl"], "https://info.korail.com/info/contents.do?key=1612")
@@ -186,8 +186,9 @@ class BaselineDataTest(unittest.TestCase):
         evidence = {row["lineId"]: row for row in module.read("route-mapping-evidence.json")["rows"]}
         self.assertEqual(evidence["korail-gangneung-line"]["osmWayNames"], ["경강선"])
         self.assertGreaterEqual(evidence["korail-gangneung-line"]["trackWayCount"], 34)
-        self.assertEqual([station["name"] for station in module.read("stations.json")
-                          if "korail-gangneung-line" in station["lineIds"]], ["만종"])
+        self.assertIn("만종", [station["name"] for station in module.read("stations.json")
+                          if "korail-gangneung-line" in station["lineIds"]])
+        self.assertGreater(max(x for x, _ in coords), 128.8)
 
     def test_route_mapping_evidence_matches_ledger_method(self):
         rows = {row["lineId"]: row for row in module.read("route-mapping-evidence.json")["rows"]}

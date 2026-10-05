@@ -50,6 +50,21 @@ export async function loadBaseline(): Promise<Baseline> {
     if (!input || typeof input !== 'object') return false
     const data = input as Coverage
     const box = data.bbox
+    if (data.regionId === 'south-korea' && !data.sourceBoundary) return false
+    if (data.radialScope !== undefined) {
+      const radial = data.radialScope
+      if (!record(radial) || !coordinate(radial.center) || !Number.isFinite(radial.radiusMetres) || radial.radiusMetres <= 0 || radial.radiusMetres > 1000000 || !Number.isFinite(radial.earthRadiusMetres) || radial.earthRadiusMetres < 6300000 || radial.earthRadiusMetres > 6400000 || !string(radial.centerName) || !/^https:\/\//.test(radial.centerSourceUrl) || !string(radial.centerSourceDate)) return false
+    }
+    if (data.sourceBoundary !== undefined) {
+      const boundary = data.sourceBoundary
+      if (!record(boundary) || !string(boundary.sourceUrl) || !/^https:\/\//.test(boundary.sourceUrl) || !string(boundary.retrievedAt) || !/^[a-f0-9]{64}$/.test(boundary.sourceSha256) || !record(boundary.geometry) || boundary.geometry.type !== 'MultiPolygon' || !Array.isArray(boundary.geometry.coordinates) || boundary.geometry.coordinates.length === 0 || !boundary.geometry.coordinates.every(polygon)) return false
+      let count = 0
+      for (const rings of boundary.geometry.coordinates) for (const ring of rings) {
+        count += ring.length
+        if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1] || new Set(ring.map(point => `${point[0]},${point[1]}`)).size < 3) return false
+      }
+      if (count > 10000) return false
+    }
     if (data.referenceBbox !== undefined) { const ref = data.referenceBbox; if (!Array.isArray(ref) || ref.length !== 4 || !ref.every(Number.isFinite) || ref[0] >= ref[2] || ref[1] >= ref[3] || ref[0] < -180 || ref[2] > 180 || ref[1] < -90 || ref[3] > 90) return false }
     return data.schemaVersion === 1 && string(data.regionId) && string(data.label) && string(data.asOf) && enumValue(data.completeness, ['draft', 'reviewed']) && Array.isArray(data.reviewedSources) && Array.isArray(box) && box.length === 4 && box.every(Number.isFinite) && box[0] < box[2] && box[1] < box[3] && box[0] >= -180 && box[2] <= 180 && box[1] >= -90 && box[3] <= 90
   }) as Coverage | null

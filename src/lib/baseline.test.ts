@@ -3,6 +3,20 @@ import { loadBaseline } from './baseline'
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('validates radial metadata and closed source boundaries before use', async () => {
+  const radialScope = { center: [126.969468, 37.557863], radiusMetres: 300000, earthRadiusMetres: 6371008.8, centerName: '서울역', centerSourceUrl: 'https://www.data.go.kr/data/15067652/fileData.do', centerSourceDate: '2025-07-11' }
+  const geometry = { type: 'MultiPolygon', coordinates: [[[[126, 35], [130, 35], [130, 38], [126, 38], [126, 35]]]] }
+  const coverage = { schemaVersion: 1, regionId: 'radial', label: '서울역 중심 300km', bbox: [123.52, 34.8, 130.4, 40.32], radialScope, sourceBoundary: { sourceUrl: 'https://download.geofabrik.de/asia/south-korea.poly', retrievedAt: '2026-10-05', sourceSha256: 'a'.repeat(64), geometry }, asOf: '2026-10-05', completeness: 'draft', reviewedSources: [] }
+  const read = async (value: unknown) => {
+    vi.stubGlobal('fetch', async (url: string) => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => url.endsWith('coverage.json') ? value : [] }))
+    return loadBaseline()
+  }
+  expect((await read(coverage)).coverage?.radialScope?.radiusMetres).toBe(300000)
+  expect((await read({ ...coverage, regionId: 'south-korea', sourceBoundary: undefined })).coverage).toBeNull()
+  expect((await read({ ...coverage, radialScope: { ...radialScope, radiusMetres: -1 } })).coverage).toBeNull()
+  expect((await read({ ...coverage, sourceBoundary: { ...coverage.sourceBoundary, geometry: { type: 'MultiPolygon', coordinates: [[[[126, 35], [130, 35], [130, 38], [126, 38]]]] } } })).coverage).toBeNull()
+})
+
 it('keeps available layers when one baseline file fails', async () => {
   const coverage = { schemaVersion: 1, regionId: 'pilot', label: '시험', bbox: [126.9, 37.5, 127, 37.6], asOf: '2026-09-29', completeness: 'draft', reviewedSources: [] }
   vi.stubGlobal('fetch', async (url: string) => {

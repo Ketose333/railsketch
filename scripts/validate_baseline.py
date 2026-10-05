@@ -18,6 +18,8 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from line_track_corrections import gap_fill_evidence
 from rail_line_ledger import GAP_FILL_WAYS
+from coverage_scope import BBOX as SCOPE_BBOX, SCOPE, SOURCE_BOUNDARY, inside as inside_scope, extent as scope_extent
+from shapely.geometry import box
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
@@ -115,7 +117,16 @@ def validate_obstacle_set(root: Path, kind: str, bbox) -> dict:
     assert all(abs(value - round(value)) <= EPS for value in grid), (bbox, origin, size)
     x0, y0, x1, y1 = map(round, grid)
     expected_keys = {f"{x}_{y}" for x in range(x0, x1) for y in range(y0, y1)}
-    assert set(tiles) == expected_keys, sorted(set(tiles) ^ expected_keys)[:5]
+    observed = index.get('coverageMode') == 'observed-features-only'
+    if list(bbox) == list(SCOPE_BBOX):
+        assert observed and index.get('scope') == SCOPE
+        assert origin == SCOPE['origin'] and size == SCOPE['obstacleTileSizes'][kind]
+    if observed:
+        assert index.get('scope') == SCOPE
+        assert set(tiles) <= expected_keys, sorted(set(tiles) - expected_keys)[:5]
+    else:
+        assert set(tiles) == expected_keys, sorted(set(tiles) ^ expected_keys)[:5]
+    extent = scope_extent()
     tile_dir = root / "tiles"
     files = {path.name for path in tile_dir.glob("*.json")} if tile_dir.exists() else set()
     expected_files = set()
@@ -129,8 +140,12 @@ def validate_obstacle_set(root: Path, kind: str, bbox) -> dict:
         east, north = west + size, south + size
         # Indexed tiles lie inside coverage.bbox; keys outside are "no data".
         assert bbox[0] - EPS <= west and east <= bbox[2] + EPS and bbox[1] - EPS <= south and north <= bbox[3] + EPS, key
+        if observed:
+            assert extent.intersects(box(west, south, east, north)), key
         count = meta["count"]
         assert isinstance(count, int) and count >= 0 and set(meta) <= {"count", "bytes"}, (key, meta)
+        if observed:
+            assert count > 0, key
         name = f"{key}.json"
         if count == 0:
             assert name not in files and "bytes" not in meta, key
@@ -181,8 +196,11 @@ def validate(include_building: bool = True) -> dict:
     mapping = read("route-mapping-evidence.json")
     bbox = coverage["bbox"]
     assert coverage["schemaVersion"] == 1 and coverage["regionId"].strip() and coverage["label"].strip()
+    assert coverage['regionId'] == 'south-korea'
+    assert coverage.get('sourceBoundary') == SOURCE_BOUNDARY
     assert coverage["completeness"] in {"draft", "reviewed"}
     assert len(bbox) == 4 and bbox[0] < bbox[2] and bbox[1] < bbox[3]
+    assert bbox == list(SCOPE_BBOX), bbox
     dt.date.fromisoformat(coverage["asOf"])
     assert coverage["reviewedSources"]
     for url in coverage["reviewedSources"]:
@@ -228,6 +246,7 @@ def validate(include_building: bool = True) -> dict:
         assert item["lineIds"] and set(item["lineIds"]) <= set(ids), item["id"]
         if item["coordinate"] is not None:
             point(item["coordinate"], bbox)
+            assert inside_scope(item['coordinate'], tolerance=5), item['id']
         source(item, date_optional=True)
         name_source_keys = {"nameSourceName", "nameSourceUrl"} & item.keys()
         assert not name_source_keys or name_source_keys == {"nameSourceName", "nameSourceUrl"}, item["id"]

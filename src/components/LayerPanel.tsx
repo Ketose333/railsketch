@@ -72,6 +72,7 @@ export default function LayerPanel({ baseline, visible, toggle, selectedLineId, 
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '기준망 레이어 펼치기' : '기준망 레이어 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
     {!collapsed && <div className="panel-body">
+      {baseline.coverage?.regionId === 'south-korea' && <p className="coverage-note">대한민국 전국 (자료 조사 중)</p>}
       {(baseline.coverage?.completeness === 'reviewed' || baseline.error) && <div className="coverage-note">{baseline.coverage?.completeness === 'reviewed' && `자료 기준 ${baseline.coverage.asOf}`}{baseline.error && <span className="load-error">일부 자료를 읽지 못했습니다: {baseline.error}</span>}</div>}
       {listedLines.length > 8 && <div className="line-search"><Search size={14} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="노선 검색 (이름, 유형)" aria-label="노선 검색"/>{searching && <button className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기" title="지우기"><X size={14} aria-hidden="true"/></button>}</div>}
       {searching && <p className="search-summary" role="status">{matches ? `검색 결과 ${matches}개` : '검색 결과가 없습니다.'}</p>}

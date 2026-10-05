@@ -190,7 +190,7 @@ describe('baselinePointFeatures', () => {
     }
   })
 
-  it('projects Wangil within 325m and keeps all 891 source station positions inside the display limit', () => {
+  it('projects Wangil within 325m and checks every nationwide source station against its owned tracks', () => {
     const wangil = sourceStations.find(station => station.name === '왕길' && station.lineIds.includes('incheon-metro-2'))!
     expect(wangil.coordinate).toEqual([126.642284, 37.592191])
     const feature = baselinePointFeatures({ ...baseline(sourceLines, sourceTracks), stations: sourceStations }, allVisible).features.find(item => item.properties?.id === wangil.id)!
@@ -226,7 +226,8 @@ describe('baselinePointFeatures', () => {
       expect(actualFeature.properties, station.name).toMatchObject({ sourceCoordinate: station.coordinate, displayAdjusted: distance <= STATION_TRACK_DISPLAY_LIMIT_METERS })
       if (distance > STATION_TRACK_DISPLAY_LIMIT_METERS) exceptions.push(`${station.name}:${distance.toFixed(3)}m`)
     }
-    expect(checked).toBe(891)
+    expect(checked).toBe(sourceStations.filter(station => station.coordinate && sourceLines.some(line => station.lineIds.includes(line.id) && line.trackSegmentIds?.length)).length)
+    expect(checked).toBeGreaterThan(891)
     expect(maxDistanceStation).toBe('왕길')
     expect(maxDistance).toBeCloseTo(300.254, 2)
     expect(exceptions).toEqual([])

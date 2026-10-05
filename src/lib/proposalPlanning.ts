@@ -2,6 +2,7 @@ import type { Coordinate, LineGeometry, RailLine, Scenario, ScenarioRoute } from
 import { isCoordinate, MAX_ALIGNMENT_POINTS } from './alignment'
 import { planarDistance, polylineLength, projectToSegments } from './stationAlong'
 import type { Baseline } from './baseline'
+import { coverageContains } from './coverageScope'
 
 export const PLANNING_FILE_BYTES = 2 * 1024 * 1024
 export const MAX_DEMAND_POINTS = 2000
@@ -150,7 +151,7 @@ export function compareDemand(routes: ScenarioRoute[], study: DemandStudy, basel
     dataset.points.forEach((point, i) => {
       if (!served(point.coordinate)) return
       coveredPoints++
-      if (!baseline.coverage || !catchmentWithinBbox(point.coordinate, radius, baseline.coverage.bbox)) baselineComparable = false
+      if (!baseline.coverage || !coverageContains(point.coordinate, baseline.coverage, radius)) baselineComparable = false
       if (point.value === null) { unknownPoints++; return }
       coveredValue += point.value
       if (!baselineCoverage[i]) newlyCoveredValue += point.value

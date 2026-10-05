@@ -1,7 +1,8 @@
 import type { ScenarioRoute, ScenarioStation, StationAlong } from '../types'
 import type { Baseline } from './baseline'
 import { routeAlignment, sampleAlignmentSegments } from './alignment'
-import { catchmentWithinBbox, parseDemandStudy, type DemandStudy } from './proposalPlanning'
+import { parseDemandStudy, type DemandStudy } from './proposalPlanning'
+import { coverageContains } from './coverageScope'
 import { isAlongInRange, planarDistance, polylineLength, projectToSegments, sortStations } from './stationAlong'
 
 export const MAX_STATION_PROPOSAL_WORK = 8_000_000
@@ -31,7 +32,7 @@ export function suggestDemandStations(route: ScenarioRoute, study: DemandStudy, 
   const points = positive.filter(p => !servedStations.some(s => planarDistance(p.coordinate, s) <= radius))
   const candidates = points.flatMap(p => {
     const projected = projectToSegments(segments, p.coordinate)
-    return projected && projected.distance <= radius && catchmentWithinBbox(projected.coordinate, radius, baseline.coverage!.bbox) ? [{ ...projected, position: position(projected.along), covered: [] as number[], remaining: 0, score: 0 }] : []
+    return projected && projected.distance <= radius && coverageContains(projected.coordinate, baseline.coverage!, radius) ? [{ ...projected, position: position(projected.along), covered: [] as number[], remaining: 0, score: 0 }] : []
   })
   const memberships = points.map(() => [] as number[])
   candidates.forEach((candidate, c) => {

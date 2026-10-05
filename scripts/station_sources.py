@@ -64,6 +64,33 @@ KR_STATION_LINES = {
     "장항선": "korail-janghang-line",
     "충북선": "korail-chungbuk-line",
     "호남선": "korail-honam-line",
+    "전라선": "korail-jeolla-line",
+    "경전선": "korail-gyeongjeon-line",
+    "동해선": "korail-donghae-line",
+    "동해남부선": "korail-donghae-line",
+    "동해본선": "korail-donghae-line",
+    "영동선": "korail-yeongdong-line",
+    "태백선": "korail-taebaek-line",
+    "경북선": "korail-gyeongbuk-line",
+    "대구선": "korail-daegu-line",
+    "광주선": "korail-gwangju-line",
+    "정선선": "korail-jeongseon-line",
+    "진해선": "korail-jinhae-line",
+    "목포보성선": "kr-mokpo-boseong-line",
+}
+# Related-line labels can describe passenger services using another facility.
+# This source labels the Gwangju branch as Honam; never infer that ownership.
+# Other records still require build_baseline's 300m owned-track cross-check.
+KR_STATION_LINE_EXCLUSIONS = {
+    "광주": {"호남선"},
+    "극락강": {"호남선"},
+}
+# Membership comes from the official facility project page, not related labels.
+HONAM_HIGH_SPEED_MEMBERSHIP_SOURCE = ("https://www.kr.or.kr/sub/info.do?m=05010202", KR, None)
+KR_EXPLICIT_FACILITY_STATIONS = {
+    **{name: ("kr-honam-high-speed", HONAM_HIGH_SPEED_MEMBERSHIP_SOURCE)
+       for name in ("오송", "공주", "익산", "정읍", "광주송정")},
+    "광주": ("korail-gwangju-line", ("https://www.ktdb.go.kr/DATA/pblcte/20250805092141083.pdf", "한국교통연구원 국가교통DB", None)),
 }
 # 경의중앙선 file rows on the Seoul Station branch only.
 GYEONGUI_BRANCH_ONLY = {"서울", "신촌"}
@@ -133,9 +160,19 @@ def parse(kind: str, rows: list[list[str]], line_id: str | None) -> list[dict]:
         assert header[1] == "위도좌표" and header[3] == "관련노선" and header[5] == "역이름" and header[8] == "경도좌표", header
         for row in body:
             related = {part.strip() for part in row[3].split(",")}
+            excluded = KR_STATION_LINE_EXCLUSIONS.get(normalize(row[5]), set())
+            emitted = set()
             for label, target in KR_STATION_LINES.items():
-                if label in related:
+                if label in related and label not in excluded and target not in emitted:
                     out.append({"lineId": target, "name": row[5], "code": None, "coordinate": _point(row[8], row[1])})
+                    emitted.add(target)
+            membership = KR_EXPLICIT_FACILITY_STATIONS.get(normalize(row[5]))
+            if membership is not None:
+                target, source = membership
+                if target not in emitted:
+                    out.append({"lineId": target, "name": row[5], "code": None,
+                                "coordinate": _point(row[8], row[1]),
+                                "nameSourceName": source[1], "nameSourceUrl": source[0]})
     else:
         raise ValueError(kind)
     return out

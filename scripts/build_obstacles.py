@@ -11,33 +11,34 @@ uploaded with the static site. Tiles follow docs/api-contract.md.
 import argparse
 import json
 import math
-import shutil
+import re
 from pathlib import Path
 
 import osmium
 from shapely.geometry import LineString, MultiPolygon, Polygon, box, mapping
 from shapely.prepared import prep
 
-from build_baseline import REFERENCE_BBOX as BBOX, DATA, DIGITS, OSM_DATE, OSM_SHA, OSM_URL, check_hash
+from build_baseline import DATA, DIGITS, OSM_DATE, OSM_SHA, OSM_URL, check_hash
+from coverage_scope import BBOX, SCOPE, extent
 
-ORIGIN = (126.0, 36.5)
-TILE = 0.02
+ORIGIN = tuple(SCOPE['origin'])
+TILE = SCOPE['tileSize']
 SOURCE_NAME = "OpenStreetMap contributors (Geofabrik 추출)"
 X_RANGE = (round((BBOX[0] - ORIGIN[0]) / TILE), round((BBOX[2] - ORIGIN[0]) / TILE) - 1)
 Y_RANGE = (round((BBOX[1] - ORIGIN[1]) / TILE), round((BBOX[3] - ORIGIN[1]) / TILE) - 1)
 CLIPPED = {"waterway": True, "building": False}
 
 
-def tile_box(x: int, y: int):
-    return box(round(ORIGIN[0] + x * TILE, 10), round(ORIGIN[1] + y * TILE, 10),
-               round(ORIGIN[0] + (x + 1) * TILE, 10), round(ORIGIN[1] + (y + 1) * TILE, 10))
+def tile_box(x: int, y: int, tile=TILE):
+    return box(round(ORIGIN[0] + x * tile, 10), round(ORIGIN[1] + y * tile, 10),
+               round(ORIGIN[0] + (x + 1) * tile, 10), round(ORIGIN[1] + (y + 1) * tile, 10))
 
 
-def tile_range(bounds) -> list[tuple[int, int]]:
-    x0 = max(X_RANGE[0], math.floor((bounds[0] - ORIGIN[0]) / TILE))
-    x1 = min(X_RANGE[1], math.floor((bounds[2] - ORIGIN[0]) / TILE))
-    y0 = max(Y_RANGE[0], math.floor((bounds[1] - ORIGIN[1]) / TILE))
-    y1 = min(Y_RANGE[1], math.floor((bounds[3] - ORIGIN[1]) / TILE))
+def tile_range(bounds, tile=TILE) -> list[tuple[int, int]]:
+    x0 = max(0, math.floor((bounds[0] - ORIGIN[0]) / tile))
+    x1 = min(round((BBOX[2] - ORIGIN[0]) / tile) - 1, math.floor((bounds[2] - ORIGIN[0]) / tile))
+    y0 = max(0, math.floor((bounds[1] - ORIGIN[1]) / tile))
+    y1 = min(round((BBOX[3] - ORIGIN[1]) / tile) - 1, math.floor((bounds[3] - ORIGIN[1]) / tile))
     return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
 
 
@@ -93,7 +94,7 @@ class ObstacleHandler(osmium.SimpleHandler):
     def __init__(self, kinds: set[str]) -> None:
         super().__init__()
         self.kinds = kinds
-        self.extent = box(*BBOX)
+        self.extent = extent()
         self.features: dict[str, list] = {kind: [] for kind in kinds}
 
     def _keep(self, geometry) -> bool:
@@ -146,8 +147,18 @@ class ObstacleHandler(osmium.SimpleHandler):
 
 def build_tiles(kind: str, features: list) -> dict[tuple[int, int], list[dict]]:
     tiles: dict[tuple[int, int], list[dict]] = {}
+    scope_shape = extent()
+    scope_prepared = prep(scope_shape)
+    tile = SCOPE.get('obstacleTileSizes', {}).get(kind, TILE)
     for oid, geometry in features:
-        cells = tile_range(geometry.bounds)
+        if not scope_prepared.intersects(geometry):
+            continue
+        if CLIPPED[kind]:
+            if not geometry.is_valid:
+                geometry = geometry.buffer(0)
+            geometry = geometry.intersection(scope_shape)
+        cells = tile_range(geometry.bounds, tile)
+        cells = [cell for cell in cells if scope_prepared.intersects(tile_box(*cell, tile))]
         if not cells:
             continue
         if CLIPPED[kind]:
@@ -155,7 +166,7 @@ def build_tiles(kind: str, features: list) -> dict[tuple[int, int], list[dict]]:
                 geometry = geometry.buffer(0)
             index = 0
             for cell in cells:
-                piece = geometry.intersection(tile_box(*cell))
+                piece = geometry.intersection(tile_box(*cell, tile))
                 for part in simple_parts(piece):
                     shape = encode(part)
                     if shape is None:
@@ -168,7 +179,7 @@ def build_tiles(kind: str, features: list) -> dict[tuple[int, int], list[dict]]:
                 continue
             if len(cells) > 1:
                 prepared = prep(geometry)
-                cells = [cell for cell in cells if prepared.intersects(tile_box(*cell))]
+                cells = [cell for cell in cells if prepared.intersects(tile_box(*cell, tile))]
             for cell in cells:
                 tiles.setdefault(cell, []).append({"id": oid, "kind": kind, "geometry": shape})
     return tiles
@@ -176,23 +187,39 @@ def build_tiles(kind: str, features: list) -> dict[tuple[int, int], list[dict]]:
 
 def write_set(kind: str, tiles: dict) -> dict:
     root = DATA / "obstacles" / kind
+    parent = (DATA / 'obstacles').resolve()
+    if kind not in CLIPPED or root.resolve().parent != parent:
+        raise ValueError(f'Unsafe obstacle output: {root}')
     if root.exists():
-        shutil.rmtree(root)
-    (root / "tiles").mkdir(parents=True)
+        if root.is_symlink() or any(path.is_symlink() or path.name not in {'index.json', 'tiles'} or path.resolve().parent != root.resolve() for path in root.iterdir()):
+            raise ValueError(f'Unowned obstacle output contents: {root}')
+        tile_dir = root / 'tiles'
+        if tile_dir.exists() and any(path.is_symlink() or not path.is_file() or not re.fullmatch(r'\d+_\d+\.json', path.name) or path.resolve().parent != tile_dir.resolve() for path in tile_dir.iterdir()):
+            raise ValueError(f'Unowned tile output contents: {tile_dir}')
+        # Keep the directories: Windows readers can temporarily hold directory
+        # handles while Vite watches these generated assets.
+        if tile_dir.exists():
+            for path in tile_dir.iterdir():
+                path.unlink()
+        index_path = root / 'index.json'
+        if index_path.exists():
+            index_path.unlink()
+    (root / "tiles").mkdir(parents=True, exist_ok=True)
     index_tiles = {}
-    for x in range(X_RANGE[0], X_RANGE[1] + 1):
-        for y in range(Y_RANGE[0], Y_RANGE[1] + 1):
+    tile = SCOPE.get('obstacleTileSizes', {}).get(kind, TILE)
+    for x in range(round((BBOX[2] - ORIGIN[0]) / tile)):
+        for y in range(round((BBOX[3] - ORIGIN[1]) / tile)):
             items = sorted(tiles.get((x, y), []), key=lambda item: item["id"])
             key = f"{x}_{y}"
             if not items:
-                index_tiles[key] = {"count": 0}
                 continue
             text = "[\n" + ",\n".join(json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in items) + "\n]\n"
             data = text.encode("utf-8")
             (root / "tiles" / f"{key}.json").write_bytes(data)
             index_tiles[key] = {"count": len(items), "bytes": len(data)}
     index = {
-        "schemaVersion": 1, "kind": kind, "tileSize": TILE, "origin": list(ORIGIN), "clipped": CLIPPED[kind],
+        "schemaVersion": 1, "kind": kind, "tileSize": tile, "origin": list(ORIGIN), "clipped": CLIPPED[kind],
+        "coverageMode": "observed-features-only", "scope": SCOPE,
         "sourceName": SOURCE_NAME, "sourceUrl": OSM_URL, "sourceDate": OSM_DATE, "tiles": index_tiles,
     }
     (root / "index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")

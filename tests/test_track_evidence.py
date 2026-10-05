@@ -62,9 +62,9 @@ class TrackEvidenceTest(unittest.TestCase):
 
     def test_baseline_partition_scope_and_way_identity_must_match(self):
         selected, _, _ = evidence.validate_inputs(self.tracks, self.lines, self.audit)
-        self.assertEqual(len(selected), 546)
+        self.assertEqual(len(selected), 1145)
         self.assertEqual(Counter(row["category"] for row in selected),
-                         {"unresolved": 406, "unnamed_adjacent_to_mapped": 73, "existing_line_residual": 67})
+                         {"unresolved": 787, "unnamed_adjacent_to_mapped": 317, "existing_line_residual": 41})
         for case in ("missing", "way", "source", "counts", "mapped", "duplicate", "scope"):
             with self.subTest(case=case):
                 tracks, lines, audit = copy.deepcopy((self.tracks, self.lines, self.audit))
@@ -160,7 +160,7 @@ class TrackEvidenceTest(unittest.TestCase):
         audited = {row["trackId"]: row for row in selected}
         self.assertEqual({r["trackId"] for r in result["rows"]}, {r["trackId"] for r in selected})
         self.assertEqual(Counter(r["category"] for r in result["rows"]), evidence.TARGET_COUNTS)
-        self.assertEqual(len(result["rows"]), 546)
+        self.assertEqual(len(result["rows"]), 1145)
         self.assertEqual(result["osmSha256"], evidence.OSM_SHA)
         self.assertEqual(result["sourceDate"], evidence.OSM_DATE)
         self.assertEqual(result["inputHashEncoding"], evidence.INPUT_HASH_ENCODING)

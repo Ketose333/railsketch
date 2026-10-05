@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import scope from '../data/coverage-scope.json'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bboxTileKeys, buildRoadGraph, edgeSlice, findRoadPath, isRoadAbort, parseRoadIndex, parseRoadTile, projectToRoad, readBody, RoadRouteError, RoadTileStore, ROAD_KINDS, ROAD_LIMITS, ROAD_SOURCE_SHA256, selectionBbox, shortestRoadPath, simplifyPath, type RoadEdgeRow, type RoadIndex, type RoadLimits, type RoadTile } from './roads'
+import { bboxTileKeys, buildRoadGraph, edgeSlice, findRoadPath, isRoadAbort, parseRoadIndex, parseRoadTile, projectToRoad, readBody, RoadRouteError, RoadTileStore, ROAD_KINDS, ROAD_LIMITS, ROAD_SOURCE_SHA256, ROAD_BBOX, ROAD_ORIGIN, ROAD_TILE_SIZE, selectionBbox, shortestRoadPath, simplifyPath, type RoadEdgeRow, type RoadIndex, type RoadLimits, type RoadTile } from './roads'
 import type { Coordinate } from '../types'
 
 const E6 = 1_000_000
@@ -12,7 +13,7 @@ const edge = (way: number, segment: number, from: number, to: number, shape: num
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 
 /** 타일 키별 nodes/edges 로 색인·타일 본문을 만든다(실제 생성기와 같은 compact 형식). */
-function fixture(tiles: Record<string, { nodes: FixtureNode[]; edges: RoadEdgeRow[] }>, tileSize = 0.04) {
+function fixture(tiles: Record<string, { nodes: FixtureNode[]; edges: RoadEdgeRow[] }>, tileSize = ROAD_TILE_SIZE) {
   const bodies: Record<string, string> = {}
   const metas: RoadIndex['tiles'] = {}
   for (const [key, tile] of Object.entries(tiles)) {
@@ -20,7 +21,7 @@ function fixture(tiles: Record<string, { nodes: FixtureNode[]; edges: RoadEdgeRo
     bodies[key] = text
     metas[key] = { edges: tile.edges.length, nodes: tile.nodes.length, bytes: new TextEncoder().encode(text).byteLength, sha256: sha(text) }
   }
-  const index = { schemaVersion: 1, kind: 'road-reference', bbox: [126.1, 36.7, 127.9, 38.3], origin: [126, 36.5], tileSize, sourceName: 'OSM', sourceUrl: 'https://download.geofabrik.de/asia/south-korea.html', sourceDate: '2026-09-28', sourceSha256: ROAD_SOURCE_SHA256, license: 'ODbL-1.0', roadKinds: [...ROAD_KINDS], nodeFields: ['id', 'lonE6', 'latE6'], edgeFields: ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape'], coordinateScale: E6, tiles: metas }
+  const index = { schemaVersion: 1, kind: 'road-reference', coverageMode: 'observed-features-only', scope, bbox: ROAD_BBOX, origin: ROAD_ORIGIN, tileSize, sourceName: 'OSM', sourceUrl: 'https://download.geofabrik.de/asia/south-korea.html', sourceDate: '2026-09-28', sourceSha256: ROAD_SOURCE_SHA256, license: 'ODbL-1.0', roadKinds: [...ROAD_KINDS], nodeFields: ['id', 'lonE6', 'latE6'], edgeFields: ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape'], coordinateScale: E6, tiles: metas }
   return { index, bodies }
 }
 function server(files: Record<string, string>, log: string[] = []) {
@@ -34,10 +35,10 @@ const files = (fx: ReturnType<typeof fixture>) => ({ 'index.json': JSON.stringif
 const limits = (overrides: Partial<RoadLimits> = {}): RoadLimits => ({ ...ROAD_LIMITS, ...overrides })
 const signal = () => new AbortController().signal
 
-// 격자 (31,13) = 경도 127.24~127.28, 위도 37.02~37.06 (origin 126/36.5, 0.04°)
+// 전국 격자 (37,58), origin 124.24/32.32, 0.08°.
 // 사다리: 1-2-3 아래 도로, 4-5-6 위 도로, 1-4·3-6 연결. 2-5 는 다리(공유 노드 없음, 별도 노드 7·8).
 const ladder = () => fixture({
-  '31_13': {
+  '37_58': {
     nodes: [node(1, 127.250, 37.030), node(2, 127.260, 37.030), node(3, 127.270, 37.030), node(4, 127.250, 37.040), node(5, 127.260, 37.040), node(6, 127.270, 37.040), node(7, 127.2605, 37.025), node(8, 127.2605, 37.045)],
     edges: [edge(10, 0, 1, 2), edge(10, 1, 2, 3, [5000, 0]), edge(20, 0, 4, 5), edge(20, 1, 5, 6), edge(30, 0, 1, 4), edge(40, 0, 3, 6), edge(50, 0, 7, 8)],
   },
@@ -49,15 +50,15 @@ describe('road index and tile parsing', () => {
     expect(() => parseRoadIndex(index)).not.toThrow()
     expect(() => parseRoadIndex({ ...index, sourceSha256: '0'.repeat(64) })).toThrow('원천')
     expect(() => parseRoadIndex({ ...index, roadKinds: ['motorway'] })).toThrow('형식')
-    expect(() => parseRoadIndex({ ...index, tiles: { '../x': index.tiles['31_13'] } })).toThrow()
-    expect(() => parseRoadIndex({ ...index, tiles: { '-1_3': index.tiles['31_13'] } })).toThrow()
-    const meta = index.tiles['31_13']
-    const tile = JSON.parse(bodies['31_13'])
-    expect(parseRoadTile(tile, '31_13', meta).edges).toHaveLength(7)
-    expect(() => parseRoadTile(tile, '31_14', meta)).toThrow()
-    expect(() => parseRoadTile({ ...tile, edges: [[10, 0, 1, 999, 0, 0, 0, 0, []], ...tile.edges.slice(1)] }, '31_13', meta)).toThrow('도로 구간')
-    expect(() => parseRoadTile({ ...tile, nodes: [[2 ** 53, 0, 0], ...tile.nodes.slice(1)] }, '31_13', meta)).toThrow('노드')
-    expect(() => parseRoadTile({ ...tile, edges: [[10, 0, 1, 2, 0, 0, 0, 0, [1]], ...tile.edges.slice(1)] }, '31_13', meta)).toThrow()
+    expect(() => parseRoadIndex({ ...index, tiles: { '../x': index.tiles['37_58'] } })).toThrow()
+    expect(() => parseRoadIndex({ ...index, tiles: { '-1_3': index.tiles['37_58'] } })).toThrow()
+    const meta = index.tiles['37_58']
+    const tile = JSON.parse(bodies['37_58'])
+    expect(parseRoadTile(tile, '37_58', meta).edges).toHaveLength(7)
+    expect(() => parseRoadTile(tile, '37_59', meta)).toThrow()
+    expect(() => parseRoadTile({ ...tile, edges: [[10, 0, 1, 999, 0, 0, 0, 0, []], ...tile.edges.slice(1)] }, '37_58', meta)).toThrow('도로 구간')
+    expect(() => parseRoadTile({ ...tile, nodes: [[2 ** 53, 0, 0], ...tile.nodes.slice(1)] }, '37_58', meta)).toThrow('노드')
+    expect(() => parseRoadTile({ ...tile, edges: [[10, 0, 1, 2, 0, 0, 0, 0, [1]], ...tile.edges.slice(1)] }, '37_58', meta)).toThrow()
   })
 })
 
@@ -68,12 +69,12 @@ describe('road tile store limits', () => {
     const store = new RoadTileStore(server(files(fx), log), '/data/roads/')
     expect(log).toEqual([])
     const index = await store.loadIndex(signal())
-    await store.loadTiles(index, ['31_13'], signal())
-    expect(log).toEqual(['/data/roads/index.json', '/data/roads/31_13.json'])
-    await store.loadTiles(index, ['31_13'], signal())
+    await store.loadTiles(index, ['37_58'], signal())
+    expect(log).toEqual(['/data/roads/index.json', '/data/roads/37_58.json'])
+    await store.loadTiles(index, ['37_58'], signal())
     expect(log).toHaveLength(2)
-    const tampered = new RoadTileStore(server({ ...files(fx), '31_13.json': fx.bodies['31_13'].replace('127250000', '127250001') }), '/data/roads/')
-    await expect(tampered.loadTiles(await tampered.loadIndex(signal()), ['31_13'], signal())).rejects.toThrow('해시')
+    const tampered = new RoadTileStore(server({ ...files(fx), '37_58.json': fx.bodies['37_58'].replace('127250000', '127250001') }), '/data/roads/')
+    await expect(tampered.loadTiles(await tampered.loadIndex(signal()), ['37_58'], signal())).rejects.toThrow('해시')
   })
 
   it('caps the summed response body without trusting headers', async () => {
@@ -82,7 +83,7 @@ describe('road tile store limits', () => {
     const response = new Response(body, { headers: { 'content-length': '10' } })
     await expect(readBody(response, 5000, '본문 상한')).rejects.toThrow('본문 상한')
     const store = new RoadTileStore(server(files(fx)), '/data/roads/', limits({ maxBodyBytes: 100 }))
-    await expect(store.loadTiles(await store.loadIndex(signal()), ['31_13'], signal())).rejects.toThrow('4MiB')
+    await expect(store.loadTiles(await store.loadIndex(signal()), ['37_58'], signal())).rejects.toThrow('4MiB')
   })
 
   it('rejects more than 25 tiles per request', async () => {
@@ -156,8 +157,8 @@ describe('road limits under concurrency and malformed indexes (P2-1·P3)', () =>
     const fx = ladder()
     const counter = { pulled: 0 }
     const store = new RoadTileStore(async url => url.endsWith('index.json') ? new Response(JSON.stringify(fx.index)) : new Response(bigStream(3 * MiB, counter), { headers: { 'content-length': '10' } }), '/data/roads/')
-    await expect(store.loadTiles(await store.loadIndex(signal()), ['31_13'], signal())).rejects.toThrow('크기가 색인과 다릅니다')
-    expect(counter.pulled).toBeLessThan(fx.index.tiles['31_13'].bytes + 64 * 1024 + 1)
+    await expect(store.loadTiles(await store.loadIndex(signal()), ['37_58'], signal())).rejects.toThrow('크기가 색인과 다릅니다')
+    expect(counter.pulled).toBeLessThan(fx.index.tiles['37_58'].bytes + 64 * 1024 + 1)
   })
 
   it('aborts the remaining tile requests after the first failure', async () => {
@@ -237,9 +238,10 @@ describe('road graph and routing', () => {
     await expect(findRoadPath(store, [127.2605, 37.0255], [127.2501, 37.0301], signal())).rejects.toThrow('이어진 경로')
     await expect(findRoadPath(store, [127.2501, 37.0302], [127.2550, 37.0352], signal())).rejects.toThrow('100m')
     await expect(findRoadPath(store, [127.2501, 37.0302], [127.2501, 37.0302], signal())).rejects.toThrow('같은 위치')
-    await expect(findRoadPath(store, [125, 37], [125.01, 37], signal())).rejects.toThrow('범위')
+    await expect(findRoadPath(store, [121, 37], [121.01, 37], signal())).rejects.toThrow('범위')
+    await expect(findRoadPath(store, [127, 39], [127.01, 39], signal())).rejects.toThrow('범위')
     // 여유 0 이면 위쪽 우회(1-4-5-6-3)가 선택 영역 밖이라 탐색하지 않는다.
-    const rebuilt = buildRoadGraph([{ nodes: JSON.parse(fx.bodies['31_13']).nodes, edges: JSON.parse(fx.bodies['31_13']).edges.filter((row: RoadEdgeRow) => !(row[0] === 10 && row[1] === 1)) }], metric)
+    const rebuilt = buildRoadGraph([{ nodes: JSON.parse(fx.bodies['37_58']).nodes, edges: JSON.parse(fx.bodies['37_58']).edges.filter((row: RoadEdgeRow) => !(row[0] === 10 && row[1] === 1)) }], metric)
     const s = projectToRoad(rebuilt, [127.2501, 37.03], metric)!, e = projectToRoad(rebuilt, [127.2699, 37.03], metric)!
     expect(await shortestRoadPath(rebuilt, s, e, selectionBbox([127.2501, 37.03], [127.2699, 37.03], 0.005), signal())).toBeNull()
     expect(await shortestRoadPath(rebuilt, s, e, selectionBbox([127.2501, 37.03], [127.2699, 37.03], 0.01), signal())).not.toBeNull()
@@ -284,9 +286,21 @@ describe('committed road data', () => {
     expect(path.length).toBeGreaterThan(2)
     expect(path.length).toBeLessThan(2000)
     const index = await store.loadIndex(signal())
-    expect(index.tileSize).toBe(0.04)
+    expect(index.tileSize).toBe(ROAD_TILE_SIZE)
     // 가장 큰 타일 25개를 한 번에 받아도 응답 본문 합 상한(4MiB) 안에 든다.
     const largest = Object.values(index.tiles).map(tile => tile.bytes).sort((x, y) => y - x).slice(0, ROAD_LIMITS.maxTiles)
     expect(largest.reduce((sum, bytes) => sum + bytes, 0)).toBeLessThan(ROAD_LIMITS.maxBodyBytes)
+  })
+  it.each([[129.075, 35.18], [126.53, 33.5]])('accepts actual source road anchors beyond 300km near %j', async (lon, lat) => {
+    const store = new RoadTileStore(disk, '/data/roads/')
+    const index = await store.loadIndex(signal())
+    const key = `${Math.floor((lon - index.origin[0]) / index.tileSize)}_${Math.floor((lat - index.origin[1]) / index.tileSize)}`
+    const tile = (await store.loadTiles(index, [key], signal()))[0]
+    const nodes = new Map(tile.nodes.map(n => [n[0], [n[1] / E6, n[2] / E6] as Coordinate]))
+    const edge = tile.edges.find(e => e[2] !== e[3] && JSON.stringify(nodes.get(e[2])) !== JSON.stringify(nodes.get(e[3])))!
+    expect(edge).toBeDefined()
+    const a = nodes.get(edge[2])!, b = nodes.get(edge[3])!
+    const path = await findRoadPath(store, a, b, signal())
+    expect(path[0]).toEqual(a); expect(path.at(-1)).toEqual(b)
   })
 })

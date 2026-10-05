@@ -2,13 +2,23 @@ import { describe, it, expect } from 'vitest'
 import { blankScenario, parseScenario } from './scenario'
 import { getWarnings, MAX_SCAN, MAX_SHOWN } from './warnings'
 import type { ObstacleKind, ObstacleSnapshot, TileEntry, TileIndex } from './obstacleTiles'
-import type { Obstacle, TrackSegment } from '../types'
+import type { Coverage, Obstacle, TrackSegment } from '../types'
 
 const NONE: ObstacleSnapshot = {}
 const tileIndex = (kind: ObstacleKind, tiles: TileIndex['tiles'], clipped = kind === 'waterway'): TileIndex => ({ schemaVersion: 1, kind, tileSize: 0.02, origin: [126, 36.5], clipped, sourceName: '테스트', sourceUrl: 'https://example.org', sourceDate: '2026-01-01', tiles })
 const ready = (kind: ObstacleKind, tiles: Record<string, TileEntry | { count: number }>): ObstacleSnapshot => ({ [kind]: { status: 'ready', index: tileIndex(kind, Object.fromEntries(Object.entries(tiles).map(([key, value]) => [key, { count: 'count' in value ? value.count : 1 }]))), tiles: new Map(Object.entries(tiles).filter((entry): entry is [string, TileEntry] => 'state' in entry[1])) } })
 const loaded = (...items: Obstacle[]): TileEntry => ({ state: 'loaded', items })
 const box = (id: string, kind: ObstacleKind, x0: number, y0: number, x1: number, y1: number): Obstacle => ({ id, kind, geometry: { type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } })
+
+it('marks interior source gaps unknown and skips crossing checks for the whole affected segment', () => {
+  const scenario = blankScenario('scope-gap')
+  scenario.routes[0].geometry.coordinates = [[126.1, 36.5], [126.9, 36.5]]
+  const coverage: Coverage = { schemaVersion: 1, regionId: 'south-korea', label: '전국', bbox: [126, 36, 127, 37], asOf: '2026-10-05', completeness: 'draft', reviewedSources: [], sourceBoundary: { sourceUrl: 'https://example.org', retrievedAt: '2026-10-05', sourceSha256: 'a'.repeat(64), geometry: { type: 'MultiPolygon', coordinates: [[[[126, 36], [127, 36], [127, 37], [126, 37], [126, 36]], [[126.4, 36.4], [126.6, 36.4], [126.6, 36.6], [126.4, 36.6], [126.4, 36.4]]]] } } }
+  const tracks: TrackSegment[] = [{ id: 'in-gap', railway: 'rail', osmWayId: 1, geometry: { type: 'LineString', coordinates: [[126.5, 36.2], [126.5, 36.8]] }, sourceName: 'test', sourceUrl: 'https://example.org', sourceDate: '2026-10-05' }]
+  const warnings = getWarnings(scenario, tracks, NONE, true, coverage)
+  expect(warnings.some(warning => warning.id.startsWith('outside-segments-') && warning.severity === 'unknown')).toBe(true)
+  expect(warnings.some(warning => warning.type === 'planar_crossing')).toBe(false)
+})
 
 describe('scenario import', () => {
   it('rejects invalid coordinates and oversized arrays', () => {

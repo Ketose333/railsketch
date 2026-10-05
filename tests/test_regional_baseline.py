@@ -18,10 +18,12 @@ class RegionalBaselineTest(unittest.TestCase):
     def read(self, name):
         return json.loads((ROOT / "public/data" / name).read_text(encoding="utf-8"))
 
-    def test_rail_expansion_does_not_expand_reference_tiles(self):
+    def test_rail_and_reference_tiles_share_national_scope(self):
         coverage = self.read("coverage.json")
-        self.assertEqual(coverage["bbox"], [126.1, 36.26, 127.92, 38.3])
-        self.assertEqual(coverage["referenceBbox"], [126.1, 36.7, 127.9, 38.3])
+        self.assertEqual(coverage["bbox"], list(baseline.BBOX))
+        self.assertEqual(coverage["referenceBbox"], coverage["bbox"])
+        self.assertEqual(coverage["regionId"], "south-korea")
+        self.assertNotIn("radialScope", coverage)
         self.assertEqual(build_obstacles.BBOX, baseline.REFERENCE_BBOX)
         self.assertEqual(build_roads.BBOX, baseline.REFERENCE_BBOX)
         self.assertEqual(self.read("roads/index.json")["bbox"], coverage["referenceBbox"])
@@ -37,6 +39,16 @@ class RegionalBaselineTest(unittest.TestCase):
         self.assertEqual(lines["gtx-a-north"]["serviceId"], "gtx-a")
         self.assertEqual(lines["gtx-a-suseo-dongtan"]["serviceId"], "gtx-a")
         self.assertNotEqual(lines["gtx-a-north"]["id"], lines["gtx-a-suseo-dongtan"]["id"])
+
+    def test_national_city_station_counts_and_missing_donghae_stop_are_evidenced(self):
+        stations = self.read("stations.json")
+        expected = {"gwangju-metro-1": 20, "daegu-metro-1": 35, "daegu-metro-2": 29, "daegu-metro-3": 30, "korail-daegyeong": 8,
+                    "busan-metro-1": 40, "busan-metro-2": 43, "busan-metro-3": 17, "busan-metro-4": 14, "busan-gimhae-lrt": 21, "korail-donghae-metro": 23}
+        for line, count in expected.items():
+            self.assertEqual(len([s for s in stations if line in s["lineIds"]]), count, line)
+        missing = next(s for s in stations if s["id"] == "osm-korail-donghae-metro-7461024100")
+        self.assertEqual(missing["name"], "부산원동")
+        self.assertIn("nttNo=7509", missing["nameSourceUrl"])
 
     def test_gtx_a_service_halves_share_identity_but_not_tracks_stations_or_endpoints(self):
         lines = {row["id"]: row for row in self.read("rail-lines.json")}

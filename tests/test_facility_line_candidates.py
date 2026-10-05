@@ -20,18 +20,18 @@ class FacilityLineCandidatesTest(unittest.TestCase):
         committed = json.loads((ROOT / "docs/audit/facility-line-candidates.json").read_text(encoding="utf-8"))
         self.assertEqual(generated, committed)
         summary = generated["summary"]
-        self.assertEqual(summary["pendingTrackCount"], 546)
-        self.assertEqual(summary["candidateTrackCount"], 175)
+        self.assertEqual(summary["pendingTrackCount"], 1145)
+        self.assertEqual(summary["candidateTrackCount"], 0)
         self.assertEqual(summary["ordinaryCandidateCount"], 0)
-        self.assertEqual(summary["boundaryTrimRemovedCandidateCount"], 162)
-        self.assertEqual(summary["boundaryTrimSplitCandidateCount"], 13)
+        self.assertEqual(summary["boundaryTrimRemovedCandidateCount"], 0)
+        self.assertEqual(summary["boundaryTrimSplitCandidateCount"], 0)
         self.assertTrue(all("assignedLineId" not in row for row in generated["candidates"]))
         self.assertTrue(all(row["candidateLineIds"] for row in generated["candidates"]))
 
     def test_boundary_split_candidates_remain_outside_public_ownership(self):
         report = build_report(ROOT)
         split_rows = [row for row in report["candidates"] if row["segmentKind"] == "boundary_trim_split"]
-        self.assertEqual(len(split_rows), 13)
+        self.assertEqual(len(split_rows), 0)
         for row in split_rows:
             self.assertTrue(set(row["candidateLineIds"]) & set(row["sameWayMappedLineIds"]))
             self.assertTrue(set(row["candidateLineIds"]) & set(row["boundaryTrimLineIds"]))
@@ -39,7 +39,7 @@ class FacilityLineCandidatesTest(unittest.TestCase):
     def test_removed_candidate_tracks_are_supported_by_boundary_trim_evidence(self):
         report = build_report(ROOT)
         removed_rows = [row for row in report["candidates"] if row["segmentKind"] == "boundary_trim_removed"]
-        self.assertEqual(len(removed_rows), 162)
+        self.assertEqual(len(removed_rows), 0)
         for row in removed_rows:
             self.assertTrue(set(row["candidateLineIds"]) & set(row["boundaryTrimLineIds"]))
 

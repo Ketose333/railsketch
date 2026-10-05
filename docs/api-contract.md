@@ -23,27 +23,25 @@
 
 ## 범위
 
-1단계 기준망 범위는 **수도권 전체**다(초기 서울역 반경 파일럿에서 확장). 서울·인천·경기에 걸치는 도시철도·광역철도·일반철도·고속철도의 운영·공사 중·승인·기본계획·망 계획·구상 노선을 조사한다. **수도권 전철로 운행되는 노선은 도 경계 밖 운행 구간(예: 춘천·천안·아산 방면)까지 포함**하고, 그 밖의 일반·고속철도는 `coverage.bbox` 안 구간만 싣는다. 실제 bbox는 WGS84 사각형으로 데이터 단계에서 확정해 `coverage.json`에 기록한다. 지역 변경은 데이터 파일 교체로 가능해야 한다. 가상 노선 편집 유형과 분석 범위는 도시철도에 한정한다.
+현재 기준망 추출 범위는 **대한민국 전국**이다(2026-10-05 사용자 요청). 공식 운영·시설 원장과 해시 고정 OSM 원천을 대조하여 수록하며, 도시철도·광역철도·일반철도·고속철도를 구분한다. 전국 계획·공사 사업의 전수 원장이나 측량 수준의 선형을 보장하지 않는다. `coverage.sourceBoundary`가 실제 원천 추출 범위이고 `coverage.bbox`는 타일 격자의 외곽 사각형이다. 범위 밖 구간은 판정 불가다. 수도권과 충청권에 한정했던 이전 범위 기록은 이 문서의 변경 이력이며 최신 계약은 아래 전국 범위 확장 절을 따른다.
 
 **크기 제약(Cloudflare Pages Free):** 파일당 25MiB 한도 아래, 초기 로드 파일(`coverage`·`rail-lines`·`stations`·`track-segments`)은 **합계 gzip 전 15MB 이하**를 목표로 한다. 좌표는 소수 6자리 이하로 반올림한다. 전체 정적 파일 수는 2만 개 미만이어야 한다.
 
 ## 데이터 파일
 
-`public/data/coverage.json`:
+`public/data/coverage.json`의 실제 구조는 [현재 자료](../public/data/coverage.json)를 참조한다.
 
-```json
-{
-  "schemaVersion": 1,
-  "regionId": "seoul-capital-area",
-  "label": "수도권",
-  "bbox": [126.3, 36.7, 127.8, 38.1],
-  "asOf": "YYYY-MM-DD",
-  "completeness": "draft",
-  "reviewedSources": []
-}
-```
+| 필드 | 현재 계약 |
+| --- | --- |
+| schemaVersion | 1 |
+| regionId / label | `south-korea` / 대한민국 전국 철도 |
+| bbox / referenceBbox | `[124.24,32.32,132.4,38.72]`, 철도·참고 자료의 공통 타일 외곽 |
+| sourceBoundary | 필수. URL·취득일·SHA256·WGS84 MultiPolygon. 고정 `src/data/source-boundary.json`과 일치 |
+| asOf | 원장의 확인일 중 가장 늦은 ISO 날짜 |
+| completeness | `draft` 또는 `reviewed`, 현재 `draft` |
+| reviewedSources | 확인한 원천 URL 배열, 전수성 인증 목록이 아님 |
 
-위 bbox는 데이터 검증 전의 **예시 값**이다. 지도·출시 문구에 검증된 범위로 쓰지 않는다. `completeness`는 `draft | reviewed`.
+서버·브라우저 모두 `south-korea`에서 sourceBoundary가 없거나 잘못되면 범위 자료를 사용할 수 없게 한다. bbox만으로 원천 영역을 판단하지 않는다.
 
 `public/data/rail-lines.json`은 다음 객체의 배열이다. 선형은 WGS84 GeoJSON `LineString` 또는 `null`이다. 위치 자료가 없는 실제 노선도 목록에 남긴다.
 
@@ -73,7 +71,7 @@
 | 세트 | 경로 | 저장소 커밋 | 비고 |
 | --- | --- | --- | --- |
 | 하천 | `public/data/obstacles/waterway/` | 예 | 타일 경계로 **절단**해 수록 |
-| 건물 | `public/data/obstacles/building/` | **아니오**(`.gitignore`) | 약 62만 개·140MB 규모라 생성물로 취급. 원천 해시로 재생성하고 배포 시 정적 파일로 함께 업로드. 없으면 건물 검사 `판정 불가` |
+| 건물 | `public/data/obstacles/building/` | **아니오**(`.gitignore`) | 전국 원천 1,354,564개·타일 합계333,980,763 bytes. 원천 해시로 재생성하고 배포 시 함께 업로드. 없으면 건물 검사 `판정 불가` |
 
 각 세트의 `index.json`:
 
@@ -81,8 +79,9 @@
 {
   "schemaVersion": 1,
   "kind": "waterway",
-  "tileSize": 0.02,
-  "origin": [126.0, 36.5],
+  "tileSize": 0.08,
+  "origin": [124.24, 32.32],
+  "coverageMode": "observed-features-only",
   "clipped": true,
   "sourceName": "OpenStreetMap contributors (Geofabrik 추출)",
   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
@@ -90,6 +89,8 @@
   "tiles": { "x_y": { "count": 123, "bytes": 45678 } }
 }
 ```
+
+전국 색인의 `scope`는 `src/data/coverage-scope.json` 전체 객체와 같아야 한다(예시에서는 생략). 건물의 `tileSize`는0.02다. 배포 검사는 종류별 격자·원점·scope·coverageMode를 확인해 이전 지역 자료가 섞인 빌드를 거부한다. 이번 실측은 건물10,656타일(최대1,731,060 bytes), 수계1,853타일(합계55,313,510 bytes·최대327,692 bytes), 도로1,813타일(합계41,558,983 bytes)이다.
 
 타일 키 `x_y`는 `x = floor((lon - origin[0]) / tileSize)`, `y = floor((lat - origin[1]) / tileSize)`의 정수다. 파일은 `{세트}/tiles/{x}_{y}.json`이며 `{id, kind, geometry}` 객체의 배열이다(출처 필드는 index의 공통값을 따르고 개별 객체에 반복하지 않는다). `kind`는 세트의 `kind`와 같고, `geometry`는 WGS84 GeoJSON `LineString | Polygon | MultiPolygon`이다. `clipped:true` 세트(하천)는 도형을 타일 경계로 잘라 넣으며, 잘린 조각은 허용 타입으로 분해하고 `id`를 `{원id}#{n}`으로 둔다. `clipped:false` 세트(건물)는 잘라내지 않고 **겹치는 모든 타일에 같은 `id`로 중복 수록**하며, 소비자는 `id`로 중복을 제거한다. 세트 `index.json`을 읽지 못하면 그 종류 전체를 `판정 불가`로 표시하고, 원인(예: 건물 자료 미포함 빌드)을 사용자에게 알린다. `tiles`에 없는 키는 **검사한 결과 장애물 0개인 빈 타일**이 아니라 **자료 없음**으로 취급한다; 자료를 확인했고 비어 있는 타일은 `{count:0}`로 index에 명시하고 파일은 만들지 않는다. 타일 파일 하나는 2MB 이하를 목표로 하며, `tileSize`는 데이터 단계에서 실측 후 조정할 수 있다.
 
@@ -281,3 +282,14 @@ Ctrl/Cmd+Z는 실행 취소, Ctrl/Cmd+Shift+Z와 Ctrl+Y는 다시 실행이다. 
 최종 출력 약칭이 숫자와 호선만으로 구성되면 환승 배지에는 숫자만 표시하고 가로·세로가 같은 원을 사용한다. 지역 구분이 필요한 이름과 다른 계통 이름은 구분 정보를 유지하는 알약으로 표시한다. 모든 배지 글자는 실측 글자 경계의 중심을 도형 중심에 맞추고 채움 색에 대비되는 글자색을 사용한다. 배지는 역 칸의 폭에 맞춰 줄바꿈하며 환승 노선을 생략하지 않는다.
 
 한국철도공사 공식 수도권 노선도와 대조한 119개 환승 그룹의 263개 시설 ID를 명시 등록한다. 서울역 등 이명 시설도 포함하며 같은 이름이나 근접 위치만으로 시설을 합치지 않는다. 공식 근거와 제외 범위는 docs/audit/transfer-station-complexes.md에 기록한다. 원장의 기존 단일 시설 ID에 수록된 복수 노선도 보존한다. 이 등록은 전국 일반·고속철도 환승 시설의 전수성 인증이 아니다.
+
+
+## 대한민국 전국 범위 확장 (#15, 2026-10-05)
+
+사용자 요청에 따라 수도권·충청권 직사각형과 광주권 300km 후보 범위를 대한민국 전국 원천 추출 범위로 대체한다. 철도·도로·건물·수계는 동일 `src/data/coverage-scope.json` 격자 및 `src/data/source-boundary.json` 추출 경계를 사용한다. `coverage.regionId=south-korea`, `label=대한민국 전국 철도`, `completeness=draft`이며 bbox는 타일 외곽 사각형일 뿐 전수 인증이 아니다. `sourceBoundary`는 Geofabrik 공식 .poly의 원천 URL·취득일·해시·MultiPolygon을 포함한다. 취득일의 추출 경계는 해시 고정 PBF와 별도로 기록하고 경계 포함을 객체 전수성 근거로 사용하지 않는다.
+
+북한 및 원천 밖 자료는 판정 불가다. 전국 수록은 기존 선형·역의 원천 품질을 측량 수준으로 올리지 않으며, 기관 좌표/공식 선형이 미확정인 부분은 OSM 출처 또는 null을 유지한다. 기존 직사각형 경계에서 마지막 역으로 잘랐던 보정은 더 이상 적용하지 않고 실제 원천 선로를 복원한다. 근접·같은 이름으로 서로 다른 시설을 자동 합치지 않는다.
+
+장애물 색인은 원천에서 관측된 객체가 있는 타일만 제공한다. 생략된 타일은 객체 0개가 아니라 자료 미확인이다. 원천 경계에 걸친 타일은 부분 자료이며 교차 후보 발견과 전체 검사 완료를 구분한다. 새 격자와 타일 크기는 공통 설정에서 읽고 기존 정적 파일수·초기 로드·타일 크기 및 도로 탐색 상한을 지킨다. 도로는 원 OSM 노드 접속과 주요도로 선택을 유지한다.
+
+전국 격자는 같은 원점 `[124.24,32.32]`를 사용하되 도로·수계0.08°, 건물0.02°로 나눈다. 도로의 원edge/node 접속과 건물 전체 외곽을 유지하며 수계만 추출 경계와 타일에서 자른다. 건물의 작은 격자는 밀집 지역의2MB 타일 상한을 지키기 위한 것이며 검사 지리 범위를 축소하지 않는다. `south-korea` coverage는 고정 `sourceBoundary`를 반드시 포함한다. 양 끝점이 안에 있더라도 중간에 경계 밖이나 폴리곤 구멍을 통과하는 구간은 전체를 판정 불가로 표시한다. 도로 탐색도 단순화 전후의 모든 선분을 검사해 경계 밖 우회와 단순화 지름길을 거부한다.

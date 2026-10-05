@@ -1,4 +1,4 @@
-"""Curated capital-area rail line ledger (source of truth for rail-lines.json).
+"""Curated rail line ledger within the coverage (source of rail-lines.json).
 
 Every entry cites an official page or dataset that was opened and read on
 VERIFIED_AT. `sourceDate` is the publisher's own date (dataset reference date,
@@ -30,6 +30,13 @@ SEOUL_NET3 = ("https://www.seoul.go.kr/news/news_report.do?nttNo=462746", "서�
 SEOUL_NET3_LINES = ("https://www.seoul.go.kr/news/news_report.do?nttNo=459504", "서울특별시", "2026-06-10")
 KTDB_FACILITIES = ("https://www.ktdb.go.kr/DATA/pblcte/20250805092141083.pdf", "한국교통연구원 국가교통DB", None)
 DAEJEON_METRO = ("https://www.djtc.kr/kor/index.do", "대전교통공사", None)
+GWANGJU_METRO = ("https://www.grtc.co.kr/cyber?timetable=07", "광주교통공사", None)
+DAEGU_METRO = ("https://openapi.kric.go.kr/rips/M_01_01/detail.do?id=213", "대구교통공사(철도산업정보센터)", "2026-02-05")
+DAEGYEONG = ("https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=23875", "한국철도공사", "2024-12-13")
+KORAIL_OPERATING_LINES = ("https://info.korail.com/info/contents.do?key=1612", "한국철도공사", "2025-01-01")
+BUSAN_METRO = ("https://www2.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=10010101", "부산교통공사", None)
+BUSAN_GIMHAE = ("https://www.bglrt.com/00215.web", "부산김해경전철", None)
+DONGHAE_METRO = ("https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1122368&page=8", "국가철도공단", "2026-05-13")
 GYEONGGI_NET2 = ("https://gnews.gg.go.kr/news/news_detail.do?SchMonth=&SchYear=&number=202601091129534156C048&page=1&s_code=C400", "경기도", "2026-01-09")
 INCHEON_NET2 = ("https://www.incheon.go.kr/IC010205/view?curPage=88&repSeq=DOM_0000000014168594", "인천광역시", "2026-02-13")
 SEOUL_NET2_CHANGE = ("https://news.seoul.go.kr/traffic/archives/516245", "서울특별시", "2026-02-19")
@@ -119,7 +126,7 @@ LEDGER = [
          "국가철도공단 공항철도 역위치 자료로 운영 확인(서울역~인천공항2터미널). 일반·직통열차 relation을 함께 연결.",
          rel(ref=["공항철도", "AREX"], prefixes=["인천국제공항철도"])),
     line("incheon-airport-maglev", "인천공항 자기부상철도", "urban", OP, AIRPORT_MAGLEV_SOURCE,
-         "공항공사 운영 안내의 6역을 확인. OSM AM 양방향 route relation의 bbox 안 선로를 연결. 역 좌표는 국가철도공단 자기부상 역위치(15041332), 표시명은 공항공사 안내. 공항철도 승강장과 별도 시설.",
+         "공항공사 운영 안내의 6역을 확인. 고정 OSM AM 양방향 route relation의 운용 선로를 연결. 역 좌표는 국가철도공단 자기부상 역위치(15041332), 표시명은 공항공사 안내. 공항철도 승강장과 별도 시설.",
          rel(ref="AM", prefixes=["인천공항 자기부상철도"],
              additionalWayNames=["인천공항 자기부상철도"]), verified_at="2026-09-30"),
     line("incheon-metro-1", "인천 도시철도 1호선", "urban", OP, INCHEON_METRO_XY,
@@ -157,46 +164,108 @@ LEDGER = [
          rel(prefixes=["경부선 KTX: 서울"])),
     # ---------------- operating railway facilities (OSM way name tags) ----------------
     line("korail-gyeongbu", "경부선", "conventional", OP, KORAIL_METRO_LINES,
-         "코레일 광역철도 운영노선 표(경부선 서울~천안)로 운영 확인. 시설 전체 중 bbox 안 구간만 싣는다.",
-         ways("경부선")),
+         "코레일 광역철도 운영노선 표(경부선 서울~천안)로 운영 확인. 전국 고정 PBF의 운용 시설을 수록한다.",
+         ways("경부선", "경부본선")),
     line("korail-gyeongin-line", "경인선", "conventional", OP, KORAIL_METRO_LINES,
          "코레일 광역철도 운영노선 표(경인선 구로~인천)로 운영 확인.", ways("경인선")),
     line("korail-gyeongwon-line", "경원선", "conventional", OP, KORAIL_METRO_LINES,
-         "경원선 물리 시설을 백마고지까지 수록. 국가교통DB 철도망 원장의 용산~백마고지와 대조. 연천~백마고지 여객 운행은 2019년 중단되어 운행계통 연결을 만들지 않는다.", ways("경원선")),
+         "경원선 물리 시설을 백마고지까지 수록. 국가교통DB 철도망 원장의 용산~백마고지와 대조. 연천~백마고지 여객 운행은 2019년 중단되어 운행계통 연결을 만들지 않는다.", ways("경원선", "경원본선")),
     line("korail-gyeongui-line", "경의선", "conventional", OP, KORAIL_METRO_LINES,
-         "코레일 광역철도 운영노선 표(경의선 서울~도라산)로 운영 확인.", ways("경의선")),
+         "코레일 광역철도 운영노선 표(경의선 서울~도라산)로 운영 확인.", ways("경의선", "경의본선")),
     line("korail-jungang-line", "중앙선", "conventional", OP, KORAIL_METRO_LINES,
-         "코레일 광역철도 운영노선 표(중앙선 용산~지평)로 운영 확인. bbox 밖 구간은 싣지 않음.", ways("중앙선")),
+         "코레일 광역철도 운영노선 표(중앙선 용산~지평)로 운영 확인. 전국 고정 PBF의 운용 시설을 수록한다.", ways("중앙선")),
     line("korail-gyeongchun-line", "경춘선", "conventional", OP, KORAIL_METRO_LINES,
          "코레일 광역철도 운영노선 표(경춘선 망우~춘천)로 운영 확인.", ways("경춘선")),
     line("korail-janghang-line", "장항선", "conventional", OP, KORAIL_METRO_LINES,
-         "코레일 광역철도 운영노선 표(장항선 천안~신창)로 운영 확인. 국가철도공단 일반철도 주요사업현황(https://www.kr.or.kr/sub/info.do?m=05010302)의 신창~홍성 2024-11-01 개통도 대조. bbox 안 구간만.", ways("장항선")),
+         "코레일 광역철도 운영노선 표(장항선 천안~신창)로 운영 확인. 국가철도공단 일반철도 주요사업현황(https://www.kr.or.kr/sub/info.do?m=05010302)의 신창~홍성 2024-11-01 개통도 대조. 전국 고정 PBF의 운용 시설을 수록한다.", ways("장항선")),
     line("korail-chungbuk-line", "충북선", "conventional", OP, KR_STATIONS,
-         "국가철도공단 철도역 정보의 관련노선 `충북선`으로 운영 확인. 청주공항·증평·음성·주덕 등 bbox 안 역과 시설 선로만 싣는다.", ways("충북선"), verified_at="2026-09-30"),
+         "국가철도공단 철도역 정보의 관련노선 `충북선`으로 운영 확인. 전국 고정 PBF의 소속 시설 선로와 교차검증한 역을 수록한다.", ways("충북선"), verified_at="2026-09-30"),
     line("korail-gyooe-line", "교외선", "conventional", OP,
          ("https://www.korea.kr/news/policyNewsView.do?newsId=148938415", "국토교통부(대한민국 정책브리핑)", "2025-01-09"),
          "정책브리핑 기사로 2025-01-11 대곡~의정부 운행 재개 확인.", ways("교외선")),
     line("korail-seohae-line", "서해선 (시설)", "conventional", OP,
          ("https://www.korea.kr/news/policyNewsView.do?newsId=148935758", "국토교통부(대한민국 정책브리핑)", "2024-11-01"),
-         "정책브리핑 기사로 2024-11 서화성~홍성 개통(ITX-마음) 확인. 수도권 전철 서해선과 시설을 공유하며 bbox 안 구간만.",
+         "정책브리핑 기사로 2024-11 서화성~홍성 개통(ITX-마음) 확인. 수도권 전철 서해선과 시설을 공유하며 전국 고정 PBF의 운용 시설을 수록한다.",
          ways("서해선")),
     line("korail-jungbunaeryuk-line", "중부내륙선 (시설)", "conventional", OP,
          ("https://info.korail.com/info/contents.do?key=1612", "한국철도공사", None),
-         "코레일 일반선 운영노선 표의 부발~문경. bbox 안 이천 부발 부근 시설만 싣고 도외 일반선 구간은 확장하지 않음.", ways("중부내륙선")),
+         "코레일 일반선 운영노선 표의 부발~문경. 고정 OSM의 동명 운용 시설을 전국 범위로 수록한다.", ways("중부내륙선")),
     line("korail-honam-line", "호남선", "conventional", OP, KTDB_FACILITIES,
-         "국가교통DB 원장의 대전조차장~목포 시설. 계룡~대전조차장 구간을 포함하는 철도 추출 범위만 수록한다. 충청권 광역철도 1단계의 기존선 활용 대상이며 해당 사업은 별도 공사 중 항목.", ways("호남선"), verified_at="2026-10-03"),
+         "국가교통DB 원장의 대전조차장~목포 시설. 전국 고정 PBF의 호남선 운용 시설을 수록한다. 충청권 광역철도 1단계의 기존선 활용 대상이며 해당 사업은 별도 공사 중 항목.", ways("호남선", "호남본선"), verified_at="2026-10-05"),
     line("daejeon-metro-1", "대전 도시철도 1호선", "urban", OP, DAEJEON_METRO,
          "대전교통공사 공식 노선도·역 검색의 판암~반석 22역으로 운영 확인. 역 좌표와 선로는 고정 OSM route relation에서 추출하며 코레일 대전역과 별도 시설.",
          rel(ref="1", prefixes=["대전 도시철도 1호선", "대전 지하철 1호선"]), verified_at="2026-10-03"),
+    line("gwangju-metro-1", "광주 도시철도 1호선", "urban", OP, GWANGJU_METRO,
+         "광주교통공사 사이버스테이션의 녹동~평동 운영 노선. 좌표·선로는 고정 OSM 관계 13463724/13463725의 정차점·선로이며 공식 좌표로 표시하지 않는다.",
+         rel(ref="1", prefixes=["광주 도시철도 1호선"]), verified_at="2026-10-05"),
+    *[line(f"daegu-metro-{n}", f"대구 도시철도 {n}호선", "urban", OP, DAEGU_METRO,
+           "대구교통공사 제공 KRIC 역위치 자료의 운영 노선. 해당 자료의 재배포 조건은 미확인이라 좌표는 사용하지 않고 고정 OSM 운행 관계의 정차점·선로를 사용한다. "
+           + ("1호선 하양 연장(2024-12-21 개통)은 고정 OSM 관계에 포함된다." if n == 1 else ""),
+           rel(ref=str(n), prefixes=[f"대구 도시철도 {n}호선"]), verified_at="2026-10-05") for n in (1, 2, 3)],
+    line("korail-daegyeong", "대경선", "regional", OP, DAEGYEONG,
+         "코레일 2024-12-13 발표로 구미~경산 운행계통을 확인. 북삼역은 2026-02-28 개통(철도산업정보센터 철도연표)이며 고정 OSM 운행 관계 18418132/18505697의 8개 정차점에 포함된다. 경부선 시설과 별도 운행계통이다.",
+         rel(ref="대경", prefixes=["대경선:"]), verified_at="2026-10-05"),
+    *[line(f"busan-metro-{n}", f"부산 도시철도 {n}호선", "urban", OP, BUSAN_METRO,
+           "부산교통공사 공식 노선도의 운영 노선. 좌표·선로는 도시명과 번호를 함께 확인한 고정 OSM 양방향 운행 관계에서 추출하며 기관의 공식 좌표라고 표시하지 않는다.",
+           rel(ref=str(n), prefixes=[f"부산 도시철도 {n}호선"]), verified_at="2026-10-05") for n in (1, 2, 3, 4)],
+    line("busan-gimhae-lrt", "부산김해경전철", "urban", OP, BUSAN_GIMHAE,
+         "운영사 공식 노선도의 사상~가야대 21역. 고정 OSM 양방향 관계 2204611/7705729의 정차점·운용 선로를 사용한다.",
+         rel(ref="BGL", prefixes=["부산김해경전철:"]), verified_at="2026-10-05"),
+    line("korail-donghae-metro", "동해선 광역전철", "regional", OP, DONGHAE_METRO,
+         "공단 2026-05-13 자료의 부전~태화강 23역 운영 구간. 고정 OSM 관계 6708903/8272971의 운용 선로·정차점을 사용한다. 시설 동해선과 별도 계통이며 고정 관계의 누락 가능성을 숨기지 않는다.",
+         rel(ref="동해", prefixes=["동해선 광역전철:"]), verified_at="2026-10-05"),
+    *[line(line_id, name, "conventional", OP, KORAIL_OPERATING_LINES,
+           "코레일 2025-01-01 기준 일반선 운영표로 운영 확인. 고정 OSM의 시설명과 정확히 일치하는 운용 선로를 전국 범위로 수록한다.",
+           ways(*osm_names), verified_at="2026-10-05")
+      for line_id, name, osm_names in (
+          ("korail-jeolla-line", "전라선", ("전라선",)),
+          ("korail-gyeongjeon-line", "경전선", ("경전선",)),
+          ("korail-donghae-line", "동해선", ("동해선", "동해본선")),
+          ("korail-yeongdong-line", "영동선", ("영동선", "영동본선")),
+          ("korail-taebaek-line", "태백선", ("태백선", "태백본선")),
+          ("korail-gyeongbuk-line", "경북선", ("경북선",)),
+      )],
+    line("korail-daegu-line", "대구선", "conventional", OP, KTDB_FACILITIES,
+         "국가교통DB 시설 원장과 고정 OSM의 대구선 ref=30210 운용 선로를 대조. 폐선 관계 2827100과 구 대구선은 제외한다.",
+         ways("대구선", ref="30210"), verified_at="2026-10-05"),
+    line("korail-gwangju-line", "광주선", "conventional", OP, KTDB_FACILITIES,
+         "국가교통DB 시설 원장과 고정 OSM의 광주선 ref=30704 운용 선로를 대조. 광주~광주송정 셔틀 운행계통 및 호남선 시설과 구별한다.",
+         ways("광주선", ref="30704"), verified_at="2026-10-05"),
+    line("kr-honam-high-speed", "호남고속선", "high_speed", OP, KORAIL_OPERATING_LINES,
+         "코레일 2025-01-01 운영표의 오송~광주송정 호남고속본선. 고정 OSM 시설명 호남고속선의 전국 운용 선로를 수록하며 일반선 호남선 및 KTX 운행계통과 구별한다.",
+         ways("호남고속선"), verified_at="2026-10-05"),
+    line("korail-jeongseon-line", "정선선", "conventional", OP,
+         ("https://www.korail.com/biz/notice/noticeList/24404", "한국철도공사", "2026-04-30"),
+         "코레일 공지: 정선선 민둥산~아우라지 정선아리랑열차 2026-05-22 운행 재개. 기존 미운행 상태를 그대로 쓰지 않고 고정 OSM 정선선 ref31502의 운용 시설만 표시한다.",
+         ways("정선선", ref="31502"), verified_at="2026-10-05"),
+    line("kr-mokpo-boseong-line", "목포보성선", "conventional", OP,
+         ("https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95091246&lcmspage=1", "국토교통부", "2025-09-23"),
+         "국토부 발표: 보성~목포 철도 2025-09-27 개통. 고정 OSM 목포보성선 ref30711 운용 시설이며 경전선 기존 시설과 구별한다.",
+         ways("목포보성선", ref="30711"), verified_at="2026-10-05"),
+    line("korail-jinhae-line", "진해선 (시설)", "conventional", OP, KTDB_FACILITIES,
+         "국가교통DB 시설 원장 및 고정 OSM 진해선 ref30701 운용 railway=rail 선로. 시설 존재를 표시하며 정기 여객열차 운행계통은 공식 확인하지 못해 만들지 않는다.",
+         ways("진해선", ref="30701"), verified_at="2026-10-05"),
+    *[line(ident, f"{name} (시설)", "conventional", OP, KTDB_FACILITIES,
+           f"국가교통DB 시설 원장의 {section}. 고정 OSM의 정확한 시설명·ref 운용 선로를 수록하며 독립 여객 운행계통을 추정하지 않는다.",
+           ways(name, ref=ref), verified_at="2026-10-05")
+      for ident, name, ref, section in (
+          ("korail-gaya-line", "가야선", "30212", "사상~범일"),
+          ("korail-bujeon-line", "부전선", "31102", "가야~부전"),
+          ("korail-mijeon-line", "미전선", "30211", "미전~낙동강"),
+          ("korail-daejeon-line", "대전선", "30209", "대전~서대전"),
+          ("korail-mangu-line", "망우선", "20301", "망우~광운대"),
+          ("korail-hambaek-line", "함백선", "31501", "예미~조동"),
+          ("korail-samcheok-line", "삼척선", "31301", "동해~삼척"),
+      )],
     line("korail-gangneung-line", "경강선 (강릉선·원주~강릉)", "conventional", OP,
          ("https://info.korail.com/info/contents.do?key=1612", "한국철도공사", None),
-         "코레일 일반선 운영선 원장은 경강선(강릉선) 원주~강릉과 경강선 성남~여주를 별도 기재. OSM 경강선 ref=201의 bbox 동쪽 끝 선로만 싣고 bbox 밖 전체 선형은 주장하지 않음.",
+         "코레일 일반선 운영선 원장은 경강선(강릉선) 원주~강릉과 경강선 성남~여주를 별도 기재. OSM 경강선 ref=201의 운용 시설을 전국 범위로 수록한다.",
          ways("경강선", ref="201"), verified_at="2026-09-30"),
     line("kr-pyeongtaek-line", "평택선 (안중~평택)", "conventional", OP,
          ("https://www.kr.or.kr/sub/info.do?m=060312", "국가철도공단", None),
-         "공단 2024년도 주요경영성과에서 안중~평택 개통을 확인. bbox 안 시설만 싣는다.", ways("평택선")),
+         "공단 2024년도 주요경영성과에서 안중~평택 개통을 확인. 전국 고정 PBF의 운용 시설을 수록한다.", ways("평택선")),
     line("kr-gyeongbu-high-speed", "경부고속선", "high_speed", OP, KR_STATIONS,
-         "국가철도공단 철도역 정보의 관련노선 `경부선(고속)`으로 운영 확인. bbox 안 구간만.", ways("경부고속선")),
+         "국가철도공단 철도역 정보의 관련노선 `경부선(고속)`으로 운영 확인. 전국 고정 PBF의 운용 시설을 수록한다.", ways("경부고속선")),
     line("sr-suseo-pyeongtaek-high-speed", "수서평택고속선", "high_speed", OP, MOLIT2026,
          "국토교통부 2026 업무계획의 수서발 KTX·SRT 교차운행 계획으로 운영 확인.", ways("수서평택고속선")),
     # ---------------- construction ----------------
@@ -214,11 +283,11 @@ LEDGER = [
     line("wolgot-pangyo", "월곶~판교 복선전철", "regional", "construction", KR_CONVENTIONAL,
          "국가철도공단 주요사업현황: 노반공사 계속, 공정률 18.0%('26.6월 기준)."),
     line("suseo-gwangju", "수서~광주 복선전철", "conventional", "construction", KR_CONVENTIONAL,
-         "국가철도공단 주요사업현황의 공사 추진 구간. bbox 안 수서~광주 구간만 조사."),
+         "국가철도공단 주요사업현황의 공사 추진 구간. 수서~광주 사업 구간을 조사하며 정확한 선형이 없으면 표시하지 않는다."),
     line("cheonan-cheongju-airport-double-track", "천안~청주공항 복선전철", "conventional", "construction", KR_CONVENTIONAL,
          "국가철도공단 주요사업현황: '26.02 노반공사 착공, 공정률 7.7%('26.6월 기준). 기존 경부선·충북선 활용과 오근장~청주공항 등 개량을 포함하지만 정확한 신설·개량 선형은 확인되지 않아 미표시.", verified_at="2026-09-30"),
     line("yeoju-wonju", "여주~원주 복선전철", "conventional", "construction", KR_CONVENTIONAL,
-         "국가철도공단 주요사업현황의 여주~서원주 건설사업. bbox 안 여주 쪽 구간만 조사."),
+         "국가철도공단 주요사업현황의 여주~서원주 건설사업. 여주~서원주 사업 구간을 조사하며 정확한 선형이 없으면 표시하지 않는다."),
     line("indeogwon-dongtan", "인덕원~동탄 복선전철", "regional", "construction", KR_CONVENTIONAL,
          "국가철도공단 주요사업현황: 노반공사 계속, 공정률 20.4%('26.6월 기준)."),
     line("incheon-ktx-link", "인천발 KTX (어천 연결선)", "high_speed", "construction", KR_HIGH_SPEED,
@@ -260,13 +329,13 @@ LEDGER = [
     line("chungbuk-line-speed-up", "충북선 고속화 (청주공항~봉양)", "conventional", "basic_plan", KR_CONVENTIONAL,
          "국가철도공단 주요사업현황: 청주공항~봉양 85.5km(신설선 44.8km, 기존선 개량 40.7km). "
          "2023-12 기본계획 고시(국토교통부 제2023-711호), 2024-08 통합기본설계·2025-07 턴키 노반 실시설계 착수. "
-         "공정은 설계 중('26.6월 기준). 청주공항역이 bbox 안이므로 사업 목록에 싣되 전체 구간의 bbox 포함이나 정확 선형은 주장하지 않음. "
+         "공정은 설계 중('26.6월 기준). 사업 목록에 싣되 정확한 선형은 확인되지 않아 표시하지 않는다. "
          "운영 충북선·천안~청주공항 복선전철 공사와 별도 사업.", verified_at="2026-09-30"),
     line("seokmun-industrial-access", "석문산단 인입철도 (합덕~석문산단)", "conventional", "basic_plan", KR_CONVENTIONAL,
          "국가철도공단 주요사업현황: 합덕~석문산단 31.2km 단선전철 신설. "
          "2022-04 기본계획 고시(국토교통부 제2022-195호), 2025-06 사업계획 적정성 재검토. "
          "노반·궤도·건축·시스템 기본설계 중('26.6월 기준 공정률 1.0%); 실제 공사 착수 근거로 해석하지 않음. "
-         "합덕역 기점 부근이 bbox 안이므로 사업 목록에 싣되 전체 구간의 bbox 포함이나 정확 선형은 주장하지 않음. "
+         "사업 목록에 싣되 정확한 선형은 확인되지 않아 표시하지 않는다. "
          "2026-10-05 공단 현행 페이지를 재확인했으며 역 대표좌표와 세부 선형 근거는 찾지 못함.", verified_at="2026-10-05"),
     line("molit-susaek-gwangmyeong-high-speed", "수색~서울~광명 고속철도", "high_speed", "basic_plan",
          ("https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?id=95092313&lcmspage=7", "국토교통부", "2026-08-18"),
@@ -418,6 +487,9 @@ NUMBERED_SERVICES = {
     "incheon-metro-1": ("incheon", "인천", "1"),
     "incheon-metro-2": ("incheon", "인천", "2"),
     "daejeon-metro-1": ("daejeon", "대전", "1"),
+    "gwangju-metro-1": ("gwangju", "광주", "1"),
+    **{f"daegu-metro-{n}": ("daegu", "대구", str(n)) for n in (1, 2, 3)},
+    **{f"busan-metro-{n}": ("busan", "부산", str(n)) for n in (1, 2, 3, 4)},
 }
 for item in LEDGER:
     if item["id"] in NUMBERED_SERVICES:
@@ -432,17 +504,17 @@ for item in LEDGER:
         item["sourceUrl"], item["sourceName"], item["sourceDate"] = KTDB_FACILITIES
         item["verifiedAt"] = "2026-10-03"
     if item["id"] == "korail-jungbunaeryuk-line":
-        item["note"] = "코레일 일반선 운영노선 표의 부발~문경. 철도 범위를 충주까지 확장해 충북선과 만나는 충주 시설을 포함하며 여객 서비스와 구분한다."
+        item["note"] = "코레일 일반선 운영노선 표의 부발~문경. 전국 고정 PBF의 운용 시설을 수록하며 여객 운행계통과 구분한다."
     if item["id"] == "korail-chungbuk-line":
-        item["note"] = "국가철도공단 철도역 정보와 국가교통DB 조치원~봉양 원장으로 확인. 조치원~오송~청주~오근장~청주공항 및 충주까지의 철도 추출 범위를 수록한다."
+        item["note"] = "국가철도공단 철도역 정보와 국가교통DB 조치원~봉양 원장으로 확인. 전국 고정 PBF의 충북선 운용 시설을 수록한다."
     if item["id"] == "korail-janghang-line":
-        item["note"] += " 철도 추출 범위를 홍성까지 확장했다."
+        item["note"] = "국가교통DB 원장의 천안~익산 시설과 국토부 2024-11-01 개통 자료를 대조. 전국 고정 PBF의 장항선 운용 시설을 수록한다."
     if item["id"] == "korail-seohae-line":
-        item["note"] += " 홍성까지 수록하고 같은 홍성 시설에 장항선 소속을 명시한다."
+        item["note"] = "국토부 2024-11-01 서화성~홍성 개통 자료와 고정 OSM 시설을 대조. 수도권 전철 서해선 운행계통과 구별하고 기존 공용 선로의 시설 소속을 유지한다."
     if item["id"] == "korail-gyeongbu":
         item["sourceUrl"], item["sourceName"], item["sourceDate"] = KTDB_FACILITIES
         item["verifiedAt"] = "2026-10-03"
-        item["note"] = "국가교통DB 원장의 서울~부산 시설. 철도 범위를 대전까지 확대해 신탄진·대전조차장·대전 부근을 수록한다. 호남선과 활용하는 충청권 광역철도는 별도 공사 중 사업이다."
+        item["note"] = "국가교통DB 원장의 서울~부산 시설. 전국 고정 PBF의 경부선 운용 시설을 수록한다. 호남선과 활용하는 충청권 광역철도는 별도 공사 중 사업이다."
 
 for item in LEDGER:
     if item["sourceUrl"] == KTDB_FACILITIES[0]:

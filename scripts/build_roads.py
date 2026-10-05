@@ -17,14 +17,18 @@ import hashlib
 import json
 import math
 import shutil
+import re
 from pathlib import Path
 
 import osmium
+from shapely.geometry import LineString, box
+from shapely.prepared import prep
 
-from build_baseline import REFERENCE_BBOX as BBOX, DATA, OSM_DATE, OSM_SHA, OSM_URL
+from build_baseline import DATA, OSM_DATE, OSM_SHA, OSM_URL
+from coverage_scope import BBOX, SCOPE, extent
 
-ORIGIN = (126.0, 36.5)
-TILE = 0.04
+ORIGIN = tuple(SCOPE['origin'])
+TILE = SCOPE['tileSize']
 KINDS = ["primary", "secondary", "tertiary", "primary_link", "secondary_link", "tertiary_link"]
 SOURCE_NAME = "OpenStreetMap contributors (Geofabrik 추출)"
 SCALE = 1_000_000  # coordinates are stored as integer microdegrees
@@ -63,6 +67,7 @@ class RoadHandler(osmium.SimpleHandler):
     def __init__(self, bbox) -> None:
         super().__init__()
         self.bbox = bbox
+        self.extent = prep(extent())
         self.ways: list[dict] = []
         self.excluded = {"invalidLocation": 0, "tooShort": 0, "outsideBbox": 0, "area": 0}
 
@@ -89,6 +94,9 @@ class RoadHandler(osmium.SimpleHandler):
         lats = [node[2] for node in clean]
         if max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north or not touches_bbox(clean, (west, south, east, north)):
             self.excluded["outsideBbox"] += 1
+            return
+        if not self.extent.intersects(LineString([(lon / SCALE, lat / SCALE) for _, lon, lat in clean])):
+            self.excluded['outsideBbox'] += 1
             return
         self.ways.append({
             "id": way.id, "kind": KINDS.index(kind), "bridge": flag(tags.get("bridge")), "tunnel": flag(tags.get("tunnel")),
@@ -198,7 +206,11 @@ def prepare_output(out: Path) -> None:
     folder whose index.json is a road-reference index. Anything else is refused so a mistyped
     --out never deletes unrelated files.
     """
+    if out.is_symlink():
+        raise ValueError(f'Refusing a symbolic output target: {out}')
     out = out.resolve()
+    if out == DATA.resolve() or out in DATA.resolve().parents or out == out.anchor:
+        raise ValueError(f'Refusing unsafe output target: {out}')
     if out.exists():
         if not out.is_dir():
             raise ValueError(f"Output path is not a directory: {out}")
@@ -212,6 +224,10 @@ def prepare_output(out: Path) -> None:
                 is_road_output = False
         if out != default and not is_road_output and any(out.iterdir()):
             raise ValueError(f"Refusing to replace a non-road folder: {out}")
+        if any(path.is_symlink() or not path.is_file() or (path.name != 'index.json' and not re.fullmatch(r'\d+_\d+\.json', path.name)) or path.resolve().parent != out for path in out.iterdir()):
+            raise ValueError(f'Refusing to delete unowned contents: {out}')
+        if index.exists() and index.resolve().parent != out:
+            raise ValueError(f'Refusing output index outside target: {out}')
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
@@ -222,13 +238,15 @@ def build(osm: Path, out: Path, expected_sha: str, bbox=BBOX, tile: float = TILE
     handler.apply_file(str(osm), locations=True, idx="flex_mem")
     graph_nodes, edges = split_edges(handler.ways)
     x_range, y_range = tile_ranges(bbox, tile)
+    scope_shape = prep(extent())
     tiles: dict[tuple[int, int], list[int]] = {}
     for number, edge in enumerate(edges):
         cells = set()
         for a, b in zip(edge["points"], edge["points"][1:]):
             cells |= segment_tiles(a, b, tile)
         for cell in cells:
-            if x_range[0] <= cell[0] <= x_range[1] and y_range[0] <= cell[1] <= y_range[1]:
+            tile_bounds = box(ORIGIN[0] + cell[0] * tile, ORIGIN[1] + cell[1] * tile, ORIGIN[0] + (cell[0] + 1) * tile, ORIGIN[1] + (cell[1] + 1) * tile)
+            if x_range[0] <= cell[0] <= x_range[1] and y_range[0] <= cell[1] <= y_range[1] and scope_shape.intersects(tile_bounds):
                 tiles.setdefault(cell, []).append(number)
     prepare_output(out)
     index_tiles = {}
@@ -245,6 +263,7 @@ def build(osm: Path, out: Path, expected_sha: str, bbox=BBOX, tile: float = TILE
         stored_edges.update((edge["way"], edge["segment"]) for edge in rows)
     index = {
         "schemaVersion": 1, "kind": "road-reference", "bbox": list(bbox), "origin": list(ORIGIN), "tileSize": tile,
+        "coverageMode": "observed-features-only", "scope": SCOPE,
         "sourceName": SOURCE_NAME, "sourceUrl": OSM_URL, "sourceDate": source_date, "sourceSha256": expected_sha,
         "license": "ODbL-1.0", "roadKinds": KINDS, "nodeFields": NODE_FIELDS, "edgeFields": EDGE_FIELDS, "coordinateScale": SCALE,
         "tiles": index_tiles,

@@ -104,10 +104,10 @@
    ],
    "trackWayCount": 915,
    "trackSegmentCount": 915,
-   "mappedLengthKm": 577.46,
+   "mappedLengthKm": 578.55,
    "stationDistancesM": {
     "seoul-metro-1-150": 43.5,
-    "seoul-metro-1-151": 106.5,
+    "seoul-metro-1-151": 106.4,
     "seoul-metro-1-152": 1.1,
     "seoul-metro-1-153": 1.5,
     "seoul-metro-1-154": 0.9,
@@ -121,7 +121,7 @@
     "kr15041300-seoul-metro-1-간석": 3.1,
     "kr15041300-seoul-metro-1-개봉": 3.9,
     "kr15041300-seoul-metro-1-관악": 0.3,
-    "kr15041300-seoul-metro-1-광명": 31.7,
+    "kr15041300-seoul-metro-1-광명": 31.8,
     "kr15041300-seoul-metro-1-광운대": 1.4,
     "kr15041300-seoul-metro-1-구로": 7.3,
     "kr15041300-seoul-metro-1-구일": 2.7,
@@ -134,7 +134,7 @@
     "kr15041300-seoul-metro-1-녹천": 1.7,
     "kr15041300-seoul-metro-1-당정": 0.4,
     "kr15041300-seoul-metro-1-대방": 1.8,
-    "kr15041300-seoul-metro-1-덕계": 29.0,
+    "kr15041300-seoul-metro-1-덕계": 28.9,
     "kr15041300-seoul-metro-1-덕정": 2.7,
     "kr15041300-seoul-metro-1-도봉": 2.4,
     "kr15041300-seoul-metro-1-도봉산": 2.4,
@@ -142,31 +142,31 @@
     "kr15041300-seoul-metro-1-도화": 3.0,
     "kr15041300-seoul-metro-1-독산": 1.2,
     "kr15041300-seoul-metro-1-동두천": 1.9,
-    "kr15041300-seoul-metro-1-동두천중앙": 1.5,
+    "kr15041300-seoul-metro-1-동두천중앙": 1.4,
     "kr15041300-seoul-metro-1-동암": 0.4,
     "kr15041300-seoul-metro-1-동인천": 4.0,
-    "kr15041300-seoul-metro-1-두정": 16.7,
+    "kr15041300-seoul-metro-1-두정": 16.8,
     "kr15041300-seoul-metro-1-망월사": 1.4,
     "kr15041300-seoul-metro-1-명학": 1.0,
     "kr15041300-seoul-metro-1-방학": 22.1,
     "kr15041300-seoul-metro-1-배방": 6.3,
     "kr15041300-seoul-metro-1-백운": 5.8,
     "kr15041300-seoul-metro-1-병점": 3.1,
-    "kr15041300-seoul-metro-1-보산": 43.1,
+    "kr15041300-seoul-metro-1-보산": 42.8,
     "kr15041300-seoul-metro-1-봉명": 2.1,
     "kr15041300-seoul-metro-1-부개": 0.6,
     "kr15041300-seoul-metro-1-부천": 1.4,
     "kr15041300-seoul-metro-1-부평": 1.9,
     "kr15041300-seoul-metro-1-서동탄": 6.3,
-    "kr15041300-seoul-metro-1-서정리": 6.6,
+    "kr15041300-seoul-metro-1-서정리": 6.7,
     "kr15041300-seoul-metro-1-석계": 4.6,
-    "kr15041300-seoul-metro-1-석수": 4.3,
+    "kr15041300-seoul-metro-1-석수": 4.4,
     "kr15041300-seoul-metro-1-성균관대": 0.1,
     "kr15041300-seoul-metro-1-성환": 1.8,
     "kr15041300-seoul-metro-1-세류": 5.1,
-    "kr15041300-seoul-metro-1-세마": 2.4,
+    "kr15041300-seoul-metro-1-세마": 2.5,
     "kr15041300-seoul-metro-1-소사": 0.6,
-    "kr15041300-seoul-metro-1-소요산": 6.8,
+    "kr15041300-seoul-metro-1-소요산": 6.7,
     "kr15041300-seoul-metro-1-송내": 1.0,
     "kr15041300-seoul-metro-1-송탄": 3.8,
     "kr15041300-seoul-metro-1-수원": 10.5,
@@ -179,10 +179,10 @@
     "kr15041300-seoul-metro-1-안양": 1.8,
     "kr15041300-seoul-metro-1-양주": 1.3,
     "kr15041300-seoul-metro-1-역곡": 0.1,
-    "kr15041300-seoul-metro-1-연천": 133.9,
+    "kr15041300-seoul-metro-1-연천": 134.1,
     "kr15041300-seoul-metro-1-영등포": 3.0,
     "kr15041300-seoul-metro-1-오류동": 3.4,
-    "kr15041300-seoul-metro-1-오산": 6.7,
+    "kr15041300-seoul-metro-1-오산": 6.8,
     "kr15041300-seoul-metro-1-오산대": 6.1,
     "kr15041300-seoul-metro-1-온수": 1.2,
     "kr15041300-seoul-metro-1-온양온천": 1.5,
@@ -192,24 +192,24 @@
     "kr15041300-seoul-metro-1-의왕": 2.2,
     "kr15041300-seoul-metro-1-의정부": 5.7,
     "kr15041300-seoul-metro-1-인천": 9.3,
-    "kr15041300-seoul-metro-1-전곡": 38.9,
+    "kr15041300-seoul-metro-1-전곡": 38.7,
     "kr15041300-seoul-metro-1-제물포": 0.8,
     "kr15041300-seoul-metro-1-주안": 1.5,
     "kr15041300-seoul-metro-1-중동": 0.5,
     "kr15041300-seoul-metro-1-지행": 4.4,
-    "kr15041300-seoul-metro-1-직산": 8.8,
+    "kr15041300-seoul-metro-1-직산": 8.9,
     "kr15041300-seoul-metro-1-진위": 7.0,
     "kr15041300-seoul-metro-1-창동": 1.0,
-    "kr15041300-seoul-metro-1-천안": 14.4,
+    "kr15041300-seoul-metro-1-천안": 14.6,
     "kr15041300-seoul-metro-1-청산": 0.0,
     "kr15041300-seoul-metro-1-탕정": 5.9,
-    "kr15041300-seoul-metro-1-평택": 7.9,
+    "kr15041300-seoul-metro-1-평택": 8.0,
     "kr15041300-seoul-metro-1-평택지제": 10.2,
     "kr15041300-seoul-metro-1-화서": 4.6,
     "kr15041300-seoul-metro-1-회기": 0.6,
     "kr15041300-seoul-metro-1-회룡": 3.8
    },
-   "stationDistanceMaxM": 133.9
+   "stationDistanceMaxM": 134.1
   },
   {
    "lineId": "seoul-metro-2",
@@ -227,7 +227,7 @@
    ],
    "trackWayCount": 66,
    "trackSegmentCount": 66,
-   "mappedLengthKm": 118.55,
+   "mappedLengthKm": 118.61,
    "stationDistancesM": {
     "seoul-metro-2-202": 2.2,
     "seoul-metro-2-203": 0.6,
@@ -243,7 +243,7 @@
     "seoul-metro-2-213": 1.3,
     "seoul-metro-2-214": 0.3,
     "seoul-metro-2-215": 1.3,
-    "seoul-metro-2-216": 6.1,
+    "seoul-metro-2-216": 6.2,
     "seoul-metro-2-217": 6.1,
     "seoul-metro-2-218": 1.7,
     "seoul-metro-2-219": 3.3,
@@ -277,11 +277,11 @@
     "seoul-metro-2-245": 0.2,
     "seoul-metro-2-244": 2.4,
     "seoul-metro-2-247": 22.2,
-    "seoul-metro-2-248": 13.2,
+    "seoul-metro-2-248": 13.3,
     "seoul-metro-2-249": 4.8,
-    "seoul-metro-2-200": 49.1
+    "seoul-metro-2-200": 49.2
    },
-   "stationDistanceMaxM": 49.1
+   "stationDistanceMaxM": 49.2
   },
   {
    "lineId": "seoul-metro-3",
@@ -295,22 +295,22 @@
    ],
    "trackWayCount": 62,
    "trackSegmentCount": 62,
-   "mappedLengthKm": 114.62,
+   "mappedLengthKm": 114.66,
    "stationDistancesM": {
     "seoul-metro-3-309": 2.7,
     "seoul-metro-3-310": 2.2,
-    "seoul-metro-3-311": 35.7,
+    "seoul-metro-3-311": 35.6,
     "seoul-metro-3-312": 2.5,
     "seoul-metro-3-313": 0.8,
     "seoul-metro-3-314": 0.4,
     "seoul-metro-3-315": 1.0,
     "seoul-metro-3-316": 0.2,
     "seoul-metro-3-317": 2.6,
-    "seoul-metro-3-318": 3.4,
+    "seoul-metro-3-318": 3.5,
     "seoul-metro-3-319": 51.8,
     "seoul-metro-3-320": 1.8,
-    "seoul-metro-3-321": 77.4,
-    "seoul-metro-3-322": 95.5,
+    "seoul-metro-3-321": 77.5,
+    "seoul-metro-3-322": 95.6,
     "seoul-metro-3-323": 3.6,
     "seoul-metro-3-324": 2.2,
     "seoul-metro-3-325": 4.2,
@@ -327,10 +327,10 @@
     "seoul-metro-3-336": 8.6,
     "seoul-metro-3-337": 0.1,
     "seoul-metro-3-338": 3.3,
-    "seoul-metro-3-339": 20.1,
+    "seoul-metro-3-339": 20.2,
     "seoul-metro-3-340": 0.8,
     "seoul-metro-3-341": 0.6,
-    "seoul-metro-3-342": 12.8,
+    "seoul-metro-3-342": 12.9,
     "kr15041302-seoul-metro-3-대곡": 3.3,
     "kr15041302-seoul-metro-3-대화": 13.0,
     "kr15041302-seoul-metro-3-마두": 2.4,
@@ -342,7 +342,7 @@
     "kr15041302-seoul-metro-3-주엽": 2.5,
     "kr15041302-seoul-metro-3-화정": 0.0
    },
-   "stationDistanceMaxM": 95.5
+   "stationDistanceMaxM": 95.6
   },
   {
    "lineId": "seoul-metro-4",
@@ -381,7 +381,7 @@
    ],
    "trackWayCount": 164,
    "trackSegmentCount": 164,
-   "mappedLengthKm": 172.87,
+   "mappedLengthKm": 173.05,
    "stationDistancesM": {
     "seoul-metro-4-409": 1.8,
     "seoul-metro-4-410": 2.1,
@@ -393,11 +393,11 @@
     "seoul-metro-4-416": 1.4,
     "seoul-metro-4-417": 4.5,
     "seoul-metro-4-418": 27.0,
-    "seoul-metro-4-419": 29.1,
-    "seoul-metro-4-420": 15.4,
+    "seoul-metro-4-419": 29.2,
+    "seoul-metro-4-420": 15.3,
     "seoul-metro-4-421": 2.5,
     "seoul-metro-4-422": 22.2,
-    "seoul-metro-4-423": 23.3,
+    "seoul-metro-4-423": 23.4,
     "seoul-metro-4-424": 1.2,
     "seoul-metro-4-425": 34.4,
     "seoul-metro-4-426": 9.1,
@@ -407,20 +407,20 @@
     "seoul-metro-4-430": 17.6,
     "seoul-metro-4-431": 4.0,
     "seoul-metro-4-432": 1.2,
-    "seoul-metro-4-433": 1.0,
+    "seoul-metro-4-433": 1.1,
     "seoul-metro-4-434": 9.8,
     "kr15041303-seoul-metro-4-경마공원": 5.4,
     "kr15041303-seoul-metro-4-고잔": 2.9,
-    "kr15041303-seoul-metro-4-과천": 23.5,
-    "kr15041303-seoul-metro-4-금정": 4.8,
+    "kr15041303-seoul-metro-4-과천": 23.6,
+    "kr15041303-seoul-metro-4-금정": 4.9,
     "kr15041303-seoul-metro-4-대공원": 2.8,
     "kr15041303-seoul-metro-4-대야미": 27.9,
     "kr15041303-seoul-metro-4-반월": 2.0,
     "kr15041303-seoul-metro-4-범계": 4.9,
     "kr15041303-seoul-metro-4-산본": 0.0,
     "kr15041303-seoul-metro-4-상록수": 0.5,
-    "kr15041303-seoul-metro-4-선바위": 2.9,
-    "kr15041303-seoul-metro-4-수리산": 0.8,
+    "kr15041303-seoul-metro-4-선바위": 3.0,
+    "kr15041303-seoul-metro-4-수리산": 0.9,
     "kr15041303-seoul-metro-4-신길온천": 2.5,
     "kr15041303-seoul-metro-4-안산": 4.5,
     "kr15041303-seoul-metro-4-오이도": 13.5,
@@ -455,13 +455,13 @@
    ],
    "trackWayCount": 43,
    "trackSegmentCount": 43,
-   "mappedLengthKm": 120.19,
+   "mappedLengthKm": 120.24,
    "stationDistancesM": {
-    "seoul-metro-5-2511": 31.8,
-    "seoul-metro-5-2512": 1.3,
+    "seoul-metro-5-2511": 31.9,
+    "seoul-metro-5-2512": 1.4,
     "seoul-metro-5-2513": 1.6,
     "seoul-metro-5-2514": 14.0,
-    "seoul-metro-5-2515": 232.1,
+    "seoul-metro-5-2515": 232.5,
     "seoul-metro-5-2516": 0.0,
     "seoul-metro-5-2517": 1.1,
     "seoul-metro-5-2518": 1.0,
@@ -480,12 +480,12 @@
     "seoul-metro-5-2531": 0.9,
     "seoul-metro-5-2532": 1.8,
     "seoul-metro-5-2533": 1.8,
-    "seoul-metro-5-2534": 116.3,
+    "seoul-metro-5-2534": 116.5,
     "seoul-metro-5-2535": 2.4,
     "seoul-metro-5-2536": 2.5,
     "seoul-metro-5-2537": 0.8,
     "seoul-metro-5-2538": 3.1,
-    "seoul-metro-5-2539": 7.9,
+    "seoul-metro-5-2539": 8.0,
     "seoul-metro-5-2540": 1.9,
     "seoul-metro-5-2541": 6.0,
     "seoul-metro-5-2542": 1.5,
@@ -500,11 +500,11 @@
     "seoul-metro-5-2551": 0.4,
     "seoul-metro-5-2552": 1.5,
     "seoul-metro-5-2553": 1.5,
-    "seoul-metro-5-2554": 2.6,
+    "seoul-metro-5-2554": 2.7,
     "seoul-metro-5-2555": 1.7,
     "seoul-metro-5-2556": 1.6,
     "seoul-metro-5-2557": 2.1,
-    "seoul-metro-5-2558": 2.9,
+    "seoul-metro-5-2558": 3.0,
     "seoul-metro-5-2559": 2.1,
     "seoul-metro-5-2560": 1.3,
     "seoul-metro-5-2561": 1.8,
@@ -514,7 +514,7 @@
     "seoul-metro-5-2565": 3.1,
     "seoul-metro-5-2566": 3.5
    },
-   "stationDistanceMaxM": 232.1
+   "stationDistanceMaxM": 232.5
   },
   {
    "lineId": "seoul-metro-6",
@@ -530,17 +530,17 @@
    ],
    "trackWayCount": 33,
    "trackSegmentCount": 33,
-   "mappedLengthKm": 66.29,
+   "mappedLengthKm": 66.32,
    "stationDistancesM": {
     "seoul-metro-6-2611": 5.0,
-    "seoul-metro-6-2612": 2.9,
+    "seoul-metro-6-2612": 2.8,
     "seoul-metro-6-2613": 2.1,
     "seoul-metro-6-2614": 3.0,
     "seoul-metro-6-2616": 2.4,
-    "seoul-metro-6-2617": 8.0,
+    "seoul-metro-6-2617": 7.9,
     "seoul-metro-6-2618": 10.0,
     "seoul-metro-6-2619": 0.5,
-    "seoul-metro-6-2620": 245.4,
+    "seoul-metro-6-2620": 245.5,
     "seoul-metro-6-2621": 22.4,
     "seoul-metro-6-2622": 2.1,
     "seoul-metro-6-2623": 2.0,
@@ -562,7 +562,7 @@
     "seoul-metro-6-2639": 2.1,
     "seoul-metro-6-2640": 1.5,
     "seoul-metro-6-2641": 0.8,
-    "seoul-metro-6-2642": 18.8,
+    "seoul-metro-6-2642": 18.7,
     "seoul-metro-6-2643": 0.4,
     "seoul-metro-6-2644": 0.7,
     "seoul-metro-6-2645": 2.3,
@@ -572,7 +572,7 @@
     "seoul-metro-6-2615": 2.8,
     "seoul-metro-6-2649": 7.1
    },
-   "stationDistanceMaxM": 245.4
+   "stationDistanceMaxM": 245.5
   },
   {
    "lineId": "seoul-metro-7",
@@ -592,17 +592,17 @@
    ],
    "trackWayCount": 42,
    "trackSegmentCount": 42,
-   "mappedLengthKm": 123.33,
+   "mappedLengthKm": 123.43,
    "stationDistancesM": {
     "seoul-metro-7-2711": 5.6,
     "seoul-metro-7-2712": 2.6,
-    "seoul-metro-7-2713": 4.6,
+    "seoul-metro-7-2713": 4.5,
     "seoul-metro-7-2714": 1.0,
     "seoul-metro-7-2715": 2.8,
     "seoul-metro-7-2716": 0.2,
     "seoul-metro-7-2717": 2.8,
     "seoul-metro-7-2718": 0.0,
-    "seoul-metro-7-2719": 83.8,
+    "seoul-metro-7-2719": 83.7,
     "seoul-metro-7-2720": 1.7,
     "seoul-metro-7-2721": 1.0,
     "seoul-metro-7-2722": 1.5,
@@ -619,7 +619,7 @@
     "seoul-metro-7-2733": 1.8,
     "seoul-metro-7-2734": 0.5,
     "seoul-metro-7-2735": 0.6,
-    "seoul-metro-7-2736": 29.7,
+    "seoul-metro-7-2736": 29.8,
     "seoul-metro-7-2737": 1.5,
     "seoul-metro-7-2738": 1.2,
     "seoul-metro-7-2739": 1.3,
@@ -648,7 +648,7 @@
     "kr15083751-seoul-metro-7-산곡": 3.6,
     "kr15083751-seoul-metro-7-석남": 3.5
    },
-   "stationDistanceMaxM": 83.8
+   "stationDistanceMaxM": 83.7
   },
   {
    "lineId": "seoul-metro-8",
@@ -666,7 +666,7 @@
    ],
    "trackWayCount": 24,
    "trackSegmentCount": 24,
-   "mappedLengthKm": 61.28,
+   "mappedLengthKm": 61.34,
    "stationDistancesM": {
     "seoul-metro-8-2811": 3.4,
     "seoul-metro-8-2812": 1.8,
@@ -687,13 +687,13 @@
     "seoul-metro-8-2826": 1.3,
     "seoul-metro-8-2827": 37.8,
     "kr15041334-seoul-metro-8-구리": 2.5,
-    "kr15041334-seoul-metro-8-동구릉": 260.0,
-    "kr15041334-seoul-metro-8-장자호수공원": 3.8,
+    "kr15041334-seoul-metro-8-동구릉": 259.7,
+    "kr15041334-seoul-metro-8-장자호수공원": 3.7,
     "kr15041334-seoul-metro-8-다산": 1.9,
     "kr15041334-seoul-metro-8-별내": 25.5,
     "kr15041334-seoul-metro-8-암사역사공원": 9.3
    },
-   "stationDistanceMaxM": 260.0
+   "stationDistanceMaxM": 259.7
   },
   {
    "lineId": "seoul-metro-9",
@@ -709,22 +709,22 @@
    ],
    "trackWayCount": 64,
    "trackSegmentCount": 64,
-   "mappedLengthKm": 84.38,
+   "mappedLengthKm": 84.42,
    "stationDistancesM": {
     "kr15041335-seoul-metro-9-가양": 4.1,
-    "kr15041335-seoul-metro-9-개화": 115.3,
-    "kr15041335-seoul-metro-9-고속터미널": 137.6,
+    "kr15041335-seoul-metro-9-개화": 115.2,
+    "kr15041335-seoul-metro-9-고속터미널": 137.9,
     "kr15041335-seoul-metro-9-공항시장": 6.6,
     "kr15041335-seoul-metro-9-구반포": 2.4,
     "kr15041335-seoul-metro-9-국회의사당": 6.5,
-    "kr15041335-seoul-metro-9-김포공항": 48.3,
+    "kr15041335-seoul-metro-9-김포공항": 48.4,
     "kr15041335-seoul-metro-9-노들": 3.4,
-    "kr15041335-seoul-metro-9-노량진": 59.3,
-    "kr15041335-seoul-metro-9-당산": 57.2,
+    "kr15041335-seoul-metro-9-노량진": 59.4,
+    "kr15041335-seoul-metro-9-당산": 57.3,
     "kr15041335-seoul-metro-9-동작": 50.5,
-    "kr15041335-seoul-metro-9-둔촌오륜": 38.7,
+    "kr15041335-seoul-metro-9-둔촌오륜": 38.8,
     "kr15041335-seoul-metro-9-등촌": 2.5,
-    "kr15041335-seoul-metro-9-마곡나루": 79.0,
+    "kr15041335-seoul-metro-9-마곡나루": 79.1,
     "kr15041335-seoul-metro-9-봉은사": 0.9,
     "kr15041335-seoul-metro-9-사평": 0.6,
     "kr15041335-seoul-metro-9-삼성중앙": 2.2,
@@ -733,7 +733,7 @@
     "kr15041335-seoul-metro-9-석촌": 14.5,
     "kr15041335-seoul-metro-9-석촌고분": 2.0,
     "kr15041335-seoul-metro-9-선유도": 0.3,
-    "kr15041335-seoul-metro-9-선정릉": 80.4,
+    "kr15041335-seoul-metro-9-선정릉": 80.5,
     "kr15041335-seoul-metro-9-송파나루": 1.0,
     "kr15041335-seoul-metro-9-신논현": 0.4,
     "kr15041335-seoul-metro-9-신목동": 6.4,
@@ -745,12 +745,12 @@
     "kr15041335-seoul-metro-9-염창": 6.0,
     "kr15041335-seoul-metro-9-올림픽공원": 0.8,
     "kr15041335-seoul-metro-9-종합운동장": 5.5,
-    "kr15041335-seoul-metro-9-중앙보훈병원": 62.2,
+    "kr15041335-seoul-metro-9-중앙보훈병원": 62.3,
     "kr15041335-seoul-metro-9-증미": 1.4,
     "kr15041335-seoul-metro-9-한성백제": 16.8,
     "kr15041335-seoul-metro-9-흑석": 8.1
    },
-   "stationDistanceMaxM": 137.6
+   "stationDistanceMaxM": 137.9
   },
   {
    "lineId": "korail-suin-bundang",
@@ -811,10 +811,10 @@
    ],
    "trackWayCount": 322,
    "trackSegmentCount": 322,
-   "mappedLengthKm": 215.77,
+   "mappedLengthKm": 216.2,
    "stationDistancesM": {
     "kr15041333-korail-suin-bundang-청량리": 5.9,
-    "kr15041333-korail-suin-bundang-왕십리": 276.5,
+    "kr15041333-korail-suin-bundang-왕십리": 276.3,
     "kr15041333-korail-suin-bundang-서울숲": 10.6,
     "kr15041333-korail-suin-bundang-압구정로데오": 2.2,
     "kr15041333-korail-suin-bundang-강남구청": 0.1,
@@ -822,7 +822,7 @@
     "kr15041333-korail-suin-bundang-선릉": 5.0,
     "kr15041333-korail-suin-bundang-한티": 0.9,
     "kr15041333-korail-suin-bundang-도곡": 1.1,
-    "kr15041333-korail-suin-bundang-구룡": 19.9,
+    "kr15041333-korail-suin-bundang-구룡": 20.0,
     "kr15041333-korail-suin-bundang-개포동": 10.3,
     "kr15041333-korail-suin-bundang-대모산입구": 1.2,
     "kr15041333-korail-suin-bundang-수서": 0.0,
@@ -845,11 +845,11 @@
     "kr15041333-korail-suin-bundang-상갈": 6.1,
     "kr15041333-korail-suin-bundang-청명": 0.0,
     "kr15041333-korail-suin-bundang-영통": 2.5,
-    "kr15041333-korail-suin-bundang-망포": 15.1,
+    "kr15041333-korail-suin-bundang-망포": 15.2,
     "kr15041333-korail-suin-bundang-매탄권선": 1.0,
     "kr15041333-korail-suin-bundang-수원시청": 5.4,
     "kr15041333-korail-suin-bundang-매교": 0.8,
-    "kr15041333-korail-suin-bundang-수원": 11.0,
+    "kr15041333-korail-suin-bundang-수원": 11.1,
     "kr15041333-korail-suin-bundang-고색": 1.9,
     "kr15041333-korail-suin-bundang-오목천": 1.6,
     "kr15041333-korail-suin-bundang-어천": 6.9,
@@ -868,16 +868,16 @@
     "kr15041333-korail-suin-bundang-소래포구": 3.2,
     "kr15041333-korail-suin-bundang-인천논현": 1.1,
     "kr15041333-korail-suin-bundang-호구포": 2.6,
-    "kr15041333-korail-suin-bundang-남동인더스파크": 29.3,
+    "kr15041333-korail-suin-bundang-남동인더스파크": 29.4,
     "kr15041333-korail-suin-bundang-원인재": 0.9,
     "kr15041333-korail-suin-bundang-연수": 1.3,
     "kr15041333-korail-suin-bundang-송도": 0.0,
     "kr15041333-korail-suin-bundang-인하대": 0.9,
     "kr15041333-korail-suin-bundang-숭의": 0.4,
-    "kr15041333-korail-suin-bundang-신포": 286.7,
+    "kr15041333-korail-suin-bundang-신포": 287.1,
     "kr15041333-korail-suin-bundang-인천": 35.0
    },
-   "stationDistanceMaxM": 286.7
+   "stationDistanceMaxM": 287.1
   },
   {
    "lineId": "shinbundang",
@@ -891,7 +891,7 @@
    ],
    "trackWayCount": 19,
    "trackSegmentCount": 19,
-   "mappedLengthKm": 66.19,
+   "mappedLengthKm": 66.31,
    "stationDistancesM": {
     "kr15041337-shinbundang-논현": 1.5,
     "kr15041337-shinbundang-신논현": 19.0,
@@ -903,14 +903,14 @@
     "kr15041337-shinbundang-정자": 0.3,
     "kr15041337-shinbundang-성복": 5.1,
     "kr15041337-shinbundang-상현": 0.0,
-    "kr15041337-shinbundang-광교중앙": 74.2,
-    "kr15041337-shinbundang-광교": 42.7,
-    "kr15041337-shinbundang-신사": 67.5,
+    "kr15041337-shinbundang-광교중앙": 74.3,
+    "kr15041337-shinbundang-광교": 42.8,
+    "kr15041337-shinbundang-신사": 67.6,
     "kr15041337-shinbundang-미금": 1.2,
     "kr15041337-shinbundang-동천": 0.0,
     "kr15041337-shinbundang-수지구청": 1.1
    },
-   "stationDistanceMaxM": 74.2
+   "stationDistanceMaxM": 74.3
   },
   {
    "lineId": "korail-gyeongui-jungang-main",
@@ -930,18 +930,18 @@
    ],
    "trackWayCount": 574,
    "trackSegmentCount": 574,
-   "mappedLengthKm": 250.28,
+   "mappedLengthKm": 250.36,
    "stationDistancesM": {
-    "kr15041487-korail-gyeongui-jungang-main-도라산": 102.2,
+    "kr15041487-korail-gyeongui-jungang-main-도라산": 102.1,
     "kr15041487-korail-gyeongui-jungang-main-임진강": 1.0,
     "kr15041487-korail-gyeongui-jungang-main-운천": 2.9,
-    "kr15041487-korail-gyeongui-jungang-main-문산": 38.5,
-    "kr15041487-korail-gyeongui-jungang-main-파주": 7.6,
+    "kr15041487-korail-gyeongui-jungang-main-문산": 38.3,
+    "kr15041487-korail-gyeongui-jungang-main-파주": 7.5,
     "kr15041487-korail-gyeongui-jungang-main-월롱": 0.3,
     "kr15041487-korail-gyeongui-jungang-main-금촌": 4.7,
     "kr15041487-korail-gyeongui-jungang-main-금릉": 1.1,
     "kr15041487-korail-gyeongui-jungang-main-운정": 0.3,
-    "kr15041487-korail-gyeongui-jungang-main-야당": 3.9,
+    "kr15041487-korail-gyeongui-jungang-main-야당": 3.8,
     "kr15041487-korail-gyeongui-jungang-main-탄현": 2.0,
     "kr15041487-korail-gyeongui-jungang-main-일산": 4.7,
     "kr15041487-korail-gyeongui-jungang-main-풍산": 1.1,
@@ -960,16 +960,16 @@
     "kr15041487-korail-gyeongui-jungang-main-공덕": 5.9,
     "kr15041487-korail-gyeongui-jungang-main-효창공원앞": 19.4,
     "kr15041487-korail-gyeongui-jungang-main-용산": 38.9,
-    "kr15041487-korail-gyeongui-jungang-main-이촌": 25.6,
-    "kr15041487-korail-gyeongui-jungang-main-서빙고": 37.3,
+    "kr15041487-korail-gyeongui-jungang-main-이촌": 25.7,
+    "kr15041487-korail-gyeongui-jungang-main-서빙고": 37.4,
     "kr15041487-korail-gyeongui-jungang-main-한남": 0.1,
     "kr15041487-korail-gyeongui-jungang-main-옥수": 8.5,
     "kr15041487-korail-gyeongui-jungang-main-응봉": 1.2,
-    "kr15041487-korail-gyeongui-jungang-main-왕십리": 258.9,
+    "kr15041487-korail-gyeongui-jungang-main-왕십리": 258.7,
     "kr15041487-korail-gyeongui-jungang-main-청량리": 0.4,
     "kr15041487-korail-gyeongui-jungang-main-회기": 3.5,
     "kr15041487-korail-gyeongui-jungang-main-중랑": 6.6,
-    "kr15041487-korail-gyeongui-jungang-main-상봉": 177.3,
+    "kr15041487-korail-gyeongui-jungang-main-상봉": 177.6,
     "kr15041487-korail-gyeongui-jungang-main-망우": 5.2,
     "kr15041487-korail-gyeongui-jungang-main-양원": 1.2,
     "kr15041487-korail-gyeongui-jungang-main-구리": 6.2,
@@ -989,7 +989,7 @@
     "kr15041487-korail-gyeongui-jungang-main-용문": 8.4,
     "kr15041487-korail-gyeongui-jungang-main-지평": 68.2
    },
-   "stationDistanceMaxM": 258.9
+   "stationDistanceMaxM": 258.7
   },
   {
    "lineId": "korail-gyeongui-seoul-branch",
@@ -1003,7 +1003,7 @@
    ],
    "trackWayCount": 145,
    "trackSegmentCount": 145,
-   "mappedLengthKm": 91.33,
+   "mappedLengthKm": 91.37,
    "stationDistancesM": {
     "kr15041487-korail-gyeongui-seoul-branch-신촌": 5.1,
     "kr15041487-korail-gyeongui-seoul-branch-서울": 32.7
@@ -1026,11 +1026,11 @@
    ],
    "trackWayCount": 365,
    "trackSegmentCount": 365,
-   "mappedLengthKm": 174.22,
+   "mappedLengthKm": 174.04,
    "stationDistancesM": {
     "kr15041483-korail-gyeongchun-광운대": 0.0,
-    "kr15041483-korail-gyeongchun-대성리": 36.0,
-    "kr15041483-korail-gyeongchun-청량리": 270.3,
+    "kr15041483-korail-gyeongchun-대성리": 35.9,
+    "kr15041483-korail-gyeongchun-청량리": 270.1,
     "kr15041483-korail-gyeongchun-회기": 9.6,
     "kr15041483-korail-gyeongchun-중랑": 7.1,
     "kr15041483-korail-gyeongchun-상봉": 0.0,
@@ -1043,7 +1043,7 @@
     "kr15041483-korail-gyeongchun-금곡": 1.3,
     "kr15041483-korail-gyeongchun-평내호평": 17.9,
     "kr15041483-korail-gyeongchun-천마산": 17.3,
-    "kr15041483-korail-gyeongchun-마석": 47.5,
+    "kr15041483-korail-gyeongchun-마석": 47.6,
     "kr15041483-korail-gyeongchun-청평": 0.1,
     "kr15041483-korail-gyeongchun-상천": 32.4,
     "kr15041483-korail-gyeongchun-가평": 0.4,
@@ -1054,7 +1054,7 @@
     "kr15041483-korail-gyeongchun-춘천": 5.1,
     "kr15041483-korail-gyeongchun-남춘천": 0.6
    },
-   "stationDistanceMaxM": 270.3
+   "stationDistanceMaxM": 270.1
   },
   {
    "lineId": "korail-gyeonggang",
@@ -1070,11 +1070,11 @@
    ],
    "trackWayCount": 143,
    "trackSegmentCount": 143,
-   "mappedLengthKm": 111.83,
+   "mappedLengthKm": 112.08,
    "stationDistancesM": {
     "kr15041486-korail-gyeonggang-판교": 38.3,
     "kr15041486-korail-gyeonggang-성남": 0.0,
-    "kr15041486-korail-gyeonggang-이매": 128.9,
+    "kr15041486-korail-gyeonggang-이매": 129.1,
     "kr15041486-korail-gyeonggang-삼동": 3.4,
     "kr15041486-korail-gyeonggang-경기광주": 1.8,
     "kr15041486-korail-gyeonggang-초월": 1.8,
@@ -1085,7 +1085,7 @@
     "kr15041486-korail-gyeonggang-세종대왕릉": 0.3,
     "kr15041486-korail-gyeonggang-여주": 0.7
    },
-   "stationDistanceMaxM": 128.9
+   "stationDistanceMaxM": 129.1
   },
   {
    "lineId": "korail-seohae",
@@ -1101,7 +1101,7 @@
    ],
    "trackWayCount": 58,
    "trackSegmentCount": 58,
-   "mappedLengthKm": 94.14,
+   "mappedLengthKm": 94.28,
    "stationDistancesM": {
     "osm-korail-seohae-355173121": 0.0,
     "osm-korail-seohae-5271460818": 0.0,
@@ -1141,24 +1141,24 @@
    ],
    "trackWayCount": 173,
    "trackSegmentCount": 173,
-   "mappedLengthKm": 130.67,
+   "mappedLengthKm": 130.72,
    "stationDistancesM": {
-    "kr15041331-arex-airport-railroad-서울": 34.5,
+    "kr15041331-arex-airport-railroad-서울": 34.4,
     "kr15041331-arex-airport-railroad-공덕": 0.2,
     "kr15041331-arex-airport-railroad-홍대입구": 23.8,
-    "kr15041331-arex-airport-railroad-디지털미디어시티": 30.3,
+    "kr15041331-arex-airport-railroad-디지털미디어시티": 30.4,
     "kr15041331-arex-airport-railroad-마곡나루": 29.5,
     "kr15041331-arex-airport-railroad-김포공항": 0.0,
-    "kr15041331-arex-airport-railroad-계양": 33.2,
+    "kr15041331-arex-airport-railroad-계양": 33.3,
     "kr15041331-arex-airport-railroad-검암": 7.3,
-    "kr15041331-arex-airport-railroad-청라국제도시": 175.0,
+    "kr15041331-arex-airport-railroad-청라국제도시": 175.3,
     "kr15041331-arex-airport-railroad-영종": 23.3,
     "kr15041331-arex-airport-railroad-운서": 0.1,
     "kr15041331-arex-airport-railroad-공항화물청사": 17.0,
-    "kr15041331-arex-airport-railroad-인천공항1터미널": 237.4,
+    "kr15041331-arex-airport-railroad-인천공항1터미널": 237.7,
     "kr15041331-arex-airport-railroad-인천공항2터미널": 0.0
    },
-   "stationDistanceMaxM": 237.4
+   "stationDistanceMaxM": 237.7
   },
   {
    "lineId": "incheon-airport-maglev",
@@ -1175,7 +1175,7 @@
    ],
    "trackWayCount": 9,
    "trackSegmentCount": 9,
-   "mappedLengthKm": 12.21,
+   "mappedLengthKm": 12.23,
    "stationDistancesM": {
     "kr15041332-incheon-airport-maglev-인천공항1터미널": 8.6,
     "kr15041332-incheon-airport-maglev-장기주차장": 0.3,
@@ -1198,10 +1198,10 @@
    ],
    "trackWayCount": 22,
    "trackSegmentCount": 22,
-   "mappedLengthKm": 74.25,
+   "mappedLengthKm": 74.34,
    "stationDistancesM": {
     "kr15083751-incheon-metro-1-검단호수공원": 20.1,
-    "kr15083751-incheon-metro-1-신검단중앙": 39.2,
+    "kr15083751-incheon-metro-1-신검단중앙": 39.3,
     "kr15083751-incheon-metro-1-아라": 1.5,
     "kr15083751-incheon-metro-1-계양": 2.4,
     "kr15083751-incheon-metro-1-귤현": 10.9,
@@ -1220,21 +1220,21 @@
     "kr15083751-incheon-metro-1-인천시청": 2.7,
     "kr15083751-incheon-metro-1-예술회관": 21.1,
     "kr15083751-incheon-metro-1-인천터미널": 4.6,
-    "kr15083751-incheon-metro-1-문학경기장": 43.4,
+    "kr15083751-incheon-metro-1-문학경기장": 43.5,
     "kr15083751-incheon-metro-1-선학": 0.3,
     "kr15083751-incheon-metro-1-신연수": 0.6,
     "kr15083751-incheon-metro-1-원인재": 2.8,
     "kr15083751-incheon-metro-1-동춘": 4.6,
     "kr15083751-incheon-metro-1-동막": 0.2,
     "kr15083751-incheon-metro-1-캠퍼스타운": 18.2,
-    "kr15083751-incheon-metro-1-테크노파크": 4.7,
+    "kr15083751-incheon-metro-1-테크노파크": 4.8,
     "kr15083751-incheon-metro-1-지식정보단지": 5.8,
     "kr15083751-incheon-metro-1-인천대입구": 1.0,
-    "kr15083751-incheon-metro-1-센트럴파크": 43.1,
+    "kr15083751-incheon-metro-1-센트럴파크": 43.2,
     "kr15083751-incheon-metro-1-국제업무지구": 4.1,
     "kr15083751-incheon-metro-1-송도달빛축제공원": 3.0
    },
-   "stationDistanceMaxM": 43.4
+   "stationDistanceMaxM": 43.5
   },
   {
    "lineId": "incheon-metro-2",
@@ -1248,13 +1248,13 @@
    ],
    "trackWayCount": 19,
    "trackSegmentCount": 19,
-   "mappedLengthKm": 58.51,
+   "mappedLengthKm": 58.57,
    "stationDistancesM": {
-    "kr15083751-incheon-metro-2-검단오류": 43.3,
-    "kr15083751-incheon-metro-2-왕길": 299.5,
+    "kr15083751-incheon-metro-2-검단오류": 43.4,
+    "kr15083751-incheon-metro-2-왕길": 299.9,
     "kr15083751-incheon-metro-2-검단사거리": 4.2,
     "kr15083751-incheon-metro-2-마전": 4.8,
-    "kr15083751-incheon-metro-2-완정": 60.2,
+    "kr15083751-incheon-metro-2-완정": 60.1,
     "kr15083751-incheon-metro-2-독정": 48.4,
     "kr15083751-incheon-metro-2-검암": 0.0,
     "kr15083751-incheon-metro-2-검바위": 0.8,
@@ -1266,19 +1266,19 @@
     "kr15083751-incheon-metro-2-서부여성회관": 0.6,
     "kr15083751-incheon-metro-2-인천가좌": 2.4,
     "kr15083751-incheon-metro-2-가재울": 6.6,
-    "kr15083751-incheon-metro-2-주안국가산단": 52.2,
-    "kr15083751-incheon-metro-2-주안": 111.6,
-    "kr15083751-incheon-metro-2-시민공원": 26.8,
+    "kr15083751-incheon-metro-2-주안국가산단": 52.3,
+    "kr15083751-incheon-metro-2-주안": 111.7,
+    "kr15083751-incheon-metro-2-시민공원": 26.9,
     "kr15083751-incheon-metro-2-석바위시장": 1.2,
     "kr15083751-incheon-metro-2-인천시청": 0.2,
-    "kr15083751-incheon-metro-2-석천사거리": 11.8,
+    "kr15083751-incheon-metro-2-석천사거리": 11.9,
     "kr15083751-incheon-metro-2-모래내시장": 1.7,
     "kr15083751-incheon-metro-2-만수": 0.7,
     "kr15083751-incheon-metro-2-남동구청": 2.1,
     "kr15083751-incheon-metro-2-인천대공원": 1.0,
-    "kr15083751-incheon-metro-2-운연": 154.4
+    "kr15083751-incheon-metro-2-운연": 154.7
    },
-   "stationDistanceMaxM": 299.5
+   "stationDistanceMaxM": 299.9
   },
   {
    "lineId": "ui-sinseol",
@@ -1292,7 +1292,7 @@
    ],
    "trackWayCount": 8,
    "trackSegmentCount": 8,
-   "mappedLengthKm": 22.38,
+   "mappedLengthKm": 22.41,
    "stationDistancesM": {
     "osm-ui-sinseol-287323400": 0.0,
     "osm-ui-sinseol-3888944113": 0.0,
@@ -1322,7 +1322,7 @@
    ],
    "trackWayCount": 2,
    "trackSegmentCount": 2,
-   "mappedLengthKm": 15.2,
+   "mappedLengthKm": 15.22,
    "stationDistancesM": {
     "osm-sillim-8859323116": 0.0,
     "osm-sillim-9776585974": 0.0,
@@ -1352,7 +1352,7 @@
    ],
    "trackWayCount": 29,
    "trackSegmentCount": 29,
-   "mappedLengthKm": 22.44,
+   "mappedLengthKm": 22.42,
    "stationDistancesM": {
     "kr15041325-uijeongbu-lrt-발곡": 0.0,
     "kr15041325-uijeongbu-lrt-회룡": 4.4,
@@ -1384,7 +1384,7 @@
    ],
    "trackWayCount": 7,
    "trackSegmentCount": 7,
-   "mappedLengthKm": 35.93,
+   "mappedLengthKm": 36.02,
    "stationDistancesM": {
     "kr15041326-yongin-everline-기흥": 3.1,
     "kr15041326-yongin-everline-강남대": 0.8,
@@ -1392,14 +1392,14 @@
     "kr15041326-yongin-everline-어정": 2.2,
     "kr15041326-yongin-everline-동백": 1.3,
     "kr15041326-yongin-everline-초당": 1.9,
-    "kr15041326-yongin-everline-삼가": 10.3,
-    "kr15041326-yongin-everline-시청·용인대": 10.1,
-    "kr15041326-yongin-everline-명지대": 6.8,
+    "kr15041326-yongin-everline-삼가": 10.4,
+    "kr15041326-yongin-everline-시청·용인대": 10.2,
+    "kr15041326-yongin-everline-명지대": 6.9,
     "kr15041326-yongin-everline-김량장": 4.8,
-    "kr15041326-yongin-everline-운동장·송담대": 9.6,
+    "kr15041326-yongin-everline-운동장·송담대": 9.7,
     "kr15041326-yongin-everline-고진": 2.8,
     "kr15041326-yongin-everline-보평": 1.6,
-    "kr15041326-yongin-everline-둔전": 1.8,
+    "kr15041326-yongin-everline-둔전": 1.9,
     "kr15041326-yongin-everline-전대·에버랜드": 0.2
    },
    "stationDistanceMaxM": 16.5
@@ -1416,7 +1416,7 @@
    ],
    "trackWayCount": 4,
    "trackSegmentCount": 4,
-   "mappedLengthKm": 47.0,
+   "mappedLengthKm": 46.99,
    "stationDistancesM": {
     "osm-gimpo-goldline-4636808676": 0.0,
     "osm-gimpo-goldline-5340642347": 0.0,
@@ -1443,7 +1443,7 @@
    ],
    "trackWayCount": 2,
    "trackSegmentCount": 2,
-   "mappedLengthKm": 64.76,
+   "mappedLengthKm": 64.75,
    "stationDistancesM": {
     "osm-gtx-a-north-12455789581": 0.0,
     "osm-gtx-a-north-12455789583": 0.0,
@@ -1465,7 +1465,7 @@
    ],
    "trackWayCount": 18,
    "trackSegmentCount": 18,
-   "mappedLengthKm": 65.65,
+   "mappedLengthKm": 65.77,
    "stationDistancesM": {
     "osm-gtx-a-suseo-dongtan-10787176950": 17.9,
     "osm-gtx-a-suseo-dongtan-11731222372": 0.0,
@@ -1491,9 +1491,9 @@
     549101462,
     1205424181
    ],
-   "trackWayCount": 419,
-   "trackSegmentCount": 420,
-   "mappedLengthKm": 326.1,
+   "trackWayCount": 948,
+   "trackSegmentCount": 948,
+   "mappedLengthKm": 684.79,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   },
@@ -1504,6 +1504,7 @@
    "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
    "sourceDate": "2026-09-28",
    "osmWayNames": [
+    "경부본선",
     "경부선"
    ],
    "gapFillWayIds": [
@@ -1512,55 +1513,51 @@
     1063621403,
     1175017269
    ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-korail-gyeongbu-옥천",
-    "removedTrackCount": 18,
-    "removedTrackIds": [
-     "osm-way-106504529-0",
-     "osm-way-106504588-0",
-     "osm-way-106504599-0",
-     "osm-way-106504608-0",
-     "osm-way-110391306-0",
-     "osm-way-110391309-0",
-     "osm-way-110391314-0",
-     "osm-way-110391319-0",
-     "osm-way-110391326-0",
-     "osm-way-110391331-0",
-     "osm-way-110391335-0",
-     "osm-way-110391341-0",
-     "osm-way-193315847-0",
-     "osm-way-193315848-0",
-     "osm-way-193315852-0",
-     "osm-way-193315856-0",
-     "osm-way-46332615-0",
-     "osm-way-46332654-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-106504542-0",
-     "osm-way-32827386-0"
-    ],
-    "removedLengthM": 9646.8
-   },
-   "trackWayCount": 701,
-   "trackSegmentCount": 701,
-   "mappedLengthKm": 567.84,
+   "trackWayCount": 1548,
+   "trackSegmentCount": 1548,
+   "mappedLengthKm": 1110.74,
    "stationDistancesM": {
-    "kr15067652-korail-gyeongbu-영등포": 74.3,
+    "kr15067652-korail-gyeongbu-영등포": 74.4,
     "kr15067652-korail-gyeongbu-안양": 1.3,
-    "kr15067652-korail-gyeongbu-수원": 14.0,
-    "kr15067652-korail-gyeongbu-오산": 1.7,
+    "kr15067652-korail-gyeongbu-수원": 14.1,
+    "kr15067652-korail-gyeongbu-오산": 1.8,
     "kr15067652-korail-gyeongbu-서정리": 1.3,
     "kr15067652-korail-gyeongbu-평택": 1.4,
-    "kr15067652-korail-gyeongbu-성환": 4.5,
-    "kr15067652-korail-gyeongbu-천안": 10.8,
+    "kr15067652-korail-gyeongbu-성환": 4.6,
+    "kr15067652-korail-gyeongbu-천안": 10.9,
     "kr15067652-korail-gyeongbu-전의": 6.6,
-    "kr15067652-korail-gyeongbu-조치원": 15.3,
+    "kr15067652-korail-gyeongbu-조치원": 15.5,
     "kr15067652-korail-gyeongbu-부강": 13.8,
-    "kr15067652-korail-gyeongbu-신탄진": 31.6,
-    "kr15067652-korail-gyeongbu-대전": 14.8,
-    "kr15067652-korail-gyeongbu-옥천": 12.6
+    "kr15067652-korail-gyeongbu-신탄진": 32.0,
+    "kr15067652-korail-gyeongbu-대전": 15.0,
+    "kr15067652-korail-gyeongbu-옥천": 12.8,
+    "kr15067652-korail-gyeongbu-이원": 22.0,
+    "kr15067652-korail-gyeongbu-지탄": 6.1,
+    "kr15067652-korail-gyeongbu-심천": 7.0,
+    "kr15067652-korail-gyeongbu-영동": 28.8,
+    "kr15067652-korail-gyeongbu-황간": 5.5,
+    "kr15067652-korail-gyeongbu-추풍령": 12.5,
+    "kr15067652-korail-gyeongbu-김천": 38.4,
+    "kr15067652-korail-gyeongbu-구미": 93.8,
+    "kr15067652-korail-gyeongbu-약목": 42.6,
+    "kr15067652-korail-gyeongbu-왜관": 33.1,
+    "kr15067652-korail-gyeongbu-신동": 15.1,
+    "kr15067652-korail-gyeongbu-대구": 70.5,
+    "kr15067652-korail-gyeongbu-동대구": 3.0,
+    "kr15067652-korail-gyeongbu-경산": 42.1,
+    "kr15067652-korail-gyeongbu-남성현": 6.0,
+    "kr15067652-korail-gyeongbu-청도": 4.6,
+    "kr15067652-korail-gyeongbu-상동": 1.0,
+    "kr15067652-korail-gyeongbu-밀양": 28.7,
+    "kr15067652-korail-gyeongbu-삼랑진": 41.9,
+    "kr15067652-korail-gyeongbu-원동": 15.8,
+    "kr15067652-korail-gyeongbu-물금": 0.1,
+    "kr15067652-korail-gyeongbu-화명": 35.1,
+    "kr15067652-korail-gyeongbu-구포": 12.1,
+    "kr15067652-korail-gyeongbu-사상": 14.9,
+    "kr15067652-korail-gyeongbu-부산": 6.4
    },
-   "stationDistanceMaxM": 74.3
+   "stationDistanceMaxM": 93.8
   },
   {
    "lineId": "korail-gyeongin-line",
@@ -1573,7 +1570,7 @@
    ],
    "trackWayCount": 94,
    "trackSegmentCount": 94,
-   "mappedLengthKm": 104.77,
+   "mappedLengthKm": 104.84,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   },
@@ -1584,14 +1581,15 @@
    "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
    "sourceDate": "2026-09-28",
    "osmWayNames": [
+    "경원본선",
     "경원선"
    ],
-   "trackWayCount": 384,
-   "trackSegmentCount": 384,
-   "mappedLengthKm": 150.56,
+   "trackWayCount": 385,
+   "trackSegmentCount": 385,
+   "mappedLengthKm": 150.71,
    "stationDistancesM": {
     "kr15127532-korail-gyeongwon-line-신탄리": 15.1,
-    "kr15127532-korail-gyeongwon-line-백마고지": 8.2
+    "kr15127532-korail-gyeongwon-line-백마고지": 8.1
    },
    "stationDistanceMaxM": 15.1
   },
@@ -1602,6 +1600,7 @@
    "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
    "sourceDate": "2026-09-28",
    "osmWayNames": [
+    "경의본선",
     "경의선"
    ],
    "gapFillWayIds": [
@@ -1609,7 +1608,7 @@
    ],
    "trackWayCount": 210,
    "trackSegmentCount": 210,
-   "mappedLengthKm": 125.18,
+   "mappedLengthKm": 125.2,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   },
@@ -1625,63 +1624,27 @@
    "gapFillWayIds": [
     404546099
    ],
-   "boundaryTrim": {
-    "stationId": "kr15127532-korail-jungang-line-서원주",
-    "removedTrackCount": 34,
-    "removedTrackIds": [
-     "osm-way-334189012-0",
-     "osm-way-335213875-0",
-     "osm-way-335213876-0",
-     "osm-way-480198089-0",
-     "osm-way-480198090-0",
-     "osm-way-480198091-0",
-     "osm-way-480198092-0",
-     "osm-way-480198093-0",
-     "osm-way-480198095-0",
-     "osm-way-480198096-0",
-     "osm-way-480198098-0",
-     "osm-way-480198099-0",
-     "osm-way-480198100-0",
-     "osm-way-480198101-0",
-     "osm-way-480198102-0",
-     "osm-way-480198103-0",
-     "osm-way-480198104-0",
-     "osm-way-480198106-0",
-     "osm-way-480198113-0",
-     "osm-way-480198118-0",
-     "osm-way-584241268-0",
-     "osm-way-584241269-0",
-     "osm-way-584241270-0",
-     "osm-way-584241271-0",
-     "osm-way-634734060-0",
-     "osm-way-654310982-0",
-     "osm-way-654310983-0",
-     "osm-way-816689949-0",
-     "osm-way-816689950-0",
-     "osm-way-835534205-0",
-     "osm-way-835729512-0",
-     "osm-way-836084480-0",
-     "osm-way-891818193-0",
-     "osm-way-997991459-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-835729518-0"
-    ],
-    "removedLengthM": 16323.7
-   },
-   "trackWayCount": 477,
-   "trackSegmentCount": 477,
-   "mappedLengthKm": 173.62,
+   "trackWayCount": 1321,
+   "trackSegmentCount": 1321,
+   "mappedLengthKm": 651.71,
    "stationDistancesM": {
     "kr15067652-korail-jungang-line-덕소": 2.1,
-    "kr15067652-korail-jungang-line-양평": 175.5,
+    "kr15067652-korail-jungang-line-양평": 175.6,
     "kr15067652-korail-jungang-line-용문": 44.2,
     "kr15067652-korail-jungang-line-일신": 1.9,
     "kr15067652-korail-jungang-line-양동": 1.8,
-    "kr15067652-korail-jungang-line-삼산": 50.5,
-    "kr15127532-korail-jungang-line-서원주": 78.5
+    "kr15067652-korail-jungang-line-삼산": 50.6,
+    "kr15067652-korail-jungang-line-봉양": 139.2,
+    "kr15067652-korail-jungang-line-제천": 10.0,
+    "kr15067652-korail-jungang-line-단양": 31.8,
+    "kr15067652-korail-jungang-line-풍기": 117.4,
+    "kr15067652-korail-jungang-line-의성": 28.6,
+    "kr15067652-korail-jungang-line-탑리": 35.9,
+    "kr15067652-korail-jungang-line-북영천": 5.6,
+    "kr15067652-korail-jungang-line-영천": 2.9,
+    "kr15127532-korail-jungang-line-서원주": 78.6
    },
-   "stationDistanceMaxM": 175.5
+   "stationDistanceMaxM": 175.6
   },
   {
    "lineId": "korail-gyeongchun-line",
@@ -1694,7 +1657,7 @@
    ],
    "trackWayCount": 305,
    "trackSegmentCount": 305,
-   "mappedLengthKm": 162.91,
+   "mappedLengthKm": 162.74,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   },
@@ -1713,50 +1676,25 @@
     624334418,
     624334424
    ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-korail-janghang-line-대천",
-    "removedTrackCount": 18,
-    "removedTrackIds": [
-     "osm-way-557938600-0",
-     "osm-way-557938601-0",
-     "osm-way-557938603-0",
-     "osm-way-557993601-0",
-     "osm-way-602649791-0",
-     "osm-way-853723005-0",
-     "osm-way-853723006-0",
-     "osm-way-853723007-0",
-     "osm-way-853723008-0",
-     "osm-way-893636267-0",
-     "osm-way-893636268-0",
-     "osm-way-967218701-0",
-     "osm-way-967218702-0",
-     "osm-way-967218703-0",
-     "osm-way-967218704-0",
-     "osm-way-967218705-0",
-     "osm-way-967220173-0",
-     "osm-way-967220174-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-557993604-0"
-    ],
-    "removedLengthM": 16070.8
-   },
-   "trackWayCount": 263,
-   "trackSegmentCount": 263,
-   "mappedLengthKm": 149.56,
+   "trackWayCount": 440,
+   "trackSegmentCount": 440,
+   "mappedLengthKm": 239.87,
    "stationDistancesM": {
-    "kr15067652-korail-janghang-line-천안": 50.8,
-    "kr15067652-korail-janghang-line-아산": 271.1,
-    "kr15067652-korail-janghang-line-온양온천": 33.6,
-    "kr15067652-korail-janghang-line-도고온천": 29.4,
-    "kr15067652-korail-janghang-line-신례원": 16.6,
-    "kr15067652-korail-janghang-line-예산": 62.8,
-    "kr15067652-korail-janghang-line-홍성": 69.1,
-    "kr15067652-korail-janghang-line-광천": 50.7,
-    "kr15067652-korail-janghang-line-청소": 6.5,
-    "kr15067652-korail-janghang-line-대천": 23.8
+    "kr15067652-korail-janghang-line-천안": 51.3,
+    "kr15067652-korail-janghang-line-아산": 271.7,
+    "kr15067652-korail-janghang-line-온양온천": 33.7,
+    "kr15067652-korail-janghang-line-도고온천": 29.5,
+    "kr15067652-korail-janghang-line-신례원": 16.7,
+    "kr15067652-korail-janghang-line-예산": 63.5,
+    "kr15067652-korail-janghang-line-홍성": 69.9,
+    "kr15067652-korail-janghang-line-광천": 51.3,
+    "kr15067652-korail-janghang-line-청소": 6.6,
+    "kr15067652-korail-janghang-line-대천": 24.1,
+    "kr15067652-korail-janghang-line-판교": 57.3,
+    "kr15067652-korail-janghang-line-군산": 119.3,
+    "kr15067652-korail-janghang-line-익산": 99.3
    },
-   "stationDistanceMaxM": 271.1
+   "stationDistanceMaxM": 271.7
   },
   {
    "lineId": "korail-chungbuk-line",
@@ -1767,45 +1705,22 @@
    "osmWayNames": [
     "충북선"
    ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-korail-chungbuk-line-충주",
-    "removedTrackCount": 13,
-    "removedTrackIds": [
-     "osm-way-1196754551-0",
-     "osm-way-1196754552-0",
-     "osm-way-1196754553-0",
-     "osm-way-1196754554-0",
-     "osm-way-1204654352-0",
-     "osm-way-179562262-0",
-     "osm-way-179562264-0",
-     "osm-way-179562265-0",
-     "osm-way-179562285-0",
-     "osm-way-840139356-0",
-     "osm-way-840139357-0",
-     "osm-way-840161188-0",
-     "osm-way-840161189-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-970322554-0",
-     "osm-way-970322555-0"
-    ],
-    "removedLengthM": 8367.5
-   },
-   "trackWayCount": 186,
-   "trackSegmentCount": 186,
-   "mappedLengthKm": 162.31,
+   "trackWayCount": 279,
+   "trackSegmentCount": 279,
+   "mappedLengthKm": 225.65,
    "stationDistancesM": {
     "kr15067652-korail-chungbuk-line-조치원": 2.2,
-    "kr15067652-korail-chungbuk-line-오송": 22.1,
-    "kr15067652-korail-chungbuk-line-청주": 56.7,
+    "kr15067652-korail-chungbuk-line-오송": 22.3,
+    "kr15067652-korail-chungbuk-line-청주": 57.3,
     "kr15067652-korail-chungbuk-line-오근장": 5.5,
     "kr15067652-korail-chungbuk-line-청주공항": 3.9,
-    "kr15067652-korail-chungbuk-line-증평": 38.8,
-    "kr15067652-korail-chungbuk-line-음성": 32.3,
-    "kr15067652-korail-chungbuk-line-주덕": 13.4,
-    "kr15067652-korail-chungbuk-line-충주": 90.1
+    "kr15067652-korail-chungbuk-line-증평": 38.9,
+    "kr15067652-korail-chungbuk-line-음성": 32.4,
+    "kr15067652-korail-chungbuk-line-주덕": 13.5,
+    "kr15067652-korail-chungbuk-line-충주": 90.7,
+    "kr15067652-korail-chungbuk-line-봉양": 134.9
    },
-   "stationDistanceMaxM": 90.1
+   "stationDistanceMaxM": 134.9
   },
   {
    "lineId": "korail-gyooe-line",
@@ -1818,7 +1733,7 @@
    ],
    "trackWayCount": 83,
    "trackSegmentCount": 83,
-   "mappedLengthKm": 34.49,
+   "mappedLengthKm": 34.48,
    "stationDistancesM": {
     "osm-korail-gyooe-line-582881515": 0.0,
     "osm-korail-gyooe-line-12441461843": 0.0,
@@ -1840,17 +1755,17 @@
    ],
    "trackWayCount": 357,
    "trackSegmentCount": 357,
-   "mappedLengthKm": 262.87,
+   "mappedLengthKm": 263.61,
    "stationDistancesM": {
-    "kr15067652-korail-janghang-line-홍성": 39.0,
+    "kr15067652-korail-janghang-line-홍성": 39.5,
     "osm-korail-seohae-line-9931812354": 2.3,
     "osm-korail-seohae-line-9931812471": 1.4,
     "osm-korail-seohae-line-9932899423": 1.5,
     "osm-korail-seohae-line-9932899568": 3.1,
-    "osm-korail-seohae-line-9932899576": 2.3,
+    "osm-korail-seohae-line-9932899576": 2.4,
     "osm-korail-seohae-line-12304408905": 3.3
    },
-   "stationDistanceMaxM": 39.0
+   "stationDistanceMaxM": 39.5
   },
   {
    "lineId": "korail-jungbunaeryuk-line",
@@ -1872,35 +1787,17 @@
     985113337,
     985113338
    ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-korail-chungbuk-line-충주",
-    "removedTrackCount": 8,
-    "removedTrackIds": [
-     "osm-way-1204654348-0",
-     "osm-way-1204654349-0",
-     "osm-way-1339179278-0",
-     "osm-way-1339218246-0",
-     "osm-way-1390438948-0",
-     "osm-way-1458939252-0",
-     "osm-way-909963958-0",
-     "osm-way-909963959-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-970322559-0"
-    ],
-    "removedLengthM": 4366.8
-   },
-   "trackWayCount": 135,
-   "trackSegmentCount": 135,
-   "mappedLengthKm": 63.0,
+   "trackWayCount": 226,
+   "trackSegmentCount": 226,
+   "mappedLengthKm": 108.87,
    "stationDistancesM": {
     "kr15041486-korail-gyeonggang-부발": 11.2,
-    "kr15067652-korail-chungbuk-line-충주": 109.5,
-    "kr15127532-korail-jungbunaeryuk-line-가남": 40.3,
-    "kr15127532-korail-jungbunaeryuk-line-감곡장호원": 8.9,
+    "kr15067652-korail-chungbuk-line-충주": 110.2,
+    "kr15127532-korail-jungbunaeryuk-line-가남": 40.5,
+    "kr15127532-korail-jungbunaeryuk-line-감곡장호원": 9.0,
     "kr15127532-korail-jungbunaeryuk-line-앙성온천": 13.4
    },
-   "stationDistanceMaxM": 109.5
+   "stationDistanceMaxM": 110.2
   },
   {
    "lineId": "korail-honam-line",
@@ -1909,59 +1806,35 @@
    "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
    "sourceDate": "2026-09-28",
    "osmWayNames": [
+    "호남본선",
     "호남선"
    ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-korail-honam-line-계룡",
-    "removedTrackCount": 32,
-    "removedTrackIds": [
-     "osm-way-120418520-0",
-     "osm-way-37069636-0",
-     "osm-way-37069637-0",
-     "osm-way-412993882-0",
-     "osm-way-412993883-0",
-     "osm-way-412993884-0",
-     "osm-way-412993885-0",
-     "osm-way-412993886-0",
-     "osm-way-412993887-0",
-     "osm-way-48210186-0",
-     "osm-way-48210215-0",
-     "osm-way-48210230-0",
-     "osm-way-48210237-0",
-     "osm-way-48210261-0",
-     "osm-way-48210262-0",
-     "osm-way-60050733-0",
-     "osm-way-60050768-0",
-     "osm-way-636536742-0",
-     "osm-way-636536743-0",
-     "osm-way-636536744-0",
-     "osm-way-636536745-0",
-     "osm-way-636536746-0",
-     "osm-way-636536747-0",
-     "osm-way-636536748-0",
-     "osm-way-636536749-0",
-     "osm-way-636536750-0",
-     "osm-way-636536751-0",
-     "osm-way-636536752-0",
-     "osm-way-636536753-0",
-     "osm-way-636536754-0",
-     "osm-way-66828810-0",
-     "osm-way-66828831-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-412992650-0",
-     "osm-way-412992651-0"
-    ],
-    "removedLengthM": 14902.1
-   },
-   "trackWayCount": 89,
-   "trackSegmentCount": 89,
-   "mappedLengthKm": 41.66,
+   "trackWayCount": 740,
+   "trackSegmentCount": 740,
+   "mappedLengthKm": 512.63,
    "stationDistancesM": {
-    "kr15067652-korail-honam-line-서대전": 19.3,
-    "kr15067652-korail-honam-line-계룡": 34.8
+    "kr15067652-korail-honam-line-서대전": 19.5,
+    "kr15067652-korail-honam-line-계룡": 35.0,
+    "kr15067652-korail-honam-line-연산": 35.5,
+    "kr15067652-korail-honam-line-논산": 54.5,
+    "kr15067652-korail-honam-line-강경": 11.8,
+    "kr15067652-korail-honam-line-함열": 27.6,
+    "kr15067652-korail-honam-line-익산": 44.4,
+    "kr15067652-korail-honam-line-김제": 29.4,
+    "kr15067652-korail-honam-line-신태인": 33.4,
+    "kr15067652-korail-honam-line-정읍": 61.1,
+    "kr15067652-korail-honam-line-백양사": 54.4,
+    "kr15067652-korail-honam-line-장성": 21.7,
+    "kr15067652-korail-honam-line-광주송정": 120.3,
+    "kr15067652-korail-honam-line-나주": 20.4,
+    "kr15067652-korail-honam-line-다시": 8.9,
+    "kr15067652-korail-honam-line-함평": 31.4,
+    "kr15067652-korail-honam-line-몽탄": 28.4,
+    "kr15067652-korail-honam-line-일로": 63.5,
+    "kr15067652-korail-honam-line-임성리": 4.9,
+    "kr15067652-korail-honam-line-목포": 67.3
    },
-   "stationDistanceMaxM": 34.8
+   "stationDistanceMaxM": 120.3
   },
   {
    "lineId": "daejeon-metro-1",
@@ -1975,7 +1848,7 @@
    ],
    "trackWayCount": 3,
    "trackSegmentCount": 3,
-   "mappedLengthKm": 41.01,
+   "mappedLengthKm": 41.39,
    "stationDistancesM": {
     "osm-daejeon-metro-1-355173678": 0.0,
     "osm-daejeon-metro-1-355173680": 0.0,
@@ -2003,6 +1876,839 @@
    "stationDistanceMaxM": 0.0
   },
   {
+   "lineId": "gwangju-metro-1",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    13463724,
+    13463725
+   ],
+   "trackWayCount": 16,
+   "trackSegmentCount": 16,
+   "mappedLengthKm": 40.65,
+   "stationDistancesM": {
+    "osm-gwangju-metro-1-355173664": 0.0,
+    "osm-gwangju-metro-1-355173671": 0.0,
+    "osm-gwangju-metro-1-355173675": 0.0,
+    "osm-gwangju-metro-1-355173677": 0.0,
+    "osm-gwangju-metro-1-355173753": 0.0,
+    "osm-gwangju-metro-1-355173762": 0.0,
+    "osm-gwangju-metro-1-355173764": 0.0,
+    "osm-gwangju-metro-1-355173766": 0.0,
+    "osm-gwangju-metro-1-355173768": 0.0,
+    "osm-gwangju-metro-1-355173770": 0.0,
+    "osm-gwangju-metro-1-355173781": 0.0,
+    "osm-gwangju-metro-1-2382902621": 0.0,
+    "osm-gwangju-metro-1-2382902625": 0.0,
+    "osm-gwangju-metro-1-2382904582": 0.0,
+    "osm-gwangju-metro-1-6244026456": 0.0,
+    "osm-gwangju-metro-1-6244089095": 0.0,
+    "osm-gwangju-metro-1-6244089096": 0.0,
+    "osm-gwangju-metro-1-6244089097": 0.0,
+    "osm-gwangju-metro-1-8201420444": 0.0,
+    "osm-gwangju-metro-1-8326379649": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "daegu-metro-1",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    7685464,
+    7845970
+   ],
+   "trackWayCount": 36,
+   "trackSegmentCount": 36,
+   "mappedLengthKm": 75.15,
+   "stationDistancesM": {
+    "osm-daegu-metro-1-355173915": 0.0,
+    "osm-daegu-metro-1-355173919": 0.0,
+    "osm-daegu-metro-1-355173975": 0.0,
+    "osm-daegu-metro-1-355173987": 0.0,
+    "osm-daegu-metro-1-355173989": 0.0,
+    "osm-daegu-metro-1-355173991": 0.0,
+    "osm-daegu-metro-1-355173993": 0.0,
+    "osm-daegu-metro-1-355173994": 0.0,
+    "osm-daegu-metro-1-355174006": 0.0,
+    "osm-daegu-metro-1-355174015": 0.0,
+    "osm-daegu-metro-1-355174017": 0.0,
+    "osm-daegu-metro-1-355174018": 0.0,
+    "osm-daegu-metro-1-355174020": 0.0,
+    "osm-daegu-metro-1-355174022": 0.0,
+    "osm-daegu-metro-1-355174024": 0.0,
+    "osm-daegu-metro-1-355174026": 0.0,
+    "osm-daegu-metro-1-355174027": 0.0,
+    "osm-daegu-metro-1-369866478": 0.0,
+    "osm-daegu-metro-1-369866487": 0.0,
+    "osm-daegu-metro-1-369866525": 0.0,
+    "osm-daegu-metro-1-436702174": 0.0,
+    "osm-daegu-metro-1-2889129928": 0.0,
+    "osm-daegu-metro-1-4631762762": 0.0,
+    "osm-daegu-metro-1-4631762763": 0.0,
+    "osm-daegu-metro-1-4662720187": 0.0,
+    "osm-daegu-metro-1-4938601811": 0.0,
+    "osm-daegu-metro-1-5079446856": 0.0,
+    "osm-daegu-metro-1-5193662523": 0.0,
+    "osm-daegu-metro-1-5193866307": 0.0,
+    "osm-daegu-metro-1-5344623608": 0.0,
+    "osm-daegu-metro-1-8176079610": 0.0,
+    "osm-daegu-metro-1-8176134033": 0.0,
+    "osm-daegu-metro-1-12435546136": 0.0,
+    "osm-daegu-metro-1-13482086719": 0.0,
+    "osm-daegu-metro-1-13482086721": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "daegu-metro-2",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    7685783,
+    7845968
+   ],
+   "trackWayCount": 12,
+   "trackSegmentCount": 12,
+   "mappedLengthKm": 62.93,
+   "stationDistancesM": {
+    "osm-daegu-metro-2-355173911": 0.0,
+    "osm-daegu-metro-2-355173913": 0.0,
+    "osm-daegu-metro-2-355173917": 0.0,
+    "osm-daegu-metro-2-355173927": 0.0,
+    "osm-daegu-metro-2-355173929": 0.0,
+    "osm-daegu-metro-2-355173931": 0.0,
+    "osm-daegu-metro-2-355173933": 0.0,
+    "osm-daegu-metro-2-355173935": 0.0,
+    "osm-daegu-metro-2-355173937": 0.0,
+    "osm-daegu-metro-2-355173939": 0.0,
+    "osm-daegu-metro-2-355173941": 0.0,
+    "osm-daegu-metro-2-355173943": 0.0,
+    "osm-daegu-metro-2-355173945": 0.0,
+    "osm-daegu-metro-2-355173947": 0.0,
+    "osm-daegu-metro-2-355173949": 0.0,
+    "osm-daegu-metro-2-355173953": 0.0,
+    "osm-daegu-metro-2-355173958": 0.0,
+    "osm-daegu-metro-2-355173960": 0.0,
+    "osm-daegu-metro-2-355173962": 0.0,
+    "osm-daegu-metro-2-355173965": 0.0,
+    "osm-daegu-metro-2-355173967": 0.0,
+    "osm-daegu-metro-2-355173969": 0.0,
+    "osm-daegu-metro-2-355174001": 0.0,
+    "osm-daegu-metro-2-365420633": 0.0,
+    "osm-daegu-metro-2-1695480026": 0.0,
+    "osm-daegu-metro-2-1869478577": 0.0,
+    "osm-daegu-metro-2-1869478584": 0.0,
+    "osm-daegu-metro-2-1869478585": 0.0,
+    "osm-daegu-metro-2-5193866313": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "daegu-metro-3",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    7685727,
+    7845964
+   ],
+   "trackWayCount": 5,
+   "trackSegmentCount": 5,
+   "mappedLengthKm": 47.15,
+   "stationDistancesM": {
+    "osm-daegu-metro-3-355173951": 0.0,
+    "osm-daegu-metro-3-355174025": 0.0,
+    "osm-daegu-metro-3-3478855920": 0.0,
+    "osm-daegu-metro-3-3478855924": 0.0,
+    "osm-daegu-metro-3-3478874606": 0.0,
+    "osm-daegu-metro-3-3495256565": 0.0,
+    "osm-daegu-metro-3-3495256566": 0.0,
+    "osm-daegu-metro-3-3495256570": 0.0,
+    "osm-daegu-metro-3-3495256572": 0.0,
+    "osm-daegu-metro-3-3495256573": 0.0,
+    "osm-daegu-metro-3-3495256576": 0.0,
+    "osm-daegu-metro-3-3495256577": 0.0,
+    "osm-daegu-metro-3-3495256580": 0.0,
+    "osm-daegu-metro-3-3495256581": 0.0,
+    "osm-daegu-metro-3-3495256582": 0.0,
+    "osm-daegu-metro-3-3495256584": 0.0,
+    "osm-daegu-metro-3-3495256587": 0.0,
+    "osm-daegu-metro-3-3495256589": 0.0,
+    "osm-daegu-metro-3-3495256590": 0.0,
+    "osm-daegu-metro-3-3495256591": 0.0,
+    "osm-daegu-metro-3-3495256592": 0.0,
+    "osm-daegu-metro-3-3495257793": 0.0,
+    "osm-daegu-metro-3-3495257795": 0.0,
+    "osm-daegu-metro-3-3495257796": 0.0,
+    "osm-daegu-metro-3-3495257797": 0.0,
+    "osm-daegu-metro-3-3495257802": 0.0,
+    "osm-daegu-metro-3-3495257807": 0.0,
+    "osm-daegu-metro-3-5193818855": 0.0,
+    "osm-daegu-metro-3-8178809416": 0.0,
+    "osm-daegu-metro-3-8288809727": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "korail-daegyeong",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    18418132,
+    18505697
+   ],
+   "trackWayCount": 252,
+   "trackSegmentCount": 252,
+   "mappedLengthKm": 124.05,
+   "stationDistancesM": {
+    "osm-korail-daegyeong-4608994466": 0.0,
+    "osm-korail-daegyeong-4839507938": 0.0,
+    "osm-korail-daegyeong-9787544187": 0.0,
+    "osm-korail-daegyeong-12473934979": 0.0,
+    "osm-korail-daegyeong-12474122837": 0.0,
+    "osm-korail-daegyeong-12474122848": 0.0,
+    "osm-korail-daegyeong-12474122861": 0.0,
+    "osm-korail-daegyeong-13609645235": 1.9
+   },
+   "stationDistanceMaxM": 1.9
+  },
+  {
+   "lineId": "busan-metro-1",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    2201600,
+    8255697
+   ],
+   "trackWayCount": 27,
+   "trackSegmentCount": 27,
+   "mappedLengthKm": 80.12,
+   "stationDistancesM": {
+    "osm-busan-metro-1-355173717": 0.0,
+    "osm-busan-metro-1-355173742": 0.0,
+    "osm-busan-metro-1-355173825": 2.8,
+    "osm-busan-metro-1-355173829": 4.6,
+    "osm-busan-metro-1-355173831": 7.8,
+    "osm-busan-metro-1-355173833": 2.1,
+    "osm-busan-metro-1-355173834": 1.2,
+    "osm-busan-metro-1-355173841": 2.6,
+    "osm-busan-metro-1-1768514188": 0.0,
+    "osm-busan-metro-1-1768514305": 0.0,
+    "osm-busan-metro-1-1768527535": 0.0,
+    "osm-busan-metro-1-1768570612": 0.0,
+    "osm-busan-metro-1-1768570626": 0.0,
+    "osm-busan-metro-1-3218281362": 0.0,
+    "osm-busan-metro-1-3576723927": 0.0,
+    "osm-busan-metro-1-5249625224": 0.0,
+    "osm-busan-metro-1-5584660001": 0.0,
+    "osm-busan-metro-1-5584681129": 0.0,
+    "osm-busan-metro-1-5585729133": 0.0,
+    "osm-busan-metro-1-5586911445": 0.0,
+    "osm-busan-metro-1-5586913872": 0.0,
+    "osm-busan-metro-1-5586918600": 0.0,
+    "osm-busan-metro-1-5586929414": 0.0,
+    "osm-busan-metro-1-5586934869": 0.0,
+    "osm-busan-metro-1-5586940145": 0.0,
+    "osm-busan-metro-1-5782717001": 0.0,
+    "osm-busan-metro-1-5784579405": 0.0,
+    "osm-busan-metro-1-5784598702": 0.0,
+    "osm-busan-metro-1-12258680121": 0.0,
+    "osm-busan-metro-1-12258680122": 0.0,
+    "osm-busan-metro-1-12258680145": 0.0,
+    "osm-busan-metro-1-12258737396": 0.0,
+    "osm-busan-metro-1-12258737398": 0.0,
+    "osm-busan-metro-1-12258737399": 0.0,
+    "osm-busan-metro-1-12258737400": 0.0,
+    "osm-busan-metro-1-12258778903": 0.0,
+    "osm-busan-metro-1-12258778904": 0.0,
+    "osm-busan-metro-1-12262300885": 0.0,
+    "osm-busan-metro-1-12262300887": 0.0,
+    "osm-busan-metro-1-12262300890": 0.0
+   },
+   "stationDistanceMaxM": 7.8
+  },
+  {
+   "lineId": "busan-metro-2",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    2194999,
+    8258657
+   ],
+   "trackWayCount": 12,
+   "trackSegmentCount": 12,
+   "mappedLengthKm": 90.72,
+   "stationDistancesM": {
+    "osm-busan-metro-2-355173724": 0.0,
+    "osm-busan-metro-2-355173857": 0.0,
+    "osm-busan-metro-2-355173867": 0.0,
+    "osm-busan-metro-2-355173869": 0.0,
+    "osm-busan-metro-2-355173871": 0.0,
+    "osm-busan-metro-2-355173872": 0.0,
+    "osm-busan-metro-2-355173882": 0.0,
+    "osm-busan-metro-2-355173884": 0.0,
+    "osm-busan-metro-2-355173886": 0.0,
+    "osm-busan-metro-2-355173889": 0.0,
+    "osm-busan-metro-2-355173891": 0.0,
+    "osm-busan-metro-2-355173893": 0.0,
+    "osm-busan-metro-2-355173894": 0.0,
+    "osm-busan-metro-2-355173896": 0.0,
+    "osm-busan-metro-2-355173898": 0.0,
+    "osm-busan-metro-2-355173900": 0.0,
+    "osm-busan-metro-2-355173902": 0.0,
+    "osm-busan-metro-2-355173904": 0.0,
+    "osm-busan-metro-2-355173906": 0.0,
+    "osm-busan-metro-2-355173909": 0.0,
+    "osm-busan-metro-2-1762460025": 0.0,
+    "osm-busan-metro-2-1763825047": 0.0,
+    "osm-busan-metro-2-1763825051": 0.0,
+    "osm-busan-metro-2-1763825063": 0.0,
+    "osm-busan-metro-2-1768296336": 0.0,
+    "osm-busan-metro-2-5208472153": 0.0,
+    "osm-busan-metro-2-5208472154": 0.0,
+    "osm-busan-metro-2-5208472155": 0.0,
+    "osm-busan-metro-2-5277755940": 0.0,
+    "osm-busan-metro-2-5589003253": 0.0,
+    "osm-busan-metro-2-5782554525": 0.0,
+    "osm-busan-metro-2-8178763097": 0.0,
+    "osm-busan-metro-2-8824179912": 0.0,
+    "osm-busan-metro-2-14102501759": 0.0,
+    "osm-busan-metro-2-14102501761": 0.0,
+    "osm-busan-metro-2-14102501767": 0.0,
+    "osm-busan-metro-2-14102501769": 0.0,
+    "osm-busan-metro-2-14102501771": 0.0,
+    "osm-busan-metro-2-14102501773": 0.0,
+    "osm-busan-metro-2-14102501776": 0.0,
+    "osm-busan-metro-2-14102501778": 0.0,
+    "osm-busan-metro-2-14102501780": 0.0,
+    "osm-busan-metro-2-14102501784": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "busan-metro-3",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    2195014,
+    8247016
+   ],
+   "trackWayCount": 12,
+   "trackSegmentCount": 12,
+   "mappedLengthKm": 36.31,
+   "stationDistancesM": {
+    "osm-busan-metro-3-355173852": 0.0,
+    "osm-busan-metro-3-355173854": 0.0,
+    "osm-busan-metro-3-355173861": 0.0,
+    "osm-busan-metro-3-355173977": 0.0,
+    "osm-busan-metro-3-355173979": 0.0,
+    "osm-busan-metro-3-355173983": 0.0,
+    "osm-busan-metro-3-1446033914": 0.0,
+    "osm-busan-metro-3-1768492968": 0.0,
+    "osm-busan-metro-3-4680300344": 0.0,
+    "osm-busan-metro-3-4958082599": 0.0,
+    "osm-busan-metro-3-5197043948": 0.0,
+    "osm-busan-metro-3-5277755940": 0.0,
+    "osm-busan-metro-3-5277755943": 0.0,
+    "osm-busan-metro-3-5277767275": 0.0,
+    "osm-busan-metro-3-5277767276": 0.0,
+    "osm-busan-metro-3-5782554524": 0.0,
+    "osm-busan-metro-3-5784647309": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "busan-metro-4",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    2205952,
+    8258701
+   ],
+   "trackWayCount": 7,
+   "trackSegmentCount": 7,
+   "mappedLengthKm": 13.22,
+   "stationDistancesM": {
+    "osm-busan-metro-4-1708284626": 0.0,
+    "osm-busan-metro-4-1708284703": 0.0,
+    "osm-busan-metro-4-1708284775": 0.0,
+    "osm-busan-metro-4-1708284778": 0.0,
+    "osm-busan-metro-4-1708285133": 0.0,
+    "osm-busan-metro-4-5713867147": 0.0,
+    "osm-busan-metro-4-5784625569": 0.0,
+    "osm-busan-metro-4-11865737568": 0.0,
+    "osm-busan-metro-4-11865742366": 0.0,
+    "osm-busan-metro-4-11865742367": 0.0,
+    "osm-busan-metro-4-11865742368": 0.0,
+    "osm-busan-metro-4-11865746769": 0.0,
+    "osm-busan-metro-4-11865760669": 0.0,
+    "osm-busan-metro-4-11865760670": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "busan-gimhae-lrt",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    2204611,
+    7705729
+   ],
+   "trackWayCount": 6,
+   "trackSegmentCount": 6,
+   "mappedLengthKm": 46.53,
+   "stationDistancesM": {
+    "osm-busan-gimhae-lrt-1445407126": 0.0,
+    "osm-busan-gimhae-lrt-1445407131": 0.0,
+    "osm-busan-gimhae-lrt-1445407140": 0.0,
+    "osm-busan-gimhae-lrt-1445407153": 0.0,
+    "osm-busan-gimhae-lrt-1445407210": 0.0,
+    "osm-busan-gimhae-lrt-1445407231": 0.0,
+    "osm-busan-gimhae-lrt-1445407236": 0.0,
+    "osm-busan-gimhae-lrt-1445407292": 0.0,
+    "osm-busan-gimhae-lrt-1445453065": 0.0,
+    "osm-busan-gimhae-lrt-1445453074": 0.0,
+    "osm-busan-gimhae-lrt-1445453085": 0.0,
+    "osm-busan-gimhae-lrt-1445453096": 0.0,
+    "osm-busan-gimhae-lrt-1445926911": 0.0,
+    "osm-busan-gimhae-lrt-1445926921": 0.0,
+    "osm-busan-gimhae-lrt-1445926925": 0.0,
+    "osm-busan-gimhae-lrt-1445926935": 0.0,
+    "osm-busan-gimhae-lrt-1445926941": 0.0,
+    "osm-busan-gimhae-lrt-1445926947": 0.0,
+    "osm-busan-gimhae-lrt-1445927212": 0.0,
+    "osm-busan-gimhae-lrt-1445998098": 0.0,
+    "osm-busan-gimhae-lrt-1773220048": 0.0
+   },
+   "stationDistanceMaxM": 0.0
+  },
+  {
+   "lineId": "korail-donghae-metro",
+   "method": "route_relation",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "routeRelationIds": [
+    6708903,
+    8272971
+   ],
+   "trackWayCount": 275,
+   "trackSegmentCount": 275,
+   "mappedLengthKm": 127.39,
+   "stationDistancesM": {
+    "osm-korail-donghae-metro-1768225104": 0.0,
+    "osm-korail-donghae-metro-1797118826": 0.0,
+    "osm-korail-donghae-metro-4095077969": 0.0,
+    "osm-korail-donghae-metro-4496773368": 0.0,
+    "osm-korail-donghae-metro-4658600734": 0.0,
+    "osm-korail-donghae-metro-4903097243": 0.0,
+    "osm-korail-donghae-metro-5583851138": 0.0,
+    "osm-korail-donghae-metro-5747409348": 0.0,
+    "osm-korail-donghae-metro-5747415215": 0.0,
+    "osm-korail-donghae-metro-5747416899": 0.0,
+    "osm-korail-donghae-metro-5757133251": 0.0,
+    "osm-korail-donghae-metro-5757138366": 0.0,
+    "osm-korail-donghae-metro-5786705263": 0.0,
+    "osm-korail-donghae-metro-7461024100": 1.7,
+    "osm-korail-donghae-metro-9375901242": 0.0,
+    "osm-korail-donghae-metro-9375901249": 0.0,
+    "osm-korail-donghae-metro-9375901267": 0.0,
+    "osm-korail-donghae-metro-9375901282": 0.0,
+    "osm-korail-donghae-metro-9375901305": 0.0,
+    "osm-korail-donghae-metro-9375902236": 0.0,
+    "osm-korail-donghae-metro-9375902246": 0.0,
+    "osm-korail-donghae-metro-9375902260": 0.0,
+    "osm-korail-donghae-metro-9376048215": 0.0
+   },
+   "stationDistanceMaxM": 1.7
+  },
+  {
+   "lineId": "korail-jeolla-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "전라선"
+   ],
+   "trackWayCount": 806,
+   "trackSegmentCount": 806,
+   "mappedLengthKm": 353.75,
+   "stationDistancesM": {
+    "kr15067652-korail-jeolla-line-익산": 30.9,
+    "kr15067652-korail-jeolla-line-삼례": 1.9,
+    "kr15067652-korail-jeolla-line-전주": 92.6,
+    "kr15067652-korail-jeolla-line-임실": 180.4,
+    "kr15067652-korail-jeolla-line-오수": 65.1,
+    "kr15067652-korail-jeolla-line-남원": 2.0,
+    "kr15067652-korail-jeolla-line-곡성": 42.9,
+    "kr15067652-korail-jeolla-line-구례구": 37.2,
+    "kr15067652-korail-jeolla-line-순천": 79.4
+   },
+   "stationDistanceMaxM": 180.4
+  },
+  {
+   "lineId": "korail-gyeongjeon-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "경전선"
+   ],
+   "trackWayCount": 794,
+   "trackSegmentCount": 794,
+   "mappedLengthKm": 435.97,
+   "stationDistancesM": {
+    "kr15067652-korail-gyeongjeon-line-한림정": 39.1,
+    "kr15067652-korail-gyeongjeon-line-진례": 6.2,
+    "kr15067652-korail-gyeongjeon-line-창원중앙": 26.7,
+    "kr15067652-korail-gyeongjeon-line-창원": 10.8,
+    "kr15067652-korail-gyeongjeon-line-삼랑진": 63.0,
+    "kr15067652-korail-gyeongjeon-line-마산": 51.4,
+    "kr15067652-korail-gyeongjeon-line-중리": 43.5,
+    "kr15067652-korail-gyeongjeon-line-완사": 273.0,
+    "kr15067652-korail-gyeongjeon-line-진상": 4.2,
+    "kr15067652-korail-gyeongjeon-line-순천": 71.5,
+    "kr15067652-korail-gyeongjeon-line-조성": 5.2,
+    "kr15067652-korail-gyeongjeon-line-예당": 4.6,
+    "kr15067652-korail-gyeongjeon-line-득량": 4.7,
+    "kr15067652-korail-gyeongjeon-line-보성": 236.7,
+    "kr15067652-korail-gyeongjeon-line-명봉": 32.5,
+    "kr15067652-korail-gyeongjeon-line-이양": 14.0,
+    "kr15067652-korail-gyeongjeon-line-능주": 2.8,
+    "kr15067652-korail-gyeongjeon-line-효천": 54.7,
+    "kr15067652-korail-gyeongjeon-line-서광주": 4.0,
+    "kr15067652-korail-gyeongjeon-line-광주송정": 89.4
+   },
+   "stationDistanceMaxM": 273.0
+  },
+  {
+   "lineId": "korail-donghae-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "동해본선",
+    "동해선"
+   ],
+   "trackWayCount": 887,
+   "trackSegmentCount": 887,
+   "mappedLengthKm": 460.77,
+   "stationDistancesM": {
+    "kr15067652-korail-donghae-line-부전": 5.9,
+    "kr15067652-korail-donghae-line-기장": 42.2,
+    "kr15067652-korail-donghae-line-좌천": 9.5,
+    "kr15067652-korail-donghae-line-남창": 0.4,
+    "kr15067652-korail-donghae-line-덕하": 110.6,
+    "kr15067652-korail-donghae-line-태화강": 53.3
+   },
+   "stationDistanceMaxM": 110.6
+  },
+  {
+   "lineId": "korail-yeongdong-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "영동본선",
+    "영동선"
+   ],
+   "trackWayCount": 367,
+   "trackSegmentCount": 367,
+   "mappedLengthKm": 199.75,
+   "stationDistancesM": {
+    "kr15067652-korail-yeongdong-line-봉화": 27.6,
+    "kr15067652-korail-yeongdong-line-춘양": 30.4,
+    "kr15067652-korail-yeongdong-line-임기": 2.8,
+    "kr15067652-korail-yeongdong-line-현동": 7.1,
+    "kr15067652-korail-yeongdong-line-분천": 43.1,
+    "kr15067652-korail-yeongdong-line-승부": 7.6,
+    "kr15067652-korail-yeongdong-line-석포": 3.1,
+    "kr15067652-korail-yeongdong-line-동백산": 15.1,
+    "kr15067652-korail-yeongdong-line-도계": 15.3,
+    "kr15067652-korail-yeongdong-line-신기": 3.1,
+    "kr15067652-korail-yeongdong-line-동해": 51.0,
+    "kr15067652-korail-yeongdong-line-양원": 8.2
+   },
+   "stationDistanceMaxM": 51.0
+  },
+  {
+   "lineId": "korail-taebaek-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "태백본선",
+    "태백선"
+   ],
+   "trackWayCount": 251,
+   "trackSegmentCount": 251,
+   "mappedLengthKm": 123.82,
+   "stationDistancesM": {
+    "kr15067652-korail-taebaek-line-제천": 41.8,
+    "kr15067652-korail-taebaek-line-예미": 5.8,
+    "kr15067652-korail-taebaek-line-사북": 26.3,
+    "kr15067652-korail-taebaek-line-고한": 65.9,
+    "kr15067652-korail-taebaek-line-태백": 63.6,
+    "kr15067652-korail-taebaek-line-민둥산": 3.7
+   },
+   "stationDistanceMaxM": 65.9
+  },
+  {
+   "lineId": "korail-gyeongbuk-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "경북선"
+   ],
+   "trackWayCount": 136,
+   "trackSegmentCount": 136,
+   "mappedLengthKm": 119.51,
+   "stationDistancesM": {
+    "kr15067652-korail-gyeongbuk-line-김천": 63.7,
+    "kr15067652-korail-gyeongbuk-line-옥산": 3.7,
+    "kr15067652-korail-gyeongbuk-line-청리": 3.9,
+    "kr15067652-korail-gyeongbuk-line-상주": 37.3,
+    "kr15067652-korail-gyeongbuk-line-함창": 2.8,
+    "kr15067652-korail-gyeongbuk-line-점촌": 36.4,
+    "kr15067652-korail-gyeongbuk-line-개포": 3.1,
+    "kr15067652-korail-gyeongbuk-line-용궁": 3.1,
+    "kr15067652-korail-gyeongbuk-line-예천": 7.1
+   },
+   "stationDistanceMaxM": 63.7
+  },
+  {
+   "lineId": "korail-daegu-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "대구선"
+   ],
+   "trackWayCount": 62,
+   "trackSegmentCount": 62,
+   "mappedLengthKm": 59.18,
+   "stationDistancesM": {
+    "kr15067652-korail-daegu-line-하양": 1.1
+   },
+   "stationDistanceMaxM": 1.1
+  },
+  {
+   "lineId": "korail-gwangju-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "광주선"
+   ],
+   "trackWayCount": 22,
+   "trackSegmentCount": 22,
+   "mappedLengthKm": 13.49,
+   "stationDistancesM": {
+    "kr15067652-korail-gwangju-line-광주": 72.4
+   },
+   "stationDistanceMaxM": 72.4
+  },
+  {
+   "lineId": "kr-honam-high-speed",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "호남고속선"
+   ],
+   "trackWayCount": 566,
+   "trackSegmentCount": 566,
+   "mappedLengthKm": 370.11,
+   "stationDistancesM": {
+    "kr15067652-kr-honam-high-speed-오송": 148.5,
+    "kr15067652-kr-honam-high-speed-익산": 60.8,
+    "kr15067652-kr-honam-high-speed-정읍": 75.2,
+    "kr15067652-kr-honam-high-speed-광주송정": 158.8,
+    "kr15067652-kr-honam-high-speed-공주": 2.2
+   },
+   "stationDistanceMaxM": 158.8
+  },
+  {
+   "lineId": "korail-jeongseon-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "정선선"
+   ],
+   "trackWayCount": 94,
+   "trackSegmentCount": 94,
+   "mappedLengthKm": 47.29,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "kr-mokpo-boseong-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "목포보성선"
+   ],
+   "trackWayCount": 192,
+   "trackSegmentCount": 192,
+   "mappedLengthKm": 80.25,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-jinhae-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "진해선"
+   ],
+   "trackWayCount": 36,
+   "trackSegmentCount": 36,
+   "mappedLengthKm": 21.62,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-gaya-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "가야선"
+   ],
+   "trackWayCount": 28,
+   "trackSegmentCount": 28,
+   "mappedLengthKm": 17.65,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-bujeon-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "부전선"
+   ],
+   "trackWayCount": 18,
+   "trackSegmentCount": 18,
+   "mappedLengthKm": 6.25,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-mijeon-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "미전선"
+   ],
+   "trackWayCount": 18,
+   "trackSegmentCount": 18,
+   "mappedLengthKm": 6.05,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-daejeon-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "대전선"
+   ],
+   "trackWayCount": 19,
+   "trackSegmentCount": 19,
+   "mappedLengthKm": 5.64,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-mangu-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "망우선"
+   ],
+   "trackWayCount": 18,
+   "trackSegmentCount": 18,
+   "mappedLengthKm": 4.15,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-hambaek-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "함백선"
+   ],
+   "trackWayCount": 8,
+   "trackSegmentCount": 8,
+   "mappedLengthKm": 9.83,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
+   "lineId": "korail-samcheok-line",
+   "method": "way_name",
+   "sourceName": "OpenStreetMap contributors / Geofabrik",
+   "sourceUrl": "https://download.geofabrik.de/asia/south-korea.html",
+   "sourceDate": "2026-09-28",
+   "osmWayNames": [
+    "삼척선"
+   ],
+   "trackWayCount": 44,
+   "trackSegmentCount": 44,
+   "mappedLengthKm": 14.29,
+   "stationDistancesM": {},
+   "stationDistanceMaxM": null
+  },
+  {
    "lineId": "korail-gangneung-line",
    "method": "way_name",
    "sourceName": "OpenStreetMap contributors / Geofabrik",
@@ -2011,40 +2717,13 @@
    "osmWayNames": [
     "경강선"
    ],
-   "boundaryTrim": {
-    "stationId": "kr15127532-korail-gangneung-line-만종",
-    "removedTrackCount": 16,
-    "removedTrackIds": [
-     "osm-way-483392478-0",
-     "osm-way-557886937-0",
-     "osm-way-557886942-0",
-     "osm-way-557886955-0",
-     "osm-way-557886960-0",
-     "osm-way-557886968-0",
-     "osm-way-557886984-0",
-     "osm-way-557886991-0",
-     "osm-way-557886997-0",
-     "osm-way-557887004-0",
-     "osm-way-585610307-0",
-     "osm-way-585610308-0",
-     "osm-way-585610310-0",
-     "osm-way-971722900-0",
-     "osm-way-971722901-0",
-     "osm-way-971722902-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-540020217-0",
-     "osm-way-634734058-0"
-    ],
-    "removedLengthM": 5759.3
-   },
-   "trackWayCount": 34,
-   "trackSegmentCount": 34,
-   "mappedLengthKm": 9.98,
+   "trackWayCount": 411,
+   "trackSegmentCount": 411,
+   "mappedLengthKm": 234.09,
    "stationDistancesM": {
-    "kr15127532-korail-gangneung-line-만종": 75.3
+    "kr15127532-korail-gangneung-line-만종": 75.4
    },
-   "stationDistanceMaxM": 75.3
+   "stationDistanceMaxM": 75.4
   },
   {
    "lineId": "kr-pyeongtaek-line",
@@ -2057,7 +2736,7 @@
    ],
    "trackWayCount": 44,
    "trackSegmentCount": 44,
-   "mappedLengthKm": 18.68,
+   "mappedLengthKm": 18.78,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   },
@@ -2072,82 +2751,24 @@
    ],
    "gapFillWayIds": [
     406852834,
+    406852866,
     586975440,
     586975441,
     639245095,
     942123150
    ],
-   "trimmedGapFillWayIds": [
-    406852866
-   ],
-   "boundaryTrim": {
-    "stationId": "kr15067652-kr-gyeongbu-high-speed-대전",
-    "removedTrackCount": 46,
-    "removedTrackIds": [
-     "osm-way-106504514-0",
-     "osm-way-110391321-0",
-     "osm-way-110391323-0",
-     "osm-way-110391345-0",
-     "osm-way-1458907793-0",
-     "osm-way-1458907794-0",
-     "osm-way-167604816-0",
-     "osm-way-167772967-0",
-     "osm-way-167772968-0",
-     "osm-way-167773222-0",
-     "osm-way-326825764-0",
-     "osm-way-33541022-0",
-     "osm-way-33541025-0",
-     "osm-way-352757643-0",
-     "osm-way-352757647-0",
-     "osm-way-352757650-0",
-     "osm-way-352757653-0",
-     "osm-way-406820813-0",
-     "osm-way-406820825-0",
-     "osm-way-406820848-0",
-     "osm-way-406852866-0",
-     "osm-way-406852900-0",
-     "osm-way-406852910-0",
-     "osm-way-406852911-0",
-     "osm-way-406852913-0",
-     "osm-way-406852915-0",
-     "osm-way-524707455-0",
-     "osm-way-586982334-0",
-     "osm-way-586982339-0",
-     "osm-way-586982344-0",
-     "osm-way-586982349-0",
-     "osm-way-586982354-0",
-     "osm-way-586982358-0",
-     "osm-way-586982360-0",
-     "osm-way-586982361-0",
-     "osm-way-586982362-0",
-     "osm-way-586982647-0",
-     "osm-way-586982648-0",
-     "osm-way-59340609-0",
-     "osm-way-59340620-0",
-     "osm-way-818442989-0",
-     "osm-way-818442994-0",
-     "osm-way-818442995-0",
-     "osm-way-818442996-0",
-     "osm-way-818442997-0",
-     "osm-way-818442998-0"
-    ],
-    "splitTrackIds": [
-     "osm-way-131697739-0",
-     "osm-way-406852901-0",
-     "osm-way-586975440-0",
-     "osm-way-818442990-0"
-    ],
-    "removedLengthM": 34265.4
-   },
-   "trackWayCount": 392,
-   "trackSegmentCount": 392,
-   "mappedLengthKm": 287.41,
+   "trackWayCount": 1197,
+   "trackSegmentCount": 1197,
+   "mappedLengthKm": 813.97,
    "stationDistancesM": {
-    "kr15067652-kr-gyeongbu-high-speed-오송": 166.4,
+    "kr15067652-kr-gyeongbu-high-speed-오송": 167.7,
     "kr15067652-kr-gyeongbu-high-speed-천안아산": 5.0,
-    "kr15067652-kr-gyeongbu-high-speed-대전": 8.5
+    "kr15067652-kr-gyeongbu-high-speed-대전": 8.6,
+    "kr15067652-kr-gyeongbu-high-speed-동대구": 6.1,
+    "kr15067652-kr-gyeongbu-high-speed-신경주": 2.5,
+    "kr15067652-kr-gyeongbu-high-speed-부산": 24.1
    },
-   "stationDistanceMaxM": 166.4
+   "stationDistanceMaxM": 167.7
   },
   {
    "lineId": "sr-suseo-pyeongtaek-high-speed",
@@ -2160,7 +2781,7 @@
    ],
    "trackWayCount": 54,
    "trackSegmentCount": 54,
-   "mappedLengthKm": 121.14,
+   "mappedLengthKm": 121.36,
    "stationDistancesM": {},
    "stationDistanceMaxM": null
   }
@@ -2195,7 +2816,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 1835m"
+    "같은 이름 OSM 역과 1836m"
    ],
    "resolution": "official dataset 15041301",
    "correctedCoordinate": [
@@ -2215,7 +2836,7 @@
    "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
    "problems": [
     "노선 선로와 424m",
-    "같은 이름 OSM 역과 1171m"
+    "같은 이름 OSM 역과 1172m"
    ],
    "resolution": "official dataset 15041301",
    "correctedCoordinate": [
@@ -2234,7 +2855,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15099316/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 6438m"
+    "같은 이름 OSM 역과 6434m"
    ],
    "resolution": "official dataset 15041301",
    "correctedCoordinate": [
@@ -2281,7 +2902,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15083751/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 7401m"
+    "같은 이름 OSM 역과 7402m"
    ],
    "resolution": "OSM node 6050655850"
   },
@@ -2295,7 +2916,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041300/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 28478m"
+    "같은 이름 OSM 역과 28526m"
    ],
    "resolution": "OSM node 11433141476"
   },
@@ -2337,7 +2958,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041303/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 994m"
+    "같은 이름 OSM 역과 996m"
    ],
    "resolution": "OSM node 5347811352"
   },
@@ -2351,7 +2972,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041303/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 7750m"
+    "같은 이름 OSM 역과 7741m"
    ],
    "resolution": "OSM node 9589229143"
   },
@@ -2365,8 +2986,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
    "problems": [
-    "노선 선로와 49408m",
-    "같은 이름 OSM 역과 54686m"
+    "노선 선로와 49559m",
+    "같은 이름 OSM 역과 54779m"
    ],
    "resolution": "OSM node 5909995038"
   },
@@ -2380,7 +3001,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 35666m"
+    "같은 이름 OSM 역과 35729m"
    ],
    "resolution": "OSM node 7287966289"
   },
@@ -2394,7 +3015,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041333/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 2453m"
+    "같은 이름 OSM 역과 2456m"
    ],
    "resolution": "OSM node 5910775256"
   },
@@ -2408,8 +3029,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041337/fileData.do",
    "problems": [
-    "노선 선로와 5829m",
-    "같은 이름 OSM 역과 18303m"
+    "노선 선로와 5839m",
+    "같은 이름 OSM 역과 18336m"
    ],
    "resolution": "OSM node 5624997112"
   },
@@ -2434,8 +3055,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041337/fileData.do",
    "problems": [
-    "노선 선로와 9356m",
-    "같은 이름 OSM 역과 15571m"
+    "노선 선로와 9372m",
+    "같은 이름 OSM 역과 15600m"
    ],
    "resolution": "OSM node 4820118359"
   },
@@ -2449,8 +3070,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041325/fileData.do",
    "problems": [
-    "노선 선로와 49900m",
-    "같은 이름 OSM 역과 50284m"
+    "노선 선로와 49988m",
+    "같은 이름 OSM 역과 50372m"
    ],
    "resolution": "OSM node 5350757262"
   },
@@ -2464,7 +3085,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041331/fileData.do",
    "problems": [
-    "노선 선로와 558m"
+    "노선 선로와 559m"
    ],
    "resolution": "OSM node 5919544712"
   },
@@ -2478,8 +3099,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041331/fileData.do",
    "problems": [
-    "노선 선로와 1103m",
-    "같은 이름 OSM 역과 1289m"
+    "노선 선로와 1104m",
+    "같은 이름 OSM 역과 1291m"
    ],
    "resolution": "OSM node 5919544837"
   },
@@ -2540,7 +3161,7 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041483/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 4482m"
+    "같은 이름 OSM 역과 4475m"
    ],
    "resolution": "OSM node 5884250545"
   },
@@ -2565,10 +3186,24 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15041487/fileData.do",
    "problems": [
-    "노선 선로와 2075m",
-    "같은 이름 OSM 역과 4941m"
+    "노선 선로와 2073m",
+    "같은 이름 OSM 역과 4943m"
    ],
    "resolution": "OSM node 5891334845"
+  },
+  {
+   "stationId": "kr15067652-korail-chungbuk-line-삼탄",
+   "name": "삼탄역",
+   "lineId": "korail-chungbuk-line",
+   "officialCoordinate": [
+    128.029394,
+    37.071098
+   ],
+   "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+   "problems": [
+    "같은 이름 OSM 역과 862m"
+   ],
+   "resolution": "coordinate:null"
   },
   {
    "stationId": "kr15067652-korail-jungang-line-지평",
@@ -2580,7 +3215,49 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
    "problems": [
-    "같은 이름 OSM 역과 2933m"
+    "같은 이름 OSM 역과 2934m"
+   ],
+   "resolution": "coordinate:null"
+  },
+  {
+   "stationId": "kr15067652-korail-gyeongjeon-line-횡천",
+   "name": "횡천역",
+   "lineId": "korail-gyeongjeon-line",
+   "officialCoordinate": [
+    127.808659,
+    35.103155
+   ],
+   "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+   "problems": [
+    "같은 이름 OSM 역과 768m"
+   ],
+   "resolution": "coordinate:null"
+  },
+  {
+   "stationId": "kr15067652-korail-taebaek-line-쌍용",
+   "name": "쌍용역",
+   "lineId": "korail-taebaek-line",
+   "officialCoordinate": [
+    128.328412,
+    37.174639
+   ],
+   "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+   "problems": [
+    "같은 이름 OSM 역과 115195m"
+   ],
+   "resolution": "coordinate:null"
+  },
+  {
+   "stationId": "kr15067652-korail-taebaek-line-영월",
+   "name": "영월역",
+   "lineId": "korail-taebaek-line",
+   "officialCoordinate": [
+    128.548305,
+    37.190198
+   ],
+   "officialSource": "https://www.data.go.kr/data/15067652/fileData.do",
+   "problems": [
+    "같은 이름 OSM 역과 6035m"
    ],
    "resolution": "coordinate:null"
   },
@@ -2594,8 +3271,8 @@
    ],
    "officialSource": "https://www.data.go.kr/data/15127532/fileData.do",
    "problems": [
-    "노선 선로와 19143m",
-    "같은 이름 OSM 역과 23307m"
+    "노선 선로와 19217m",
+    "같은 이름 OSM 역과 23431m"
    ],
    "resolution": "OSM node 9104562711"
   }

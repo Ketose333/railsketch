@@ -1,5 +1,9 @@
 import type { Coordinate } from '../types'
 import { CURVE_FLATNESS_METRES } from './alignment'
+import scope from '../data/coverage-scope.json'
+import sourceBoundary from '../data/source-boundary.json'
+import { coverageContains, coverageContainsSegment } from './coverageScope'
+import type { Coverage } from '../types'
 
 /**
  * 도로 참고 선형(#59). 고정 OSM 추출의 주요도로(primary/secondary/tertiary 및 각 _link)만으로 만든
@@ -27,10 +31,11 @@ export type RoadLimits = { -readonly [K in keyof typeof ROAD_LIMITS]: number }
 
 export const ROAD_KINDS = ['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link'] as const
 export const ROAD_SOURCE_SHA256 = '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff'
-export const ROAD_BBOX: [number, number, number, number] = [126.1, 36.7, 127.9, 38.3]
+export const ROAD_BBOX = scope.bbox as [number, number, number, number]
 /** 생성기(scripts/build_roads.py)와 정확히 같은 격자만 받는다. */
-export const ROAD_ORIGIN: Coordinate = [126, 36.5]
-export const ROAD_TILE_SIZE = 0.04
+export const ROAD_ORIGIN = scope.origin as Coordinate
+export const ROAD_TILE_SIZE = scope.tileSize
+const ROAD_COVERAGE = { bbox: ROAD_BBOX, sourceBoundary } as unknown as Coverage
 const EDGE_FIELDS = ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape']
 const NODE_FIELDS = ['id', 'lonE6', 'latE6']
 const SCALE = 1_000_000
@@ -54,6 +59,7 @@ export function parseRoadIndex(value: unknown): RoadIndex {
   if (!isRecord(value) || value.schemaVersion !== 1 || value.kind !== 'road-reference') fail('도로 색인 종류나 버전이 다릅니다.')
   const data = value as Record<string, unknown>
   const { bbox, origin, tileSize, tiles } = data
+  if (data.coverageMode !== 'observed-features-only' || JSON.stringify(data.scope) !== JSON.stringify(scope)) fail('도로 색인 범위 정보가 올바르지 않습니다.')
   if (JSON.stringify(bbox) !== JSON.stringify(ROAD_BBOX) || JSON.stringify(origin) !== JSON.stringify(ROAD_ORIGIN) || tileSize !== ROAD_TILE_SIZE) fail('도로 색인 범위나 격자가 올바르지 않습니다.')
   if (typeof data.sourceName !== 'string' || typeof data.sourceUrl !== 'string' || !/^https:\/\//.test(data.sourceUrl) || typeof data.sourceDate !== 'string' || data.sourceSha256 !== ROAD_SOURCE_SHA256 || data.license !== 'ODbL-1.0') fail('도로 색인 원천 정보가 올바르지 않습니다.')
   if (JSON.stringify(data.roadKinds) !== JSON.stringify(ROAD_KINDS) || JSON.stringify(data.edgeFields) !== JSON.stringify(EDGE_FIELDS) || JSON.stringify(data.nodeFields) !== JSON.stringify(NODE_FIELDS) || data.coordinateScale !== SCALE) fail('도로 색인 형식이 지원되지 않습니다.')
@@ -429,7 +435,7 @@ export type RoadPhase = 'index' | 'tiles' | 'search'
  */
 export async function findRoadPath(store: RoadTileStore, a: Coordinate, b: Coordinate, signal: AbortSignal, onPhase: (phase: RoadPhase) => void = () => {}, limits: RoadLimits = { ...ROAD_LIMITS }): Promise<Coordinate[]> {
   if (samePoint(a, b)) fail('두 앵커가 같은 위치라 도로 경로를 찾을 수 없습니다.')
-  if (!inside(ROAD_BBOX, a) || !inside(ROAD_BBOX, b)) fail('도로 참고 자료 범위(수도권 조사 범위) 밖의 구간입니다.')
+  if (!coverageContains(a, ROAD_COVERAGE) || !coverageContains(b, ROAD_COVERAGE)) fail('대한민국 원천 추출 자료 범위 밖의 구간입니다.')
   onPhase('index')
   const index = await store.loadIndex(signal)
   const bbox = selectionBbox(a, b, limits.bboxMargin)
@@ -450,7 +456,9 @@ export async function findRoadPath(store: RoadTileStore, a: Coordinate, b: Coord
   if (route!.length > limits.maxRawPathPoints) fail('찾은 도로 경로의 점이 너무 많습니다. 원본을 유지합니다. 구간을 나눠 주세요.')
   const raw = [a, ...route!, b]
   const deduped = raw.filter((point, i) => i === 0 || !samePoint(point, raw[i - 1]))
+  if (deduped.slice(1).some((point, i) => !coverageContainsSegment(deduped[i], point, ROAD_COVERAGE))) fail('찾은 도로 경로가 원천 자료 범위를 벗어납니다. 구간을 나눠 주세요.')
   const simplified = simplifyPath(deduped, metric)
+  if (simplified.slice(1).some((point, i) => !coverageContainsSegment(simplified[i], point, ROAD_COVERAGE))) fail('찾은 도로 경로가 원천 자료 범위를 벗어납니다. 구간을 나눠 주세요.')
   simplified[0] = [a[0], a[1]]
   simplified[simplified.length - 1] = [b[0], b[1]]
   return simplified.length >= 2 ? simplified : [[a[0], a[1]], [b[0], b[1]]]

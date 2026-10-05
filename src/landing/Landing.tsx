@@ -39,7 +39,7 @@ export default function Landing({ stats = __BASELINE_STATS__ }: { stats?: Baseli
     <main className="landing-main">
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title">어떤 노선을 그려 볼까요?</h1>
-        <p className="landing-lede"><Phrases parts={['수도권 기준망 위에 가상 철도 노선을 직접 그리고,', '기존 선로나 하천과의 교차를 검토해 보세요.']}/></p>
+        <p className="landing-lede"><Phrases parts={['전국 철도 기준망 위에 가상 철도 노선을 직접 그리고,', '기존 선로나 하천과의 교차를 검토해 보세요.']}/></p>
         <ul className="landing-stats" aria-label="기준망 규모">
           <li><strong>{number(stats.lines)}</strong>노선 항목</li>
           <li><strong>{number(stats.stations)}</strong>역</li>

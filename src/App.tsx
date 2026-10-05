@@ -1,3 +1,4 @@
+import { coverageContainsSegment } from './lib/coverageScope'
 import { parseRouteCostStudy, type RouteCostStudy } from './lib/proposalCosts'
 import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
 import ProposalDialog from './components/ProposalDialog'
@@ -143,13 +144,12 @@ function App() {
   const route = scenario.routes[0]
   // 단독 보기 중에는 단독 노선만 강조 대상이 된다(다른 노선 강조가 남은 단독 노선을 흐리게 하지 않도록, #65).
   const visibleSelectedLineId = useMemo(() => emphasizedLineId(baseline.lines, selectedLineId, visible, soloLineId), [baseline.lines, selectedLineId, visible, soloLineId])
-  const bbox = baseline.coverage?.bbox
+  const bbox = baseline.coverage
   // 편집 중인 노선(디바운스 뒤)이 지나는 장애물 타일만 지연 로드한다.
   const tileSegments = useMemo(() => {
     const pointLists = analysisScenario.routes.map(r => r.geometry.coordinates)
-    const inside = (point: Coordinate) => !!bbox && point[0] >= bbox[0] && point[0] <= bbox[2] && point[1] >= bbox[1] && point[1] <= bbox[3]
     const segments: Segment[] = []
-    for (const points of pointLists) for (let i = 1; i < points.length; i++) if (inside(points[i - 1]) && inside(points[i])) segments.push([points[i - 1], points[i]])
+    for (const points of pointLists) for (let i = 1; i < points.length; i++) if (bbox && coverageContainsSegment(points[i - 1], points[i], bbox)) segments.push([points[i - 1], points[i]])
     return segments
   }, [analysisScenario, bbox])
   useEffect(() => { tileStore.request(tileSegments) }, [tileSegments, tileStore])

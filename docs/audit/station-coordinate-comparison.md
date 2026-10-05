@@ -1,12 +1,12 @@
 # 공식 역 좌표와 OSM 출처 시설 대조
 
 - 대조 규칙: `same normalized station name and exact baseline lineId; parenthetical labels, spaces, and trailing 역 are normalized`
-- OSM 출처 기준역: 123개
+- OSM 출처 기준역: 403개
 - 같은 노선·정규화 역명 공식 후보: 25개 역, 원천 행 29개
-- 같은 노선·역명 후보 없음: 98개
+- 같은 노선·역명 후보 없음: 378개
 - 후보 좌표 유효 19개, 누락 5개, 범위 오류 1개
 - 유효 후보의 현 OSM 표시점 거리: 300m 이내 0개, 300m 초과 19개 (후보 거리 통계이며 자동 채택 기준 아님)
-- 저장된 좌표 이상 30건: 공식 원천 행 검증 30건, 정정 원천 행 검증 4건
+- 저장된 좌표 이상 34건: 공식 원천 행 검증 34건, 정정 원천 행 검증 4건
 
 ## 같은 노선·역명 공식 후보
 
@@ -70,7 +70,11 @@
 | 사릉 | `korail-gyeongchun` | `valid` | OSM node 5884250545 | 원천 일치 |
 | 성남 | `korail-gyeonggang` | `missing` | OSM node 11778014346 | 원천 일치 |
 | 한국항공대 | `korail-gyeongui-jungang-main` | `valid` | OSM node 5891334845 | 원천 일치 |
+| 삼탄역 | `korail-chungbuk-line` | `valid` | coordinate:null | 원천 일치 |
 | 지평역 | `korail-jungang-line` | `valid` | coordinate:null | 원천 일치 |
+| 횡천역 | `korail-gyeongjeon-line` | `valid` | coordinate:null | 원천 일치 |
+| 쌍용역 | `korail-taebaek-line` | `valid` | coordinate:null | 원천 일치 |
+| 영월역 | `korail-taebaek-line` | `valid` | coordinate:null | 원천 일치 |
 | 감곡장호원 | `korail-jungbunaeryuk-line` | `valid` | OSM node 9104562711 | 원천 일치 |
 
 ## 판정과 제한
