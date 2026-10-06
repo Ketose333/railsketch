@@ -53,8 +53,45 @@ export function RoadFollowControl({ active, busy, phase, onFollow, onCancel }: {
     {!hasLine && <p className="small-note">먼저 노선을 두 점 이상 그려 주세요.</p>}
   </div>
 }
+/** Keep useful non-source details; source credits and shared 2D limits are shown once below the list. */
 export function warningSummary(evidence: string): string {
+  return evidence
+    .replace(/, OSM way [^.]+\./g, '')
+    .replace(/^[^.]*\(\d{4}-\d{2}-\d{2}\),?\s*/g, '')
+    .replace(/(?:OpenStreetMap contributors(?: \/ Geofabrik| \(Geofabrik 추출\))?|Geofabrik|OSM)\([^)]*\)\.?/g, '')
+    .replace(/높이와 터널 정보가 없어 실제 충돌은 판정할 수 없습니다\./g, '')
+    .replace(/수직 위치가 없어 실제 간섭은 판정할 수 없습니다\./g, '')
+    .replace(/출처:\s*https?:\/\/\S+/g, '')
+    .replace(/검사 범위 WGS84 \[[^\]]+\]\./g, '자료의 조사 범위를 벗어났습니다.')
+    .replace(/\(예: [^)]*\)/g, '')
+    .replace(/연속한 세 점의 방향 변화만 계산했습니다\./g, '')
+    .replace(/[,.;·\s]+/g, ' ')
+    .trim()
 }
+
+type WarningGroup = { key: string; label: string; severity: Warning['severity']; warnings: Warning[] }
+
+function warningGroup(warning: Warning): { key: string; label: string } {
+  if (warning.id.startsWith('cross-')) return { key: 'track-crossing', label: '기존 선로와 평면 교차' }
+  if (warning.id.startsWith('obstacle-')) {
+    const building = warning.message.startsWith('건물') || warning.id.includes('-building')
+    return { key: building ? 'building-crossing' : 'waterway-crossing', label: building ? '건물과 평면 교차' : '하천과 평면 교차' }
+  }
+  if (warning.type === 'sharp_turn' || warning.id.startsWith('turn-')) return { key: 'sharp-turn', label: '급격한 방향 변화' }
+  return { key: `${warning.type}:${warning.message}`, label: warning.message }
+}
+
+export function groupWarnings(warnings: Warning[]): WarningGroup[] {
+  const groups = new Map<string, WarningGroup>()
+  for (const warning of warnings) {
+    const { key, label } = warningGroup(warning)
+    const group = groups.get(key)
+    if (group) group.warnings.push(warning)
+    else groups.set(key, { key, label, severity: warning.severity, warnings: [warning] })
+  }
+  return [...groups.values()]
+}
+
 export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect: (warning: Warning) => void }) {
   // 이전 계산 결과를 전달받아도 이 두 안내의 경로와 오류 원인은 상세에 노출하지 않는다.
   if (warning.id === 'buildings-unavailable' || warning.id.startsWith('building-tiles-') || warning.id === 'underground-unavailable') {
@@ -62,9 +99,32 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
     return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon"><CircleHelp size={14} aria-hidden="true"/></span><span><strong>{message}</strong></span></button></div>
   }
   const summary = warningSummary(warning.evidence)
+  return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon">{warning.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{warning.message}</strong>{summary && <small>{summary}</small>}</span></button></div>
+}
+
+function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: (warning: Warning) => void }) {
+  if (group.warnings.length === 1) return <WarningCard warning={group.warnings[0]} onSelect={onSelect}/>
+  const located = group.warnings.filter(warning => warning.location)
+  const unlocated = group.warnings.filter(warning => !warning.location)
+  const first = located[0] ?? group.warnings[0]
+  const heading = <><span className="warning-icon">{group.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{group.label} · {located.length || group.warnings.length}건</strong>{!located.length && <small>세부 내용을 펼쳐 확인하세요.</small>}</span></>
+  return <div className={`warning warning-group ${group.severity}`}>
+    {located.length ? <button className="warning-pick" onClick={() => onSelect(first)}>{heading}</button> : <div className="warning-pick warning-group-summary">{heading}</div>}
+    <details className="warning-locations">
+      <summary>{located.length ? '위치별로 보기' : '세부 내용'}</summary>
+      <div className="warning-location-list" role="region" aria-label={`${group.label} ${located.length ? '위치 목록' : '세부 내용'}`} tabIndex={0}>
+        {located.map((warning, index) => {
+          return <button key={warning.id} className="warning-location" onClick={() => onSelect(warning)}>위치 {index + 1} · {warning.location![0].toFixed(4)}, {warning.location![1].toFixed(4)}{detail && ` · ${detail}`}</button>
+        })}
+        {unlocated.map(warning => <p className="warning-location-note" key={warning.id}><strong>{warning.message}</strong>{warningSummary(warning.evidence) && <small>{warningSummary(warning.evidence)}</small>}</p>)}
+      </div>
+    </details>
+  </div>
 }
 
   const [stationQuery, setStationQuery] = useState('')
+  const warningGroups = useMemo(() => groupWarnings(warnings), [warnings])
+  const hasPlanarWarnings = warnings.some(warning => warning.type === 'planar_crossing')
   const route = scenario.routes[0]
   const color = routeColor(route)
   const badgeStyle = { backgroundColor: color, color: contrastTextColor(color) }
@@ -82,6 +142,14 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
       <button className="icon-button collapse-button" onClick={onToggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? '시나리오 편집 펼치기' : '시나리오 편집 접기'} title={collapsed ? '펼치기' : '접기'}><ChevronDown size={16} aria-hidden="true"/></button>
     </div>
     {!collapsed && <div className="panel-body">
+      <section className="route-management" aria-label="가상 노선 관리">
+        <div className="section-title"><h3>노선 목록</h3><span className="count-pill">{scenario.routes.length}개</span></div>
+        <label className="field-label">편집할 노선<select aria-label="편집할 가상노선" value={route.id} onChange={event => onSelectRoute(event.target.value)}>{scenario.routes.map((item, index) => <option key={item.id} value={item.id}>{item.name} ({item.proposalReference ? '제안 기반' : `노선 ${index + 1}`})</option>)}</select></label>
+        <div className="route-management-actions">
+          <button className="text-button" type="button" aria-label="노선 추가" title="새 노선을 추가하고 그리기 도구를 엽니다." disabled={!canAddRoute} onClick={onAddRoute}><Plus size={14} aria-hidden="true"/>노선 추가</button>
+        </div>
+        {scenario.routes.length <= 1 && <p className="small-note">노선은 하나 이상 남아 있어야 합니다.</p>}
+      </section>
       <section className="station-search-section" aria-label="기존 역 검색">
         <div className="section-title station-search-heading"><h3>기존 역 찾기</h3><span className="count-pill">{baseline.stations.length}개</span></div>
         {mode === 'connect' && <p className="small-note">가상 역을 선택한 뒤 검색 결과를 누르면 해당 기존 역에 연결합니다.</p>}
@@ -91,6 +159,8 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
           {existingStation.nameSourceName && <><dt>역명 출처</dt><dd>{existingStation.nameSourceName}</dd></>}
+          {existingStation.nameSourceDate && <><dt>역명 기준일</dt><dd>{existingStation.nameSourceDate}</dd></>}
+          <dt>좌표 기준일</dt><dd>{existingStation.sourceDate ?? '원천 날짜 미표기'}</dd>
         </dl></section>}
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
@@ -98,7 +168,10 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
         <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
         <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
+      <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}
+      <div className="warning-list">{warningGroups.map(group => <WarningGroupCard key={group.key} group={group} onSelect={onWarningClick}/>)}</div>
+      {hasPlanarWarnings && <p className="warning-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik</a>. 평면 교차는 높이·터널 정보를 반영하지 않은 검토 후보입니다.</p>}
     </div>}
   </aside>
 }

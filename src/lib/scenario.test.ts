@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import type { Scenario } from '../types'
 
 
 it('round-trips a valid scenario', () => {
@@ -43,6 +44,20 @@ it('rejects duplicate station ids, empty or overlong ids', () => {
 it('rejects an unparseable updatedAt', () => {
   const data = make(); data.updatedAt = 'not-a-date'
   expect(() => parseScenario(data)).toThrow()
+})
+
+it('creates an empty uniquely named route with a distinct visible color', () => {
+  const first = make().routes[0]
+  const created = createEmptyRoute([first])
+  expect(created.name).toBe('가상 2호선')
+  expect(created.geometry.coordinates).toEqual([])
+  expect(created.stations).toEqual([])
+  expect(routeColor(created)).not.toBe(routeColor(first))
+  expect(createEmptyRoute([first, { ...first, name: '가상 2호선', id: 'r2' }]).name).toBe('가상 3호선')
+
+  const routes = [first]
+  while (routes.length < 50) routes.push(createEmptyRoute(routes))
+  expect(new Set(routes.map(routeColor)).size).toBe(50)
 })
 
 it('strips unknown fields', () => {

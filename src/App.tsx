@@ -174,6 +174,34 @@ function App() {
     setMode('select')
     return true
   }
+  const addRoute = () => {
+    if (scenario.routes.length >= MAX_SCENARIO_ROUTES) { setMessage('시나리오에는 노선을 최대 50개까지 추가할 수 있습니다.'); return }
+    const added = createEmptyRoute(scenario.routes)
+    commit(s => updateRoute(s, draft => { draft.routes.push(added) }))
+    setActiveRouteId(added.id)
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('draw')
+    setMessage(`${added.name}을 추가했습니다. 지도에서 선형을 그리세요.`)
+  }
+  const deleteRoute = () => {
+    if (scenario.routes.length <= 1) { setMessage('시나리오에는 노선이 하나 이상 필요합니다.'); return }
+    const removedName = route.name
+    const nextRoute = scenario.routes.find(item => item.id !== route.id)!
+    setActiveRouteId(nextRoute.id)
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('select')
+    setMessage(`${removedName}을 삭제했습니다. 실행 취소로 되돌릴 수 있습니다.`)
+  }
+  const selectRoute = (id: string) => {
+    if (id === route.id) return
+    resetColorSession()
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('select')
+    setActiveRouteId(id)
+  }
   const selectExistingStation = (id: string | null) => {
     setSelectedExistingStationId(id)
     if (!id) return

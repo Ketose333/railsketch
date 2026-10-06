@@ -71,6 +71,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tool.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35); }
 .toolbar-key-hint { flex: none; padding: 2px 4px; border: 1px solid currentColor; border-radius: 5px; font: 600 9px/1.35 var(--font-body); opacity: .72; }
 .tool.active .toolbar-key-hint { color: #fff; opacity: .82; }
+.tool-label-compact { display: none; }
 
 .status-toast {
   position: absolute; z-index: 4; left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w)));
@@ -157,6 +158,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .field-label input {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+.field-label select { display: block; width: 100%; margin-top: 6px; }
 .field-label input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .route-color-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .route-color-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -212,6 +214,8 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 1280px) {
   :root { --left-w: 280px; --right-w: 312px; }
   .tool-label { display: none; }
+  .tool-label-compact { display: inline; }
+  .toolbar-key-hint { display: none; }
 }
 @media (max-width: 1000px) {
   :root { --left-w: 250px; --right-w: 280px; }
@@ -219,6 +223,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .action:not(.primary) span { display: none; }
 }
 @media (max-width: 750px) {
+  .toolbar-key-hint { display: none; }
   .maplibregl-ctrl-bottom-right { right: 0; bottom: 50px; }
   .maplibregl-ctrl-bottom-left { left: 0; bottom: 0; }
   .status-toast { left: 48px; right: 54px; bottom: 10px; width: auto; max-width: none; }
@@ -234,6 +239,13 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding-left: 11px; border-left: 1px solid var(--border-strong); }
 
 /* Keep the existing panel frame; separate station lookup from editable fields. */
+.route-management { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.route-management .section-title { margin: 0 0 8px; }
+.route-management .field-label { margin-bottom: 8px; }
+.route-management-actions { display: flex; gap: 14px; align-items: center; }
+.route-management-actions .text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; cursor: pointer; }
+.route-management-actions .text-button:disabled { opacity: .48; cursor: not-allowed; }
+.route-management .small-note { margin: 5px 0 0; }
 .station-search-section { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .curve-options { display: flex; gap: 6px; margin-bottom: 9px; }
 .curve-options button { flex: 1; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
@@ -249,6 +261,14 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .warning { display: block; }
 .warning-pick { display: flex; align-items: flex-start; gap: 10px; border: 0; background: transparent; color: inherit; padding: 0; width: 100%; text-align: left; }
+.warning-locations summary { cursor: pointer; color: var(--accent-text); padding: 4px 0; }
+.warning-location-list { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-height: 180px; overflow: auto; padding: 2px 0; }
+.warning-location-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.warning-location { border: 0; background: transparent; padding: 3px 0; color: var(--text-muted); font: inherit; text-align: left; cursor: pointer; }
+.warning-location:hover { color: var(--accent-text); }
+.warning-location-note { margin: 2px 0; line-height: 1.5; }
+.warning-location-note small { display: block; color: var(--text-faint); }
+.warning-attribution a { color: var(--accent-text); }
 
 
 /* 이 노선만 보기 칩: 지도 안내 문구 자리(도구 막대 아래 가운데)에 대신 놓인다. */

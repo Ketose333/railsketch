@@ -1,3 +1,4 @@
+import { LINE_COLORS, lineColor, STATUS, VISUAL_TOKENS, VIRTUAL_LINE_COLOR } from '../config'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, Layers, Locate, Search, X } from 'lucide-react'
 import { groupLines, MODE_LABEL } from '../lib/lineList'
@@ -93,6 +94,8 @@ export function LineDetail({ line, stations, mappedStations, active, solo, other
       })}</div>
       <div className="left-footer">
         <p><span className="legend-swatch" style={{ backgroundColor: virtualLineColor }}/>사용자가 그린 가상 노선</p>
+        <p>{baseline.error?.includes('track-segments.json') ? '실제 선로 자료를 확인할 수 없습니다' : !baseline.coverage && !baseline.error ? '실제 선로 불러오는 중' : `실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간`}</p>
+        <p className="data-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik</a></p>
       </div>
     </div>}
   </aside>

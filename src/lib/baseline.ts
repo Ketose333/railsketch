@@ -20,6 +20,8 @@ function railLine(value: unknown): boolean {
 }
 function station(value: unknown): boolean {
   return record(value) && string(value.id) && string(value.name) && sources(value) && strings(value.lineIds) && (value.coordinate === null || coordinate(value.coordinate)) &&
+    (value.nameSourceName === undefined && value.nameSourceUrl === undefined || string(value.nameSourceName) && string(value.nameSourceUrl) && /^https?:\/\//i.test(value.nameSourceUrl)) &&
+    (value.nameSourceDate === undefined || string(value.nameSourceDate) && string(value.nameSourceName) && /^\d{4}-\d{2}-\d{2}$/.test(value.nameSourceDate))
 }
 function track(value: unknown): boolean {
   return record(value) && string(value.id) && sources(value) && line(value.geometry) && string(value.railway) && (string(value.osmWayId) || typeof value.osmWayId === 'number' && Number.isFinite(value.osmWayId))
@@ -39,6 +41,7 @@ export async function loadBaseline(): Promise<Baseline> {
   const value = (index: number, valid: (input: unknown) => boolean): unknown | null => {
     const result = results[index]
     if (result.status === 'rejected') {
+      errors.push(result.reason instanceof Error ? `${files[index]}: ${result.reason.message}` : `${files[index]}을 읽지 못했습니다.`)
       return null
     }
     if (!valid(result.value)) { errors.push(`${files[index]} 형식이 올바르지 않습니다.`); return null }

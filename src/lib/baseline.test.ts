@@ -20,6 +20,7 @@ it('validates radial metadata and closed source boundaries before use', async ()
 it('keeps available layers when one baseline file fails', async () => {
   const coverage = { schemaVersion: 1, regionId: 'pilot', label: '시험', bbox: [126.9, 37.5, 127, 37.6], asOf: '2026-09-29', completeness: 'draft', reviewedSources: [] }
   vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('track-segments.json')) throw TypeError('Failed to fetch')
     const data = url.endsWith('coverage.json') ? coverage : url.endsWith('rail-lines.json') ? [{ id: 'line', name: '검증 노선', mode: 'urban', status: 'operating', geometry: null, geometryQuality: 'unknown', sourceName: '시험', sourceUrl: 'https://example.org', sourceDate: null, verifiedAt: '2026-09-29', note: '', trackSegmentIds: [] }] : []
     return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => data }
   })
@@ -27,6 +28,7 @@ it('keeps available layers when one baseline file fails', async () => {
   expect(result.coverage?.regionId).toBe('pilot')
   expect(result.lines).toHaveLength(1)
   expect(result.tracks).toEqual([])
+  expect(result.error).toContain('track-segments.json: Failed to fetch')
 })
 
 it('rejects malformed array entries without discarding other layers', async () => {
@@ -63,6 +65,9 @@ it('requires a paired and safe station name source when present', async () => {
     return loadBaseline()
   }
   expect((await read(station)).stations).toEqual([station])
+  expect((await read({ ...station, nameSourceDate: '2025-12-15' })).stations[0].nameSourceDate).toBe('2025-12-15')
+  expect((await read({ ...station, nameSourceDate: 'not-a-date' })).stations).toEqual([])
+  expect((await read({ ...station, nameSourceDate: '2025-12-15', nameSourceName: undefined })).stations).toEqual([])
   expect((await read({ ...station, nameSourceUrl: 'javascript:alert(1)' })).stations).toEqual([])
   const { nameSourceUrl: _unused, ...missingUrl } = station
   expect((await read(missingUrl)).stations).toEqual([])

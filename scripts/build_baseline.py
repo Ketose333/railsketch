@@ -15,6 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import osmium
+from shapely.geometry import LineString, MultiLineString, Point, Polygon
 from coverage_scope import BBOX, SCOPE, SOURCE_BOUNDARY, extent, inside as scope_inside, project
 
 from line_track_corrections import fill_gaps, gap_fill_evidence
@@ -44,13 +45,60 @@ OSM_STATION_LINES = {
     "gwangju-metro-1", "daegu-metro-1", "daegu-metro-2", "daegu-metro-3", "korail-daegyeong",
     "busan-metro-1", "busan-metro-2", "busan-metro-3", "busan-metro-4", "busan-gimhae-lrt", "korail-donghae-metro",
 }
+# Display names backed by newer official station-name evidence. The coordinate
+# source and facility-specific id stay unchanged.
 LINE_NAME_SOURCES = {"incheon-airport-maglev": AIRPORT_MAGLEV_SOURCE}
 # Keys, ids and anomaly names keep the coordinate file's name; only the output
 # `name` shows the display name. A line in LINE_NAME_SOURCES wins over
 # EXTRA_LINE_STOPS for its name source.
 STATION_DISPLAY_NAMES = {
     ("incheon-airport-maglev", "인천공항1터미널"): "인천공항 제1 여객터미널",
+    ("kr-gyeongbu-high-speed", "신경주"): "경주역",
 }
+KORAIL_GYEONGJU_NAME_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",
+    "한국철도공사", "2025-12-15",
+)
+KORAIL_KTX_MAJOR_STATIONS_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=27028",
+    "한국철도공사", "2026-07-13",
+)
+KORAIL_DONGHAE_KTX_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25981",
+    "한국철도공사", "2025-12-31",
+)
+KORAIL_GYEONGBU_KTX_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=5115",
+    "한국철도공사", None,
+)
+KORAIL_GWANGMYEONG_KTX_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=206&key=879&nttNo=16729",
+    "한국철도공사", "2022-09-15",
+)
+STATION_DISPLAY_SOURCES = {
+    ("kr-gyeongbu-high-speed", "신경주"): KORAIL_GYEONGJU_NAME_SOURCE,
+    ("korail-donghae-line", "포항"): KORAIL_KTX_MAJOR_STATIONS_SOURCE,
+    ("korail-gangneung-line", "강릉"): KORAIL_KTX_MAJOR_STATIONS_SOURCE,
+    ("kr-gyeongbu-high-speed", "울산"): KORAIL_KTX_MAJOR_STATIONS_SOURCE,
+    ("kr-gyeongbu-high-speed", "광명"): KORAIL_KTX_MAJOR_STATIONS_SOURCE,
+}
+STATION_DISPLAY_NAMES.update({
+    ("korail-donghae-line", "포항"): "포항역",
+    ("korail-gangneung-line", "강릉"): "강릉역",
+    ("kr-gyeongbu-high-speed", "울산"): "울산역",
+    ("kr-gyeongbu-high-speed", "광명"): "광명역",
+})
+EXTRA_OPERATOR_STATION_LINES = {
+    "korail-donghae-line", "korail-gangneung-line", "kr-gyeongbu-high-speed",
+}
+# 코레일은 2025-12-15 공지에서 12-30부터 중앙선 KTX-이음이
+# 북울산역에 하루 4회 추가 정차한다고 안내했다. 역 위치는 고정 PBF의
+# 역사 건물로 잡고, 선로 소속은 검증된 동해선 시설로 유지한다.
+KORAIL_BUKULSAN_AREA = 1289575589
+KORAIL_BUKULSAN_SOURCE = (
+    "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",
+    "한국철도공사", "2025-12-15",
+)
 # Facility-specific labels: keep the source record, rename evidence and identity
 # intact. Do not strip parenthesized names globally or match other facilities.
 FACILITY_DISPLAY_NAMES = {"seoul-metro-4-409": "불암산"}
@@ -60,6 +108,16 @@ STOP_RELATIONS = {"korail-gyooe-line": "교외선 무궁화호"}
 # the operator-tagged station of that service; the name comes from the source.
 EXTRA_LINE_STOPS = {
     "korail-donghae-metro": {7461024100: ("부산원동", ("https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=7509", "한국철도공사", "2020-03-26"))},
+    # The nationwide station file's coordinates are several hundred metres to
+    # 20 km from these active KTX facilities. Keep canonical station nodes at
+    # the stations and assign only the facility supported by Korail's service
+    # notices; never infer transfers from track proximity.
+    "korail-donghae-line": {9044855253: ("포항역", KORAIL_DONGHAE_KTX_SOURCE)},
+    "korail-gangneung-line": {8223919750: ("강릉역", KORAIL_DONGHAE_KTX_SOURCE)},
+    "kr-gyeongbu-high-speed": {
+        1657629122: ("울산역", KORAIL_GYEONGBU_KTX_SOURCE),
+        2847440772: ("광명역", KORAIL_GWANGMYEONG_KTX_SOURCE),
+    },
     # node 10787176950: railway=station, operator=지티엑스에이운영주식회사
     "gtx-a-suseo-dongtan": {10787176950: ("성남", GTX_A_SUSEO_DONGTAN_STOPS)},
     "korail-jungbunaeryuk-line": {9104562711: ("감곡장호원", station_sources.KORAIL_JUNGBU_SOURCE)},
@@ -204,12 +262,14 @@ class OsmHandler(osmium.SimpleHandler):
         self.extent = extent()
         self.ways: dict[int, dict] = {}
         self.stops: dict[int, dict] = {}
+        self.station_areas: dict[int, dict] = {}
         self.relations: list[dict] = []
 
     def read(self, path):
         """C++ tag filtering preserves the full location cache before callbacks."""
         tags = [("railway", value) for value in RAILWAYS | {"station", "halt", "stop"}]
         tags += [("public_transport", value) for value in ("station", "stop_position")]
+        tags += [("building", "train_station")]
         tags += [("route", value) for value in ("train", "subway", "light_rail", "monorail", "tram")]
         stream = osmium.FileProcessor(str(path)).with_locations("flex_mem").with_filter(osmium.filter.TagFilter(*tags))
         for item in stream:
@@ -235,6 +295,20 @@ class OsmHandler(osmium.SimpleHandler):
 
     def way(self, way) -> None:
         railway = way.tags.get("railway")
+        if way.id == KORAIL_BUKULSAN_AREA:
+            try:
+                coords = [(n.lon, n.lat) for n in way.nodes]
+            except osmium.InvalidLocationError:
+                coords = []
+            name = way.tags.get("name:ko") or way.tags.get("name")
+            if (name != "북울산역" or way.tags.get("building") != "train_station"
+                    or len(coords) < 4 or coords[0] != coords[-1]):
+                raise ValueError(f"Reviewed Bukulsan station area {way.id} differs")
+            area = Polygon(coords)
+            if not area.is_valid or area.area <= 0:
+                raise ValueError(f"Reviewed Bukulsan station area {way.id} is invalid")
+            center = area.centroid
+            self.station_areas[way.id] = {"name": name, "coordinate": [center.x, center.y]}
         if railway not in RAILWAYS:
             return
         try:
@@ -462,6 +536,7 @@ def build_stations(records: list[dict], handler: OsmHandler, geometry: LineGeome
             stops_by_line_name[(line_id, norm(stop["name"]))].append((node_id, stop))
     for line_id, node_id in extra_names:
         stop = handler.stops[node_id]
+        if line_id in EXTRA_OPERATOR_STATION_LINES | {"korail-seohae-line", "korail-jungbunaeryuk-line"}:
             tags = stop.get("tags", {})
             if not (tags.get("railway") == "station" and tags.get("public_transport") == "station"
                     and tags.get("train") == "yes" and tags.get("operator") == "한국철도공사"):
@@ -532,6 +607,9 @@ def build_stations(records: list[dict], handler: OsmHandler, geometry: LineGeome
         elif line_id in LINE_NAME_SOURCES:
             item["nameSourceName"] = LINE_NAME_SOURCES[line_id][1]
             item["nameSourceUrl"] = LINE_NAME_SOURCES[line_id][0]
+        elif key in STATION_DISPLAY_SOURCES:
+            url, org, date = STATION_DISPLAY_SOURCES[key]
+            item.update({"nameSourceName": org, "nameSourceUrl": url, "nameSourceDate": date})
         if problems:
             replacement = nearest_same_name(line_id, name)
             anomaly = {"stationId": station_id, "name": name, "lineId": line_id, "officialCoordinate": coordinate,
@@ -580,12 +658,37 @@ def build_stations(records: list[dict], handler: OsmHandler, geometry: LineGeome
             item = {"id": f"osm-{line_id}-{node_id}", "name": display_name, "lineIds": [line_id],
                     "coordinate": stop["coordinate"], "sourceName": OSM_NAME,
                     "sourceUrl": f"https://www.openstreetmap.org/node/{node_id}", "sourceDate": OSM_DATE}
+            if key in STATION_DISPLAY_SOURCES:
+                url, org, date = STATION_DISPLAY_SOURCES[key]
+                item.update({"nameSourceName": org, "nameSourceUrl": url})
+                if date is not None:
+                    item["nameSourceDate"] = date
+            elif line_id in LINE_NAME_SOURCES:
                 item["nameSourceName"] = LINE_NAME_SOURCES[line_id][1]
                 item["nameSourceUrl"] = LINE_NAME_SOURCES[line_id][0]
             elif (line_id, node_id) in extra_names:
+                url, org, date = extra_names[(line_id, node_id)]
                 item["nameSourceName"] = org
                 item["nameSourceUrl"] = url
+                if date is not None:
+                    item["nameSourceDate"] = date
             stations.append(item)
+    area = getattr(handler, "station_areas", {}).get(KORAIL_BUKULSAN_AREA)
+    if area is not None:
+        line_id = "korail-donghae-line"
+        key = (line_id, norm("북울산역"))
+        if area["name"] != "북울산역" or key in seen:
+            raise ValueError("Reviewed Bukulsan station identity differs or is duplicated")
+        coordinate = [round(value, DIGITS) for value in area["coordinate"]]
+        distance = geometry.distance(line_id, coordinate)
+        if not inside(coordinate) or distance is None or distance > STATION_TRACK_LIMIT_M:
+            raise ValueError("Reviewed Bukulsan station area is outside mapped Donghae Line tracks")
+        url, org, date = KORAIL_BUKULSAN_SOURCE
+        stations.append({"id": f"osm-{line_id}-way-{KORAIL_BUKULSAN_AREA}", "name": area["name"],
+                         "lineIds": [line_id], "coordinate": coordinate, "sourceName": OSM_NAME,
+                         "sourceUrl": f"https://www.openstreetmap.org/way/{KORAIL_BUKULSAN_AREA}",
+                         "sourceDate": OSM_DATE, "nameSourceName": org, "nameSourceUrl": url,
+                         "nameSourceDate": date})
     add_reviewed_station_membership(stations, handler, geometry)
     add_regional_shared_membership(stations, handler, geometry)
     ids = [item["id"] for item in stations]
@@ -663,8 +766,10 @@ def main() -> None:
         })
         rows.append(row)
 
+    extra_station_sources = {source[0] for nodes in EXTRA_LINE_STOPS.values() for _, source in nodes.values()}
     sources = sorted({line["sourceUrl"] for line in lines} | {s[0] and station_sources.DATA_GO.format(s[0]) for s in station_sources.SOURCES}
                      | {s["nameSourceUrl"] for s in stations if "nameSourceUrl" in s} | {OSM_URL}
+                     | extra_station_sources
                      | (SHARED_STATION_SOURCES if any(s["id"] == "kr15041486-korail-gyeonggang-부발"
                         and "korail-jungbunaeryuk-line" in s["lineIds"] for s in stations) else set())
                      | {row["source"] for station_id, row in REGIONAL_SHARED_STATIONS.items()

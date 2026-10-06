@@ -7,6 +7,8 @@ import { VIRTUAL_LINE_COLOR } from '../config'
 
 const MAX_POINTS = MAX_ALIGNMENT_POINTS
 const MAX_STATIONS = 500
+export const MAX_SCENARIO_ROUTES = 50
+const NEW_ROUTE_COLORS = [VIRTUAL_LINE_COLOR, '#D9485F', '#168A68', '#7657B5', '#C27A00', '#087EA4'] as const
 
 export { isCoordinate } from './alignment'
 
@@ -50,6 +52,24 @@ export function parseScenario(value: unknown): Scenario {
 }
 
 export function blankScenario(dataVersion: string): Scenario {
+}
+
+/** Create a distinct, empty route that is ready for drawing in the editor. */
+export function createEmptyRoute(routes: ScenarioRoute[]): ScenarioRoute {
+  let number = 1
+  while (routes.some(route => route.name === `가상 ${number}호선`)) number++
+  const usedColors = new Set(routes.map(route => routeColor(route).toUpperCase()))
+  const generatedColors = Array.from({ length: MAX_SCENARIO_ROUTES }, (_, index) => {
+    const hue = (211 + index * 137.508) % 360
+    const saturation = 0.68, lightness = 0.36
+    const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation
+    const x = chroma * (1 - Math.abs((hue / 60) % 2 - 1))
+    const [r, g, b] = hue < 60 ? [chroma, x, 0] : hue < 120 ? [x, chroma, 0] : hue < 180 ? [0, chroma, x] : hue < 240 ? [0, x, chroma] : hue < 300 ? [x, 0, chroma] : [chroma, 0, x]
+    const m = lightness - chroma / 2
+    return `#${[r, g, b].map(channel => Math.round((channel + m) * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  })
+  const color = [...NEW_ROUTE_COLORS, ...generatedColors].find(candidate => !usedColors.has(candidate.toUpperCase()))!
+  return { id: crypto.randomUUID(), name: `가상 ${number}호선`, color, geometry: { type: 'LineString', coordinates: [] }, stations: [] }
 }
 
 export function cloneScenario(scenario: Scenario): Scenario { return structuredClone(scenario) }
