@@ -245,6 +245,7 @@ describe('경고 요약과 유형별 묶음', () => {
     expect(groups[0].warnings.map(warning => warning.location)).toEqual([[127, 37], [127.1, 37.1]])
     const html = renderInspector(repeated)
     expect(html).toContain('건물과 평면 교차 · 2건')
+    expect(html).not.toContain('첫 위치로 이동합니다. 목록을 펼쳐 다른 위치도 선택하세요.')
     expect(html).toContain('위치별로 보기')
     expect(html).toContain('위치 1 · 127.0000, 37.0000')
     expect(html).toContain('위치 2 · 127.1000, 37.1000')

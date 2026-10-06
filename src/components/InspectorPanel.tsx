@@ -117,7 +117,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
   const located = group.warnings.filter(warning => warning.location)
   const unlocated = group.warnings.filter(warning => !warning.location)
   const first = located[0] ?? group.warnings[0]
-  const heading = <><span className="warning-icon">{group.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{group.label} · {located.length || group.warnings.length}건</strong><small>{located.length ? '첫 위치로 이동합니다. 목록을 펼쳐 다른 위치도 선택하세요.' : '세부 내용을 펼쳐 확인하세요.'}</small></span></>
+  const heading = <><span className="warning-icon">{group.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{group.label} · {located.length || group.warnings.length}건</strong>{!located.length && <small>세부 내용을 펼쳐 확인하세요.</small>}</span></>
   return <div className={`warning warning-group ${group.severity}`}>
     {located.length ? <button className="warning-pick" onClick={() => onSelect(first)}>{heading}</button> : <div className="warning-pick warning-group-summary">{heading}</div>}
     <details className="warning-locations">
