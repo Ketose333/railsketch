@@ -8,7 +8,7 @@ import { bindThemeToggle } from './main'
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const html = read('../../data-sources.html')
 const data = (name: string) => JSON.parse(read(`../../public/data/${name}.json`))
-const hrefs = new Set([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]))
+const hrefs = new Set([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1].replace(/&amp;/g, '&')))
 const text = html.replace(/<(script|style|svg)[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 const callout = html.match(/<aside class="callout"[\s\S]*?<\/aside>/)?.[0] ?? ''
 const officialSources: [string, string, string][] = [
@@ -38,11 +38,29 @@ describe('data sources page (#63)', () => {
       'data/coverage.json', 'data/rail-lines.json', 'data/stations.json', 'data/track-segments.json', 'data/roads/index.json',
       'https://download.geofabrik.de/asia/south-korea.html', 'https://opendatacommons.org/licenses/odbl/1-0/',
       'https://openfreemap.org/', 'https://openmaptiles.org/', 'https://www.openstreetmap.org/copyright',
+      'https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904', 'https://www.kr.or.kr/sub/info.do?m=05010402',
     ]
     for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
     expect(text).toContain('ODbL 1.0')
     expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
     expect(text).toContain('자료 묶음 기준일 2026-10-05')
+    expect(text).toContain('중앙선 KTX-이음은 2025-12-30부터 북울산역에 하루 4회 추가 정차합니다')
+    expect(text).toContain('국가철도공단은 2026-06 기준 공사 중')
+  })
+  it('keeps the verified Gyeongju name and Bukulsan station identity with their sources', () => {
+    const stations = data('stations') as { id: string; name: string; lineIds: string[]; coordinate: [number, number] | null; nameSourceUrl?: string; nameSourceDate?: string }[]
+    const gyeongju = stations.find(station => station.name === '경주역' && station.lineIds.includes('kr-gyeongbu-high-speed'))
+    expect(gyeongju?.id).toBe('kr15067652-kr-gyeongbu-high-speed-신경주')
+    expect(gyeongju?.coordinate).toEqual([129.138925, 35.798341])
+    expect(gyeongju?.nameSourceUrl).toContain('nttNo=25904')
+    expect(stations.some(station => station.name === '신경주')).toBe(false)
+
+    const bukulsan = stations.find(station => station.name === '북울산역')
+    expect(bukulsan?.id).toBe('osm-korail-donghae-line-way-1289575589')
+    expect(bukulsan?.lineIds).toEqual(['korail-donghae-line'])
+    expect(bukulsan?.coordinate).toEqual([129.371775, 35.614725])
+    expect(bukulsan?.nameSourceUrl).toContain('nttNo=25904')
+    expect(bukulsan?.nameSourceDate).toBe('2025-12-15')
   })
   it('shows bundle counts as data-item totals rather than service totals', () => {
     const fmt = (value: number) => value.toLocaleString('en-US')

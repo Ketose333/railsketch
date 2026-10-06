@@ -62,8 +62,9 @@ KORAIL_GYEONGJU_NAME_SOURCE = (
 STATION_DISPLAY_SOURCES = {
     ("kr-gyeongbu-high-speed", "신경주"): KORAIL_GYEONGJU_NAME_SOURCE,
 }
-# 북울산역은 2025년 국가철도공단 좌표 목록 갱신 뒤 열차 정차역으로
-# 안내됐다. PBF에 포함된 역사 건물만 대상으로 역명을 추가한다.
+# 코레일은 2025-12-15 공지에서 12-30부터 중앙선 KTX-이음이
+# 북울산역에 하루 4회 추가 정차한다고 안내했다. 역 위치는 고정 PBF의
+# 역사 건물로 잡고, 선로 소속은 검증된 동해선 시설로 유지한다.
 KORAIL_BUKULSAN_AREA = 1289575589
 KORAIL_BUKULSAN_SOURCE = (
     "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",

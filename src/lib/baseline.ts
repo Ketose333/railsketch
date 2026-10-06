@@ -41,7 +41,7 @@ export async function loadBaseline(): Promise<Baseline> {
   const value = (index: number, valid: (input: unknown) => boolean): unknown | null => {
     const result = results[index]
     if (result.status === 'rejected') {
-      errors.push(result.reason instanceof Error ? result.reason.message : `${files[index]}을 읽지 못했습니다.`)
+      errors.push(result.reason instanceof Error ? `${files[index]}: ${result.reason.message}` : `${files[index]}을 읽지 못했습니다.`)
       return null
     }
     if (!valid(result.value)) { errors.push(`${files[index]} 형식이 올바르지 않습니다.`); return null }

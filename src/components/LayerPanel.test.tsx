@@ -182,13 +182,21 @@ describe('virtual route legend (#59)', () => {
 describe('rail map legend copy', () => {
   it('uses short user facing copy while keeping linked source credits', () => {
     const html = renderToStaticMarkup(<LayerPanel baseline={baseline} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
-    expect(html).toContain('실제 선로 · 미분류는 회색')
+    expect(html).toContain(`실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간 · 노선 정보가 없으면 회색으로 표시`)
     expect(html).not.toContain('OSM 물리 선로')
     expect(html).not.toContain('24,600개 구간')
     expect(html).toContain('© <a href="https://www.openstreetmap.org/copyright"')
     expect(html).toContain('OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html"')
     expect(html).not.toContain('ODbL')
     expect(html).not.toContain('Geofabrik 추출')
+  })
+
+  it('does not show zero tracks while the baseline is loading or unavailable', () => {
+    const panel = (input: Baseline) => renderToStaticMarkup(<LayerPanel baseline={input} visible={visible} toggle={() => {}} selectedLineId={null} selectLine={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
+    expect(panel({ ...baseline, coverage: null, tracks: [], error: null })).toContain('실제 선로 불러오는 중')
+    expect(panel({ ...baseline, tracks: [], error: 'track-segments.json: Failed to fetch' })).toContain('실제 선로 자료를 확인할 수 없습니다')
+    expect(panel({ ...baseline, error: 'stations.json: HTTP 500' })).toContain(`실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간 · 노선 정보가 없으면 회색으로 표시`)
+    expect(panel(baseline)).toContain(`실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간 · 노선 정보가 없으면 회색으로 표시`)
   })
 })
 
