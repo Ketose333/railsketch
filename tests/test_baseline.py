@@ -36,6 +36,30 @@ class BaselineDataTest(unittest.TestCase):
         self.assertEqual(bukulsan[0]["name"], "북울산역")
         self.assertEqual(bukulsan[0]["lineIds"], ["korail-donghae-line"])
 
+    def test_current_korail_major_stations_use_their_canonical_facilities(self):
+        stations = {s["id"]: s for s in module.read("stations.json")}
+        expected = {
+            "osm-korail-donghae-line-9044855253": ("포항역", "korail-donghae-line", [129.342678, 36.071233]),
+            "osm-korail-gangneung-line-8223919750": ("강릉역", "korail-gangneung-line", [128.899398, 37.76452]),
+            "osm-kr-gyeongbu-high-speed-1657629122": ("울산역", "kr-gyeongbu-high-speed", [129.13793, 35.551314]),
+            "osm-kr-gyeongbu-high-speed-2847440772": ("광명역", "kr-gyeongbu-high-speed", [126.884698, 37.41638]),
+        }
+        for station_id, (name, line_id, coordinate) in expected.items():
+            with self.subTest(station=station_id):
+                station = stations[station_id]
+                self.assertEqual(station["name"], name)
+                self.assertEqual(station["lineIds"], [line_id])
+                self.assertEqual(station["coordinate"], coordinate)
+                self.assertEqual(station["sourceUrl"], f"https://www.openstreetmap.org/node/{station_id.rsplit('-', 1)[1]}")
+                self.assertEqual(station["nameSourceName"], "한국철도공사")
+                self.assertEqual(station["nameSourceUrl"], build_baseline.KORAIL_KTX_MAJOR_STATIONS_SOURCE[0])
+                self.assertEqual(station["nameSourceDate"], "2026-07-13")
+
+        routing = module.read("routing-network.json")
+        expected_ids = set(expected)
+        self.assertTrue(expected_ids <= set(routing["coverage"]["unsupportedStationIds"]))
+        self.assertFalse(any(expected_ids.intersection(pattern["stationIds"]) for pattern in routing["patterns"]))
+
     def test_committed_data_contract(self):
         result = module.validate(include_building=False)
         self.assertGreaterEqual(result["lines"], 60)
@@ -517,6 +541,29 @@ class StationSourceTest(unittest.TestCase):
             build_baseline.build_stations([], Handler(), Geometry(), extra_stops={"gtx-a-suseo-dongtan": {8: ("성남", source)}})
         with self.assertRaises(ValueError):
             build_baseline.build_stations([], Handler(), Geometry(), extra_stops={"gtx-a-suseo-dongtan": {7: ("수서", source)}})
+
+    def test_added_korail_major_station_requires_canonical_operator_station_tags(self):
+        class Geometry:
+            def distance(self, line_id, coordinate):
+                return 2 if line_id == "korail-donghae-line" else None
+
+        def handler(tags):
+            return type("Handler", (), {"stops": {7: {"name": "포항", "coordinate": [129.342678, 36.071233], "tags": tags}}, "relations": []})()
+
+        stop = {"railway": "station", "public_transport": "station", "train": "yes", "operator": "한국철도공사"}
+        stations, anomalies = build_baseline.build_stations(
+            [], handler(stop), Geometry(),
+            extra_stops={"korail-donghae-line": {7: ("포항역", build_baseline.KORAIL_DONGHAE_KTX_SOURCE)}},
+        )
+        self.assertEqual(anomalies, [])
+        self.assertEqual(stations[0]["name"], "포항역")
+        self.assertEqual(stations[0]["lineIds"], ["korail-donghae-line"])
+        self.assertEqual(stations[0]["nameSourceDate"], "2026-07-13")
+        with self.assertRaises(ValueError):
+            build_baseline.build_stations(
+                [], handler({**stop, "operator": "다른 운영자"}), Geometry(),
+                extra_stops={"korail-donghae-line": {7: ("포항역", build_baseline.KORAIL_DONGHAE_KTX_SOURCE)}},
+            )
 
 
 class FacilityStationTest(unittest.TestCase):

@@ -2423,6 +2423,7 @@
     "kr15067652-korail-donghae-line-남창": 0.4,
     "kr15067652-korail-donghae-line-덕하": 110.6,
     "kr15067652-korail-donghae-line-태화강": 53.3,
+    "osm-korail-donghae-line-9044855253": 1.1,
     "osm-korail-donghae-line-way-1289575589": 61.7
    },
    "stationDistanceMaxM": 110.6
@@ -2722,7 +2723,8 @@
    "trackSegmentCount": 411,
    "mappedLengthKm": 234.09,
    "stationDistancesM": {
-    "kr15127532-korail-gangneung-line-만종": 75.4
+    "kr15127532-korail-gangneung-line-만종": 75.4,
+    "osm-korail-gangneung-line-8223919750": 2.1
    },
    "stationDistanceMaxM": 75.4
   },
@@ -2767,7 +2769,9 @@
     "kr15067652-kr-gyeongbu-high-speed-대전": 8.6,
     "kr15067652-kr-gyeongbu-high-speed-동대구": 6.1,
     "kr15067652-kr-gyeongbu-high-speed-신경주": 2.5,
-    "kr15067652-kr-gyeongbu-high-speed-부산": 24.1
+    "kr15067652-kr-gyeongbu-high-speed-부산": 24.1,
+    "osm-kr-gyeongbu-high-speed-1657629122": 2.3,
+    "osm-kr-gyeongbu-high-speed-2847440772": 2.2
    },
    "stationDistanceMaxM": 167.7
   },

@@ -226,6 +226,7 @@ select option { color: var(--text); background: var(--surface); }
   color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+.field-label select { display: block; width: 100%; margin-top: 6px; }
 .field-label input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .route-color-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .route-color-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -290,12 +291,6 @@ select option { color: var(--text); background: var(--surface); }
 .warning.unknown .warning-icon { background: var(--unknown); color: #fff; }
 .warning strong { display: block; font-size: 12px; font-weight: 700; line-height: 1.45; }
 .warning small { display: block; font-size: 11px; color: var(--text-faint); line-height: 1.5; margin-top: 3px; word-break: break-word; }
-.show-more {
-  width: 100%; padding: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--accent-text);
-  border-radius: 12px; font-size: 12px; font-weight: 700;
-}
-.show-more:hover { background: var(--accent-soft); }
-
 /* ───────── 저장된 작업 모달 ───────── */
 .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--backdrop); backdrop-filter: blur(4px); }
 .modal {
@@ -380,9 +375,6 @@ select option { color: var(--text); background: var(--surface); }
 .route-management-actions .text-button:disabled { opacity: .48; cursor: not-allowed; }
 .route-management .small-note { margin: 5px 0 0; }
 .station-search-section { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.technical-details { margin-top: 10px; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
-.technical-details summary { cursor: pointer; color: var(--accent-text); padding: 5px 0; }
-.technical-details p { margin: 6px 0; line-height: 1.55; }
 .curve-options { display: flex; gap: 6px; margin-bottom: 9px; }
 .curve-options button { flex: 1; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
 .curve-options button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
@@ -399,7 +391,16 @@ select option { color: var(--text); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .warning { display: block; }
 .warning-pick { display: flex; align-items: flex-start; gap: 10px; border: 0; background: transparent; color: inherit; padding: 0; width: 100%; text-align: left; }
-.warning .technical-details { margin-left: 30px; }
+.warning-locations { margin: 6px 0 0 30px; font-size: 11px; color: var(--text-muted); }
+.warning-locations summary { cursor: pointer; color: var(--accent-text); padding: 4px 0; }
+.warning-location-list { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-height: 180px; overflow: auto; padding: 2px 0; }
+.warning-location-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.warning-location { border: 0; background: transparent; padding: 3px 0; color: var(--text-muted); font: inherit; text-align: left; cursor: pointer; }
+.warning-location:hover { color: var(--accent-text); }
+.warning-location-note { margin: 2px 0; line-height: 1.5; }
+.warning-location-note small { display: block; color: var(--text-faint); }
+.warning-attribution { font-size: 11px; line-height: 1.5; color: var(--text-faint); margin: 8px 0 0; }
+.warning-attribution a { color: var(--accent-text); }
 
 
 /* 이 노선만 보기 칩(#65): 지도 안내 문구 자리(도구 막대 아래 가운데)에 대신 놓인다. */

@@ -63,10 +63,45 @@ export function StationLineStatus({ onLine, hasLine, onAttach }: { onLine: boole
     {!hasLine && <p className="small-note">먼저 노선을 두 점 이상 그려 주세요.</p>}
   </div>
 }
-/** Preserve reasons, data availability counts, source institutions and 2D limitations. */
+/** Keep useful non-source details; source credits and shared 2D limits are shown once below the list. */
 export function warningSummary(evidence: string): string {
-  return evidence.replace(/, OSM way [^.]+\./, '.').replace(/출처:\s*https?:\/\/\S+/g, '').replace(/검사 범위 WGS84 \[[^\]]+\]\./, '자료의 조사 범위를 벗어났습니다.').replace(/\(예: [^)]*\)/g, '').trim()
+  return evidence
+    .replace(/, OSM way [^.]+\./g, '')
+    .replace(/^[^.]*\(\d{4}-\d{2}-\d{2}\),?\s*/g, '')
+    .replace(/(?:OpenStreetMap contributors(?: \/ Geofabrik| \(Geofabrik 추출\))?|Geofabrik|OSM)\([^)]*\)\.?/g, '')
+    .replace(/높이와 터널 정보가 없어 실제 충돌은 판정할 수 없습니다\./g, '')
+    .replace(/수직 위치가 없어 실제 간섭은 판정할 수 없습니다\./g, '')
+    .replace(/출처:\s*https?:\/\/\S+/g, '')
+    .replace(/검사 범위 WGS84 \[[^\]]+\]\./g, '자료의 조사 범위를 벗어났습니다.')
+    .replace(/\(예: [^)]*\)/g, '')
+    .replace(/연속한 세 점의 방향 변화만 계산했습니다\./g, '')
+    .replace(/[,.;·\s]+/g, ' ')
+    .trim()
 }
+
+type WarningGroup = { key: string; label: string; severity: Warning['severity']; warnings: Warning[] }
+
+function warningGroup(warning: Warning): { key: string; label: string } {
+  if (warning.id.startsWith('cross-')) return { key: 'track-crossing', label: '기존 선로와 평면 교차' }
+  if (warning.id.startsWith('obstacle-')) {
+    const building = warning.message.startsWith('건물') || warning.id.includes('-building')
+    return { key: building ? 'building-crossing' : 'waterway-crossing', label: building ? '건물과 평면 교차' : '하천과 평면 교차' }
+  }
+  if (warning.type === 'sharp_turn' || warning.id.startsWith('turn-')) return { key: 'sharp-turn', label: '급격한 방향 변화' }
+  return { key: `${warning.type}:${warning.message}`, label: warning.message }
+}
+
+export function groupWarnings(warnings: Warning[]): WarningGroup[] {
+  const groups = new Map<string, WarningGroup>()
+  for (const warning of warnings) {
+    const { key, label } = warningGroup(warning)
+    const group = groups.get(key)
+    if (group) group.warnings.push(warning)
+    else groups.set(key, { key, label, severity: warning.severity, warnings: [warning] })
+  }
+  return [...groups.values()]
+}
+
 export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect: (warning: Warning) => void }) {
   // 이전 계산 결과를 전달받아도 이 두 안내의 경로와 오류 원인은 상세에 노출하지 않는다.
   if (warning.id === 'buildings-unavailable' || warning.id.startsWith('building-tiles-') || warning.id === 'underground-unavailable') {
@@ -74,12 +109,34 @@ export function WarningCard({ warning, onSelect }: { warning: Warning; onSelect:
     return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon"><CircleHelp size={14} aria-hidden="true"/></span><span><strong>{message}</strong></span></button></div>
   }
   const summary = warningSummary(warning.evidence)
-  return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon">{warning.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{warning.message}</strong><small>{summary}</small></span></button>{summary !== warning.evidence && <details className="technical-details"><summary>검토 근거와 기술 상세</summary><p>{warning.evidence}</p></details>}</div>
+  return <div className={`warning ${warning.severity}`}><button className="warning-pick" onClick={() => onSelect(warning)}><span className="warning-icon">{warning.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{warning.message}</strong>{summary && <small>{summary}</small>}</span></button></div>
+}
+
+function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: (warning: Warning) => void }) {
+  if (group.warnings.length === 1) return <WarningCard warning={group.warnings[0]} onSelect={onSelect}/>
+  const located = group.warnings.filter(warning => warning.location)
+  const unlocated = group.warnings.filter(warning => !warning.location)
+  const first = located[0] ?? group.warnings[0]
+  const heading = <><span className="warning-icon">{group.severity === 'unknown' ? <CircleHelp size={14} aria-hidden="true"/> : <TriangleAlert size={14} aria-hidden="true"/>}</span><span><strong>{group.label} · {located.length || group.warnings.length}건</strong><small>{located.length ? '첫 위치로 이동합니다. 목록을 펼쳐 다른 위치도 선택하세요.' : '세부 내용을 펼쳐 확인하세요.'}</small></span></>
+  return <div className={`warning warning-group ${group.severity}`}>
+    {located.length ? <button className="warning-pick" onClick={() => onSelect(first)}>{heading}</button> : <div className="warning-pick warning-group-summary">{heading}</div>}
+    <details className="warning-locations">
+      <summary>{located.length ? '위치별로 보기' : '세부 내용'}</summary>
+      <div className="warning-location-list" role="region" aria-label={`${group.label} ${located.length ? '위치 목록' : '세부 내용'}`} tabIndex={0}>
+        {located.map((warning, index) => {
+          const detail = group.key === 'sharp-turn' ? warning.message : /\((\d+)개 선로 조각\)/.exec(warning.message)?.[1]?.concat('개 선로 조각')
+          return <button key={warning.id} className="warning-location" onClick={() => onSelect(warning)}>위치 {index + 1} · {warning.location![0].toFixed(4)}, {warning.location![1].toFixed(4)}{detail && ` · ${detail}`}</button>
+        })}
+        {unlocated.map(warning => <p className="warning-location-note" key={warning.id}><strong>{warning.message}</strong>{warningSummary(warning.evidence) && <small>{warningSummary(warning.evidence)}</small>}</p>)}
+      </div>
+    </details>
+  </div>
 }
 
 export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, canAddRoute, onAddRoute, onDeleteRoute, onSelectRoute, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
-  const [showAll, setShowAll] = useState(false)
   const [stationQuery, setStationQuery] = useState('')
+  const warningGroups = useMemo(() => groupWarnings(warnings), [warnings])
+  const hasPlanarWarnings = warnings.some(warning => warning.type === 'planar_crossing')
   const route = scenario.routes[0]
   const color = routeColor(route)
   const badgeStyle = { backgroundColor: color, color: contrastTextColor(color) }
@@ -131,9 +188,10 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
       {selected && <div className="selected-card"><div className="section-title"><h3>{selected.kind === 'station' ? '선택한 역' : selected.kind === 'control' ? '곡선 중점' : selected.kind === 'segment' ? `선택 구간 ${selected.index + 1}` : `선형 점 ${selected.index + 1}`}</h3>{selected.kind !== 'segment' && <button className="danger-button" onClick={onRemove} aria-keyshortcuts="Delete" title={selected.kind === 'control' ? '해당 곡선을 직선으로 바꿉니다. 노선 전체는 삭제하지 않습니다.' : selected.kind === 'vertex' ? '연결된 곡선·도로 참고 경로에 영향을 줄 수 있습니다. 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} aria-label={selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선택한 선형 점 삭제' : '선택한 역 삭제'}><Trash2 size={13} aria-hidden="true"/>{selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선형 점 삭제' : '역 삭제'}</button>}</div>{selected.kind !== 'segment' ? <p className="small-note delete-scope-note">{selected.kind === 'control' ? '선택한 곡선만 직선으로 바꿉니다. 노선 전체를 삭제하지 않습니다.' : selected.kind === 'vertex' ? '선택한 선형 점만 제거합니다. 연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며, 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} Delete 키도 같은 작업을 합니다.</p> : <p className="small-note delete-scope-note">선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요. Delete 키를 누르면 안내가 표시됩니다.</p>}{selectedStation && <><label className="field-label">역 이름<input value={selectedStation.name} maxLength={100} onChange={event => onChangeStationName(event.target.value)}/></label>{selectedStation.connectsToStationId && <button className="text-button" onClick={onDisconnect}>기존 역 연결 해제</button>}<StationLineStatus onLine={!!selectedStation.along} hasLine={hasLine} onAttach={onAttachStation}/></>}{segmentIndex !== null && <><div className="curve-options" role="group" aria-label={`구간 ${segmentIndex + 1} 선형`}><button aria-pressed={!curved && !roadActive} disabled={!onSetCurved} onClick={() => onSetCurved?.(false)}>직선</button><button aria-pressed={curved} disabled={!onSetCurved} onClick={() => onSetCurved?.(true)}>곡선</button></div><RoadFollowControl active={roadActive} busy={roadBusy} phase={roadBusy ? roadStatus!.phase : null} onFollow={onFollowRoad} onCancel={onCancelRoad}/><p className="small-note">{roadActive ? '도로 참고 경로를 따르는 구간입니다. 직선이나 곡선을 누르면 해제됩니다.' : curved ? '곡선 중점 손잡이를 당겨 모양을 바꾸세요.' : `구간 ${segmentIndex + 1}을 곡선으로 바꾸면 중점 손잡이가 나타납니다.`} 측량 선형이나 곡선반경 설계 인증은 아닙니다.</p></>}</div>}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
-      <p className="small-note">현재 경고는 2차원 검토 후보입니다. 설계 적합 판정이 아닙니다.</p>
+      <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}
-      <div className="warning-list">{(showAll ? warnings : warnings.slice(0, 15)).map(warning => <WarningCard key={warning.id} warning={warning} onSelect={onWarningClick}/>)}{warnings.length > 15 && <button className="show-more" onClick={() => setShowAll(value => !value)}>{showAll ? '검토 결과 접기' : `나머지 ${warnings.length - 15}건 보기`}</button>}</div>
+      <div className="warning-list">{warningGroups.map(group => <WarningGroupCard key={group.key} group={group} onSelect={onWarningClick}/>)}</div>
+      {hasPlanarWarnings && <p className="warning-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik</a>. 평면 교차는 높이·터널 정보를 반영하지 않은 검토 후보입니다.</p>}
     </div>}
   </aside>
 }

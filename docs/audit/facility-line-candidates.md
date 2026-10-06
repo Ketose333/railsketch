@@ -2,7 +2,7 @@
 
 - OSM 원천: `2026-09-28`, SHA256 `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff`
 - 원시 근거 파일 SHA256: `1f9aadd8c51d6be6b0586c373319246697438879665042cae1b7f5254d5fdc9e`
-- 경계 보정 근거 SHA256: `05bbb233f466400d5c8836397e42dd2886e1107c0b61dd21f3257757e1bd189f`
+- 경계 보정 근거 SHA256: `1dd8a50aaaddcd28c3db22b6fe3d6e7966ddaca4715491acf40fc6a695167fbe`
 - 비교 규칙: `scripts.route_classifier.facility_lines(name-or-name:ko, ref)`
 - 대조 범위: 근거 대기 1145개 중 정확 이름/ref 규칙 후보 0개 (경계 제거 0개, 경계 분할 0개, 경계 근거 미확인 0개)
 

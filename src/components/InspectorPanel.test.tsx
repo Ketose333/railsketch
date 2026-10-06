@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import InspectorPanel, { StationSearchResults, WarningCard, warningSummary } from './InspectorPanel'
+import InspectorPanel, { StationSearchResults, WarningCard, groupWarnings, warningSummary } from './InspectorPanel'
 import { setSegmentCurved } from '../lib/alignment'
 import type { Baseline } from '../lib/baseline'
 import { getWarnings } from '../lib/warnings'
@@ -15,6 +15,7 @@ const baseline: Baseline = {
   stations: [{ id: 'station-a', name: '같은 역명', lineIds: ['line-a'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org/station', sourceDate: null }],
   tracks: [], error: null,
 }
+const renderInspector = (warnings: Warning[]) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={scenario} baseline={baseline} mode="select" selected={null} selectedExistingStationId={null} warnings={warnings} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/> )
 
 describe('existing station detail', () => {
   it('shows concise read-only station information without the long delete note or source links', () => {
@@ -88,17 +89,15 @@ describe('station lookup and technical evidence presentation', () => {
     expect(html).toContain('곡선 중점 손잡이를 당겨')
     expect(html).toContain('측량 선형이나 곡선반경 설계 인증은 아닙니다.')
   })
-  it('keeps warning navigation and closed technical details separate, preserving source and actual-collision limits', () => {
+  it('keeps warning navigation concise and leaves shared source credits to the panel', () => {
     const evidence = 'OpenStreetMap contributors(2026-09-28), OSM way 123, 456. 높이와 터널 정보가 없어 실제 충돌은 판정할 수 없습니다. 출처: https://www.openstreetmap.org/way/123'
     const html = renderToStaticMarkup(<WarningCard warning={{ id: 'warning', type: 'planar_crossing', severity: 'review', location: [127, 37], message: '기존 물리 선로와 평면상 교차합니다.', evidence }} onSelect={() => {}}/>)
     const button = html.match(/<button[\s\S]*?<\/button>/)![0]
-    expect(button).toContain('OpenStreetMap contributors')
-    expect(button).toContain('실제 충돌은 판정할 수 없습니다.')
+    expect(button).not.toContain('OpenStreetMap contributors')
+    expect(button).not.toContain('실제 충돌은 판정할 수 없습니다.')
     expect(button).not.toContain('OSM way')
     expect(button).not.toContain('<details')
-    expect(html).toContain('</button><details class="technical-details">')
-    expect(html).toContain('OSM way 123, 456')
-    expect(html).not.toMatch(/<details[^>]*\bopen/)
+    expect(html).not.toContain('<details')
     expect(warningSummary('노선이 지나는 타일 10개 중 자료 미수록 3개, 아직 읽지 못함 2개, 읽기 실패 1개. 해당 타일 구간은 검사하지 않았습니다(예: 1_1, 타일 키 x_y).')).toContain('자료 미수록 3개')
   })
 })
@@ -204,7 +203,7 @@ describe('editor panel copy spacing (#65)', () => {
   })
 })
 
-describe('실제 경고의 요약과 기술 상세 (#69)', () => {
+describe('경고 요약과 유형별 묶음', () => {
   it('renders only the required missing-data sentence even for legacy error evidence', () => {
     for (const id of ['buildings-unavailable', 'building-tiles-route', 'underground-unavailable']) {
       const message = id === 'underground-unavailable' ? '매설물 위치와 깊이 자료가 없습니다.' : '건물 자료를 읽지 못했습니다.'
@@ -231,32 +230,60 @@ describe('실제 경고의 요약과 기술 상세 (#69)', () => {
     for (const expected of ['기존 물리 선로와 평면상 교차', '건물과 평면상 교차', '하천 평면 교차 여부는 판정할 수 없습니다', '매설물 위치와 깊이 자료가 없습니다', '꺾입니다', '검사 범위 밖']) expect(messages).toContain(expected)
   })
 
-  it('요약이 근거와 다르면 접힌 기술 상세를 렌더링하고 근거 전문을 담는다', () => {
-    let withDetails = 0
+  it('반복 경고를 유형별로 묶고 각 위치를 유지한다', () => {
+    const repeated = [
+      { id: 'obstacle-route-1-building-a', type: 'planar_crossing' as const, severity: 'review' as const, location: [127, 37] as [number, number], message: '건물과 평면상 교차하거나 겹칩니다.', evidence: '출처 증거' },
+      { id: 'obstacle-route-2-building-b', type: 'planar_crossing' as const, severity: 'review' as const, location: [127.1, 37.1] as [number, number], message: '건물과 평면상 교차하거나 겹칩니다.', evidence: '출처 증거' },
+      { id: 'cross-route-0', type: 'planar_crossing' as const, severity: 'review' as const, location: [127.2, 37.2] as [number, number], message: '기존 물리 선로와 평면상 교차합니다 (2개 선로 조각).', evidence: '출처 증거' },
+      { id: 'cross-route-1', type: 'planar_crossing' as const, severity: 'review' as const, location: [127.3, 37.3] as [number, number], message: '기존 물리 선로와 평면상 교차합니다 (6개 선로 조각).', evidence: '출처 증거' },
+      { id: 'cross-more-route', type: 'planar_crossing' as const, severity: 'review' as const, location: null, message: '선로 교차 후보 외 3건은 목록에서 생략했습니다.', evidence: '교차가 많아 처음 일부만 목록에 표시합니다. 노선을 나눠 확인해 주세요.' },
+      { id: 'outside-segments-a', type: 'insufficient_data' as const, severity: 'unknown' as const, location: null, message: '원천 추출 경계를 통과하는 1개 구간은 판정할 수 없습니다.', evidence: '경계 상세 A' },
+      { id: 'outside-segments-b', type: 'insufficient_data' as const, severity: 'unknown' as const, location: null, message: '원천 추출 경계를 통과하는 1개 구간은 판정할 수 없습니다.', evidence: '경계 상세 B' },
+    ]
+    const groups = groupWarnings(repeated)
+    expect(groups.map(group => [group.label, group.warnings.length])).toEqual([['건물과 평면 교차', 2], ['기존 선로와 평면 교차', 3], ['원천 추출 경계를 통과하는 1개 구간은 판정할 수 없습니다.', 2]])
+    expect(groups[0].warnings.map(warning => warning.location)).toEqual([[127, 37], [127.1, 37.1]])
+    const html = renderInspector(repeated)
+    expect(html).toContain('건물과 평면 교차 · 2건')
+    expect(html).toContain('위치별로 보기')
+    expect(html).toContain('위치 1 · 127.0000, 37.0000')
+    expect(html).toContain('위치 2 · 127.1000, 37.1000')
+    expect(html).toContain('2개 선로 조각')
+    expect(html).toContain('6개 선로 조각')
+    expect(html).toContain('노선을 나눠 확인해 주세요')
+    expect(html).toContain('세부 내용을 펼쳐 확인하세요.')
+    expect(html).toContain('<summary>세부 내용</summary>')
+    expect(html).toContain('aria-label="원천 추출 경계를 통과하는 1개 구간은 판정할 수 없습니다. 세부 내용" tabindex="0"')
+    expect(html).not.toContain('나머지 1건 보기')
+    expect(html.match(/https:\/\/www\.openstreetmap\.org\/copyright/g)).toHaveLength(1)
+    expect(html.match(/https:\/\/download\.geofabrik\.de\/asia\/south-korea\.html/g)).toHaveLength(1)
+    expect(html.match(/높이·터널 정보를 반영하지 않은 검토 후보/g)).toHaveLength(1)
+  })
+
+  it('반복 출처·높이 한계·기술 상세는 카드마다 되풀이하지 않는다', () => {
     for (const warning of [...real, ...outside]) {
       const summary = warningSummary(warning.evidence)
       const html = card(warning)
-      if (summary !== warning.evidence) {
-        withDetails++
-        expect(html).toContain('<summary>검토 근거와 기술 상세</summary>')
-        expect(html).toContain(`<p>${warning.evidence.replace(/&/g, '&amp;')}</p>`)
-        expect(visibleText(html)).not.toContain('https://')
-        expect(visibleText(html)).not.toContain('OSM way')
-      } else expect(html).not.toContain('검토 근거와 기술 상세')
+      expect(html).not.toContain('<details')
+      expect(html).not.toContain('검토 근거와 기술 상세')
+      expect(summary).not.toContain('OpenStreetMap contributors')
+      expect(summary).not.toContain('Geofabrik')
+      expect(summary).not.toContain('높이와 터널 정보가 없어')
+      expect(summary).not.toContain('수직 위치가 없어')
+      expect(visibleText(html)).not.toContain('https://')
+      expect(visibleText(html)).not.toContain('OSM way')
     }
-    expect(withDetails).toBeGreaterThanOrEqual(3)
   })
 
-  it('요약에 핵심 이유와 2차원 한계 문구가 남는다', () => {
+  it('짧은 요약에는 조사 범위와 자료 수신 상태가 남는다', () => {
     const find = (id: RegExp, list = real) => list.find(warning => id.test(warning.id))!
     const summaryOf = (warning: Warning) => visibleText(card(warning))
-    expect(summaryOf(find(/^cross-/))).toContain('실제 충돌은 판정할 수 없습니다')
-    expect(summaryOf(find(/^cross-/))).toContain('OSM(2026-09-28)')
-    expect(summaryOf(find(/^obstacle-/))).toContain('실제 간섭은 판정할 수 없습니다')
-    expect(summaryOf(find(/^obstacle-/))).toContain('테스트 기관')
+    expect(summaryOf(find(/^cross-/))).not.toContain('실제 충돌은 판정할 수 없습니다')
+    expect(summaryOf(find(/^cross-/))).not.toContain('2026-09-28')
+    expect(summaryOf(find(/^obstacle-/))).not.toContain('실제 간섭은 판정할 수 없습니다')
+    expect(summaryOf(find(/^obstacle-/))).not.toContain('테스트 기관')
     expect(summaryOf(find(/^waterway-tiles-/))).toContain('읽기 실패 1개')
     expect(summaryOf(find(/^underground-unavailable/))).toContain('매설물 위치와 깊이 자료가 없습니다.')
-    expect(summaryOf(find(/^turn-/))).toContain('곡선반경과 시공 가능성은 판정하지 않습니다')
     expect(summaryOf(find(/^outside-/, outside))).toContain('자료의 조사 범위를 벗어났습니다')
   })
 })

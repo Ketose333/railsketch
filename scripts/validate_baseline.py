@@ -241,6 +241,19 @@ def validate(include_building: bool = True) -> dict:
 
     station_ids = [item["id"] for item in stations]
     assert len(station_ids) == len(set(station_ids))
+    station_map = {item["id"]: item for item in stations}
+    ktx_stations = {
+        "osm-korail-donghae-line-9044855253": ("포항역", "korail-donghae-line", [129.342678, 36.071233]),
+        "osm-korail-gangneung-line-8223919750": ("강릉역", "korail-gangneung-line", [128.899398, 37.76452]),
+        "osm-kr-gyeongbu-high-speed-1657629122": ("울산역", "kr-gyeongbu-high-speed", [129.13793, 35.551314]),
+        "osm-kr-gyeongbu-high-speed-2847440772": ("광명역", "kr-gyeongbu-high-speed", [126.884698, 37.41638]),
+    }
+    for station_id, (name, line_id, coordinate) in ktx_stations.items():
+        station = station_map[station_id]
+        assert (station["name"], station["lineIds"], station["coordinate"]) == (name, [line_id], coordinate), station_id
+        assert station["sourceUrl"] == f"https://www.openstreetmap.org/node/{station_id.rsplit('-', 1)[1]}", station_id
+        assert station.get("nameSourceName") == "한국철도공사" and station.get("nameSourceDate") == "2026-07-13", station_id
+        assert station.get("nameSourceUrl") == "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=27028", station_id
     for item in stations:
         assert item["name"].strip()
         assert item["lineIds"] and set(item["lineIds"]) <= set(ids), item["id"]
@@ -253,6 +266,8 @@ def validate(include_building: bool = True) -> dict:
         if name_source_keys:
             assert isinstance(item["nameSourceName"], str) and item["nameSourceName"].strip(), item["id"]
             http_url(item["nameSourceUrl"])
+        if "nameSourceDate" in item:
+            dt.date.fromisoformat(item["nameSourceDate"])
 
     for item in tracks:
         assert item["railway"] in RAILWAYS

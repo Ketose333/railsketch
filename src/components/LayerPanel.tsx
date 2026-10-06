@@ -1,4 +1,4 @@
-import { LINE_COLORS, lineColor, STATUS, UNASSIGNED_TRACK_COLOR, VISUAL_TOKENS, VIRTUAL_LINE_COLOR } from '../config'
+import { LINE_COLORS, lineColor, STATUS, VISUAL_TOKENS, VIRTUAL_LINE_COLOR } from '../config'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, Layers, Locate, Search, X } from 'lucide-react'
 import { groupLines, MODE_LABEL } from '../lib/lineList'
@@ -100,9 +100,7 @@ export default function LayerPanel({ baseline, visible, toggle, selectedLineId, 
       })}</div>
       <div className="left-footer">
         <p><span className="legend-swatch" style={{ backgroundColor: virtualLineColor }}/>사용자가 그린 가상 노선</p>
-        <p><span className="legend-swatch" style={{ backgroundColor: UNASSIGNED_TRACK_COLOR }}/>{baseline.error?.includes('track-segments.json') ? '실제 선로 자료를 확인할 수 없습니다' : !baseline.coverage && !baseline.error ? '실제 선로 불러오는 중' : `실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간 · 노선 정보가 없으면 회색으로 표시`}</p>
-        <p>역 원천 좌표가 소속 선로에서 325m 이내면 지도 표시점만 선로에 맞춥니다. 원천 좌표는 보존합니다.</p>
-        <p>선로 색은 해당 선로를 쓰는 노선색이며, 선이 겹쳐도 환승으로 자동 연결되지 않습니다.</p>
+        <p>{baseline.error?.includes('track-segments.json') ? '실제 선로 자료를 확인할 수 없습니다' : !baseline.coverage && !baseline.error ? '실제 선로 불러오는 중' : `실제 선로 ${baseline.tracks.length.toLocaleString('ko-KR')}구간`}</p>
         <p className="data-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://download.geofabrik.de/asia/south-korea.html" target="_blank" rel="noreferrer">Geofabrik</a></p>
       </div>
     </div>}
