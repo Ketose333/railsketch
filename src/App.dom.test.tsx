@@ -4,6 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Coordinate, Scenario } from './types'
 import type { DragTarget, Selected } from './components/InspectorPanel'
+import { parseScenario } from './lib/scenario'
+import { appendAnchor, setSegmentShape } from './lib/alignment'
+import { linkInterchange } from './lib/interchanges'
 import { MAX_ALIGNMENT_POINTS } from './lib/alignment'
 import { planarDistance } from './lib/stationAlong'
 import { UNMEASURABLE_MESSAGE } from './lib/stationEditing'
@@ -12,7 +15,7 @@ import type { Map as MapInstance } from 'maplibre-gl'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // 지도(MapLibre)는 jsdom 에서 돌릴 수 없어, App 이 지도에 넘기는 props 를 잡아 지도 이벤트를 흉내 낸다(#68).
-type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddVertex: (point: Coordinate) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate) => void; onDragEnd: () => void }
+type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddVertex: (point: Coordinate) => void; onInsertAnchor: (index: number, point: Coordinate) => void; onConnectVirtual: (routeId: string, stationId: string) => void; onSelectVirtualStation: (routeId: string, stationId: string) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate, near?: (coordinate: Coordinate) => boolean | null) => void; onDragEnd: () => void }
 let generator: ComponentProps<typeof import('./components/ProposalDialog').default>
 vi.mock('./components/ProposalDialog', () => ({ default: (props: typeof generator) => { generator = props; return null } }))
 let map: MapProps
@@ -118,6 +121,69 @@ const inputText = (input: HTMLInputElement, value: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+
+it('중간 앵커와 S자 두 손잡이를 편집하고 실행 취소로 복구한다', async () => {
+  await run(() => { map.onAddVertex(A); map.onAddVertex(B) })
+  await run(() => map.onInsertAnchor(0, [127.004, 37.5001]))
+  expect(route().alignment!.anchors).toHaveLength(3)
+  expect(map.selected).toEqual({ kind: 'vertex', index: 1 })
+  await run(() => map.onSelect({ kind: 'segment', index: 1 }))
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('.curve-options button')].find(button => button.textContent === 'S자 곡선')!.click())
+  const beforeDrag = structuredClone(route())
+  const otherHandle = beforeDrag.alignment!.cubicControls![1]![0]
+  await run(() => { map.onDragStart(); map.onDrag({ kind: 'control', index: 1, handle: 1 }, [127.008, 37.498]); map.onDragEnd() })
+  expect(route().alignment!.cubicControls![1]![0]).toEqual(otherHandle)
+  expect(route().alignment!.cubicControls![1]![1]).toEqual([127.008, 37.498])
+  await undo()
+  expect(route()).toEqual(beforeDrag)
+  expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+})
+
+it('역 드래그에서 화면상 가까운 앵커에 붙고 앵커 편집 후에도 정확히 따른다', async () => {
+  await run(() => add(A)); await run(() => add(B)); await run(() => add([127.005, 37.5]))
+  const id = route().stations.find(station => station.name === '새 역 3')!.id
+  const index = route().stations.findIndex(station => station.id === id)
+  await run(() => { map.onDragStart(); map.onDrag({ kind: 'station', index }, [127.0099, 37.5001], coordinate => coordinate[0] === B[0]); map.onDragEnd() })
+  expect(route().stations.find(station => station.id === id)!.coordinate).toEqual(B)
+  expect(route().stations.find(station => station.id === id)!.along).toEqual({ segment: 0, t: 1 })
+  const moved: Coordinate = [127.012, 37.503]
+  await run(() => { map.onDragStart(); map.onDrag({ kind: 'vertex', index: 1 }, moved); map.onDragEnd() })
+  expect(route().stations.find(station => station.id === id)!.coordinate).toEqual(moved)
+})
+
+it('두 노선의 역을 환승으로 묶고 이동·이름·undo·노선 삭제를 함께 반영한다', async () => {
+  await run(() => add(A)); await run(() => add(B))
+  const firstId = route().id, targetId = route().stations[1].id
+  await run(() => (container.querySelector('[aria-label="노선 추가"]') as HTMLButtonElement).click())
+  await run(() => add([127.005, 37.49])); await run(() => add([127.005, 37.51]))
+  const secondId = route().id, sourceId = route().stations[0].id
+  await run(() => map.onSelect({ kind: 'station', index: 0 }))
+  const picker = container.querySelector<HTMLSelectElement>('[aria-label="환승할 가상 역"]')!
+  await run(() => { picker.value = [...picker.options].find(option => option.textContent?.endsWith('· 새 역 2'))!.value; picker.dispatchEvent(new Event('change', { bubbles: true })) })
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('.transfer-actions button')].find(button => button.textContent === '환승역으로 연결')!.click())
+  const shared = route().stations.find(station => station.id === sourceId)!
+  const counterpart = map.scenario.routes.find(item => item.id === firstId)!.stations.find(station => station.id === targetId)!
+  expect(shared.interchangeId).toBeTruthy()
+  expect(shared.interchangeId).toBe(counterpart.interchangeId)
+  expect(shared.coordinate).toEqual(B)
+  expect(container.querySelector<HTMLSelectElement>('[aria-label="환승할 가상 역"]')!.disabled).toBe(true)
+  const linked = structuredClone(map.scenario)
+  const point: Coordinate = [127.008, 37.504]
+  await run(() => { map.onDragStart(); map.onDrag({ kind: 'station', index: route().stations.findIndex(station => station.id === sourceId) }, point); map.onDragEnd() })
+  for (const item of map.scenario.routes) {
+    expect(item.stations.find(station => station.interchangeId === shared.interchangeId)!.coordinate).toEqual(point)
+    expect(item.alignment!.anchors).toContainEqual(point)
+  }
+  await undo()
+  expect(map.scenario).toEqual(linked)
+  await run(() => map.onSelect({ kind: 'station', index: route().stations.findIndex(station => station.id === sourceId) }))
+  await run(() => inputText(container.querySelector<HTMLInputElement>('.selected-card .field-label input')!, '도심 환승역'))
+  expect(map.scenario.routes.every(item => item.stations.some(station => station.name === '도심 환승역'))).toBe(true)
+  expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+  await run(() => (container.querySelector('[aria-label="선택한 노선 삭제"]') as HTMLButtonElement).click())
+  expect(map.scenario.routes.some(item => item.id === secondId)).toBe(false)
+  expect(map.scenario.routes[0].stations.every(station => !station.interchangeId)).toBe(true)
+})
 
 it('moves the camera to the same display point used for the selected baseline station', async () => {
   const flyTo = vi.fn()
@@ -470,4 +536,24 @@ it('제안 선형 추가는한undo이고활성선택은JSON저장순서와원제
   const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
   expect(saved.routes.map(r => r.id)).toEqual(next.routes.map(r => r.id))
   expect(saved.routes.map(r => r.proposalReference)).toEqual(next.routes.map(r => r.proposalReference))
+})
+
+
+it('연결된 상대 곡선의 범위 제한으로 기존 역 연결이 실패하면 원본과 오류를 보존한다', async () => {
+  const make = (id: string, start: Coordinate, end: Coordinate) => {
+    const base = appendAnchor(appendAnchor({ id, name: id, stations: [], geometry: { type: 'LineString' as const, coordinates: [] } }, start), end)
+    return { ...base, stations: [{ id: `${id}-station`, name: '공유 역', coordinate: end, along: { segment: 0, t: 1 } }] }
+  }
+  const source = make('source', [126.98, 37.5], [126.99, 37.5])
+  const peer = setSegmentShape(make('peer', [124.99, 37.5], [126.99, 37.5]), 0, 's')
+  const joined = linkInterchange({ ...map.scenario, routes: [source, peer] }, source.id, source.stations[0].id, peer.id, peer.stations[0].id)
+  await run(() => [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '제안 노선 설계')!.click())
+  await run(() => { generator.apply(joined, map.scenario) })
+  await run(() => map.onSelectVirtualStation(source.id, source.stations[0].id))
+  expect(map.selected).toEqual({ kind: 'station', index: 0 })
+  const before = structuredClone(map.scenario)
+  await run(() => map.onConnect('existing-a', '기준망 역'))
+  expect(map.scenario).toEqual(before)
+  expect(container.querySelector('.status-toast')!.textContent).toContain('구간이 너무 길거나')
+  expect(container.querySelector('.status-toast')!.textContent).not.toContain('연결하고 역 이름을 맞췄습니다')
 })

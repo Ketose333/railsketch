@@ -7,7 +7,7 @@ import type { Coordinate } from '../types'
 import { blankScenario } from '../lib/scenario'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean }; geometry: { type: string; coordinates: Coordinate } }
+type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean; routeId?: string; stationId?: string; handle?: number }; geometry: { type: string; coordinates: Coordinate } }
 type Mouse = { point: { x: number; y: number }; lngLat: { lng: number; lat: number }; originalEvent: { button: number; shiftKey: boolean }; preventDefault: () => void }
 let instance: FakeMap
 class FakeMap {
@@ -35,6 +35,7 @@ class FakeMap {
   project(coordinate: Coordinate) { return { x: coordinate[0], y: coordinate[1] } }
   queryRenderedFeatures(_point: unknown, { layers }: { layers: string[] }) {
     if (layers.includes('vertices')) return this.points
+    if (layers.includes('virtual-stations')) return this.points.filter(hit => hit.layer.id.startsWith('virtual-station'))
     if (layers.includes('virtual-line')) return this.hasLine ? [{ properties: { id: this.lineId ?? props.scenario.routes[0].id } }] : []
     return []
   }
@@ -78,6 +79,25 @@ it('places the attribution disclosure beside zoom controls on their left', () =>
   controls.remove(); style.remove()
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
+
+it('그리기 도구로 선 위를 누르면 연장 대신 그 구간에 앵커를 삽입한다', async () => {
+  const insert = vi.fn()
+  await act(async () => root.render(<MapCanvas {...props} mode="draw" onInsertAnchor={insert}/>))
+  await emit('click', event(5))
+  expect(insert).toHaveBeenCalledWith(0, [127.005, 37.5])
+  expect(props.onAddVertex).not.toHaveBeenCalled()
+})
+
+it('다른 노선의 역을 누르면 편집 대상으로 선택하거나 명시적으로 환승 연결한다', async () => {
+  const select = vi.fn(), connect = vi.fn()
+  instance.points = [{ layer: { id: 'virtual-stations' }, properties: { kind: 'station', index: 0, inactive: true, routeId: 'other-route', stationId: 'other-station' }, geometry: { type: 'Point', coordinates: [127, 37.5] } }]
+  await act(async () => root.render(<MapCanvas {...props} onSelectVirtualStation={select} onConnectVirtual={connect}/>))
+  await emit('click', event(0))
+  expect(select).toHaveBeenCalledWith('other-route', 'other-station')
+  await act(async () => root.render(<MapCanvas {...props} mode="connect" onSelectVirtualStation={select} onConnectVirtual={connect}/>))
+  await emit('click', event(0))
+  expect(connect).toHaveBeenCalledWith('other-route', 'other-station')
+})
 
 it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 색을 즉시 갱신한다', async () => {
   props.scenario.routes[0].stations = [
@@ -134,17 +154,17 @@ it('3px 미만 몸통 움직임은 구간 클릭이고 undo 드래그 콜백은 
 it('몸통 드래그는 시작 좌표를 유지하고 mouseup 뒤 click을 한 번만 억제한다', async () => {
   await emit('mousedown', event(0)); await emit('mousemove', event(3)); await emit('mousemove', event(8)); await emit('mouseup', event(8)); await emit('click', event(8))
   expect(props.onDragStart).toHaveBeenCalledTimes(1)
-  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'route', origin: [127, 37.5] }, [127.008, 37.5])
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'route', origin: [127, 37.5] }, [127.008, 37.5], expect.any(Function))
   expect(props.onSelect).not.toHaveBeenCalled()
   await emit('mousedown', event(0)); await emit('mouseup', event(0)); await emit('click', event(0))
   expect(props.onSelect).toHaveBeenCalledWith({ kind: 'segment', index: 0 })
 })
-it('겹친 역과 앵커는 앵커를 잡고 Shift 드래그는 역을 잡는다', async () => {
+it('겹친 역을 바로 끌 수 있고 Shift 드래그는 앵커를 잡는다', async () => {
   instance.points = ['virtual-station-hit', 'vertices'].map(id => ({ layer: { id }, properties: { kind: id === 'vertices' ? 'vertex' : 'station', index: 0 }, geometry: { type: 'Point', coordinates: [0, 0] } }))
   await emit('mousedown', event(0)); await emit('mousemove', event(3)); await emit('mouseup', event(3))
-  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'vertex', index: 0 }, [127.003, 37.5])
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'station', index: 0 }, [127.003, 37.5], expect.any(Function))
   await emit('mousedown', event(0, true)); await emit('mousemove', event(3, true)); await emit('mouseup', event(3, true))
-  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'station', index: 0 }, [127.003, 37.5])
+  expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'vertex', index: 0 }, [127.003, 37.5], expect.any(Function))
 })
 it('우클릭이나 선택 도구 밖에서는 노선 드래그를 시작하지 않는다', async () => {
   await emit('mousedown', event(0, false, 2)); await emit('mousemove', event(8)); await emit('mouseup', event(8))
@@ -159,7 +179,7 @@ it('선택 역명은 가상·기준망 선택을 함께 유지하고 숨김/테�
   await emit('style.load', event(0))
   expect(instance.setLayoutProperty).toHaveBeenCalledWith('virtual-station-labels', 'visibility', 'none')
   expect(instance.setLayoutProperty).toHaveBeenCalledWith('selected-virtual-station-label', 'visibility', 'visible')
-  expect(instance.setFilter).toHaveBeenCalledWith('selected-virtual-station-label', ['all', ['==', ['get', 'kind'], 'station'], ['==', ['get', 'index'], 2]])
+  expect(instance.setFilter).toHaveBeenCalledWith('selected-virtual-station-label', ['all', ['==', ['get', 'kind'], 'station'], ['!=', ['get', 'inactive'], true], ['==', ['get', 'index'], 2]])
   await act(async () => root.render(<MapCanvas {...props} stationNameMode="hidden"/>))
   await emit('style.load', event(0))
   expect(instance.setLayoutProperty).toHaveBeenCalledWith('background-name', 'text-field', '')

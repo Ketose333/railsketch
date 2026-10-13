@@ -378,6 +378,16 @@ select option { color: var(--text); background: var(--surface); }
 .curve-options { display: flex; gap: 6px; margin-bottom: 9px; }
 .curve-options button { flex: 1; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
 .curve-options button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.insert-anchor { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 10px; min-height: 30px; }
+.transfer-editor { border-top: 1px solid var(--border); padding-top: 12px; margin: 12px 0; }
+.transfer-editor h4 { margin: 0 0 9px; font-size: 12px; }
+.transfer-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.transfer-actions button, .transfer-editor > button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; }
+.transfer-peers { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.transfer-peers span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.transfer-peers i { width: 13px; height: 4px; border-radius: 3px; }
+.editor-hint { position: absolute; z-index: 2; left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w))); right: calc(var(--gap) * 2 + var(--right-w-eff, var(--right-w)) + 44px); bottom: 72px; margin: 0 auto; width: max-content; max-width: calc(100% - var(--gap) * 4 - var(--left-w-eff, var(--left-w)) - var(--right-w-eff, var(--right-w)) - 44px); padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); text-align: center; font-size: 11px; pointer-events: none; }
+@media (max-width: 750px) { .editor-hint { left: 10px; right: 50px; max-width: calc(100% - 60px); bottom: 64px; } }
 .road-follow { margin-bottom: 9px; }
 .road-follow .small-note { margin: 6px 0 0; }
 .road-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); font-weight: 600; }

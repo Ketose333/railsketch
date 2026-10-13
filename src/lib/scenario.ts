@@ -4,6 +4,7 @@ import { parseDemandStudy, parseProposalReference, parseStationProposalRuns } fr
 import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
 import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
 import { VIRTUAL_LINE_COLOR } from '../config'
+import { validateInterchanges } from './interchanges'
 import type { Coordinate, Scenario, ScenarioRoute, ScenarioStation, StationAlong } from '../types'
 
 const MAX_POINTS = MAX_ALIGNMENT_POINTS
@@ -52,11 +53,11 @@ export function parseScenario(value: unknown): Scenario {
     routeIds.add(route.id)
     const stationIds = new Set<string>()
     const stations: ScenarioStation[] = route.stations.map((station: Record<string, unknown>): ScenarioStation => {
-      if (!station || typeof station !== 'object' || !id(station.id) || typeof station.name !== 'string' || station.name.length > 100 || !isCoordinate(station.coordinate) || (station.connectsToStationId !== undefined && !id(station.connectsToStationId))) throw Error('역 정보가 잘못되었습니다.')
+      if (!station || typeof station !== 'object' || !id(station.id) || typeof station.name !== 'string' || station.name.length > 100 || !isCoordinate(station.coordinate) || (station.connectsToStationId !== undefined && !id(station.connectsToStationId)) || (station.interchangeId !== undefined && !id(station.interchangeId))) throw Error('역 정보가 잘못되었습니다.')
       if (stationIds.has(station.id)) throw Error('중복된 역 ID가 있습니다.')
       stationIds.add(station.id)
       const along = station.along === undefined ? undefined : parseAlong(station.along)
-      return { id: station.id, name: station.name, coordinate: [station.coordinate[0], station.coordinate[1]], ...(station.connectsToStationId !== undefined && { connectsToStationId: station.connectsToStationId }), ...(along && { along }) }
+      return { id: station.id, name: station.name, coordinate: [station.coordinate[0], station.coordinate[1]], ...(station.connectsToStationId !== undefined && { connectsToStationId: station.connectsToStationId }), ...(station.interchangeId !== undefined && { interchangeId: station.interchangeId }), ...(along && { along }) }
     })
     if (route.color !== undefined && !isRouteColor(route.color)) throw Error('노선 색상은 #RRGGBB 형식이어야 합니다.')
     const alignment = route.alignment === undefined ? undefined : parseAlignment(route.alignment)
@@ -67,7 +68,9 @@ export function parseScenario(value: unknown): Scenario {
     if (stations.some(station => station.along)) checkStationsAlong(stations, sampleAlignmentSegments(alignment ?? routeAlignment(route as ScenarioRoute)))
     return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }), ...(route.proposalReference !== undefined && { proposalReference: parseProposalReference(route.proposalReference) }), ...(route.stationProposalRuns !== undefined && { stationProposalRuns: parseStationProposalRuns(route.stationProposalRuns) }), ...(route.costStudy !== undefined && { costStudy: parseRouteCostStudy(route.costStudy) }) }
   })
-  return { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }) }
+  const scenario: Scenario = { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }) }
+  validateInterchanges(scenario)
+  return scenario
 }
 
 export function blankScenario(dataVersion: string): Scenario {

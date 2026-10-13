@@ -21,8 +21,8 @@ const PATH_MESSAGE = '도로 참고 경로 정보가 올바르지 않습니다.'
 const same = (a: Coordinate, b: Coordinate) => a[0] === b[0] && a[1] === b[1]
 
 /**
- * paths 는 선택 필드다. 있으면 길이는 controls 와 같고, non-null path 는 유효 좌표 2점 이상·정확한 양끝 앵커·
- * 해당 control null 을 요구한다. 필드가 없는 기존 자료는 그대로 둔다(파싱 중 덧붙이지 않음).
+ * paths·cubicControls는 선택 필드다. 있으면 길이는 controls와 같고 구간마다 하나만 활성화한다.
+ * non-null path는 유효 좌표 2점 이상·정확한 양끝 앵커를 요구한다. 기존 파일에 선택 필드를 덧붙이지 않는다.
  */
 export function parseAlignment(value: unknown): RouteAlignment {
   if (!value || typeof value !== 'object') throw Error('곡선 편집 정보가 올바르지 않습니다.')
@@ -30,20 +30,29 @@ export function parseAlignment(value: unknown): RouteAlignment {
   if (!Array.isArray(data.anchors) || data.anchors.length > MAX_ALIGNMENT_POINTS || !data.anchors.every(isCoordinate) || !Array.isArray(data.controls) || data.controls.length !== Math.max(data.anchors.length - 1, 0) || !data.controls.every(point => point === null || isCoordinate(point))) throw Error('곡선 편집점과 제어점 정보가 올바르지 않습니다.')
   const anchors = data.anchors.map(copy)
   const controls = data.controls.map(point => point === null ? null : copy(point))
-  if (data.paths === undefined) return { anchors, controls }
+  const cubicControls = data.cubicControls === undefined ? undefined : (() => {
+    if (!Array.isArray(data.cubicControls) || data.cubicControls.length !== controls.length) throw Error('S자 곡선 제어점 정보가 올바르지 않습니다.')
+    return data.cubicControls.map((pair: unknown, index: number): [Coordinate, Coordinate] | null => {
+      if (pair === null) return null
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(isCoordinate) || controls[index] !== null) throw Error('S자 곡선 제어점 정보가 올바르지 않습니다.')
+      return [copy(pair[0]), copy(pair[1])]
+    })
+  })()
+  if (data.paths === undefined) return { anchors, controls, ...(cubicControls && { cubicControls }) }
   if (!Array.isArray(data.paths) || data.paths.length !== controls.length) throw Error(PATH_MESSAGE)
   const paths = data.paths.map((path: unknown, index: number) => {
     if (path === null) return null
-    if (!Array.isArray(path) || path.length < 2 || path.length > MAX_ALIGNMENT_POINTS || !path.every(isCoordinate) || controls[index] !== null || !same(path[0], anchors[index]) || !same(path[path.length - 1], anchors[index + 1])) throw Error(PATH_MESSAGE)
+    if (!Array.isArray(path) || path.length < 2 || path.length > MAX_ALIGNMENT_POINTS || !path.every(isCoordinate) || controls[index] !== null || cubicControls?.[index] || !same(path[0], anchors[index]) || !same(path[path.length - 1], anchors[index + 1])) throw Error(PATH_MESSAGE)
     return path.map(copy)
   })
-  return { anchors, controls, paths }
+  return { anchors, controls, paths, ...(cubicControls && { cubicControls }) }
 }
 
-function sampleSegment(a: Coordinate, control: Coordinate | null, b: Coordinate, path: Coordinate[] | null = null): Coordinate[] {
-  if (path) return path.map(copy)
-  if (control === null) return [copy(a), copy(b)]
-  const points = [a, control, b]
+type SegmentSamples = { points: Coordinate[]; parameters: number[] }
+function sampleSegment(a: Coordinate, control: Coordinate | null, b: Coordinate, path: Coordinate[] | null = null, cubic: [Coordinate, Coordinate] | null = null): SegmentSamples {
+  if (path) return { points: path.map(copy), parameters: path.map((_, index) => index / (path.length - 1)) }
+  if (control === null && cubic === null) return { points: [copy(a), copy(b)], parameters: [0, 1] }
+  const points = [a, ...(cubic ?? [control!]), b]
   const lon = points.map(point => point[0]), lat = points.map(point => point[1])
   if (Math.max(...lon) - Math.min(...lon) > MAX_CURVE_SPAN_DEGREES || Math.max(...lat) - Math.min(...lat) > MAX_CURVE_SPAN_DEGREES || lat.some(value => Math.abs(value) > MAX_CURVE_LATITUDE)) throw Error(RANGE_MESSAGE)
   // Use the largest cosine within the latitude range: conservative east/west scale.
@@ -51,29 +60,47 @@ function sampleSegment(a: Coordinate, control: Coordinate | null, b: Coordinate,
   // including collinear overshoot and coincident endpoints (perpendicular distance does not).
   const minAbsLatitude = Math.min(...lat) <= 0 && Math.max(...lat) >= 0 ? 0 : Math.min(...lat.map(Math.abs))
   const xScale = METRES_PER_DEGREE * Math.cos(minAbsLatitude * Math.PI / 180)
-  const sampled = [copy(a)]
-  function subdivide(start: Coordinate, c: Coordinate, end: Coordinate, depth: number) {
+  const sampled = [copy(a)], parameters = [0]
+  const append = (end: Coordinate, parameter: number) => {
+    if (sampled.length > MAX_CURVE_SEGMENTS) throw Error(LIMIT_MESSAGE)
+    sampled.push(copy(end)); parameters.push(parameter)
+  }
+  function subdivide(start: Coordinate, c: Coordinate, end: Coordinate, depth: number, from: number, to: number) {
     const middle = midpoint(start, end)
     const error = Math.hypot((c[0] - middle[0]) * xScale, (c[1] - middle[1]) * METRES_PER_DEGREE) / 2
     if (error <= CURVE_FLATNESS_METRES) {
-      if (sampled.length > MAX_CURVE_SEGMENTS) throw Error(LIMIT_MESSAGE)
-      sampled.push(copy(end))
+      append(end, to)
       return
     }
     if (depth >= MAX_CURVE_DEPTH) throw Error(LIMIT_MESSAGE)
     const left = midpoint(start, c), right = midpoint(c, end), split = midpoint(left, right)
-    subdivide(start, left, split, depth + 1)
-    subdivide(split, right, end, depth + 1)
+    const parameter = (from + to) / 2
+    subdivide(start, left, split, depth + 1, from, parameter)
+    subdivide(split, right, end, depth + 1, parameter, to)
   }
-  subdivide(a, control, b, 0)
-  return sampled
+  function subdivideCubic(start: Coordinate, c1: Coordinate, c2: Coordinate, end: Coordinate, depth: number, from: number, to: number) {
+    // The convex hull of the difference from the parameterized chord bounds
+    // every point, including loops and collinear overshoot.
+    const chord1: Coordinate = [(2 * start[0] + end[0]) / 3, (2 * start[1] + end[1]) / 3]
+    const chord2: Coordinate = [(start[0] + 2 * end[0]) / 3, (start[1] + 2 * end[1]) / 3]
+    const error = Math.max(...[[c1, chord1], [c2, chord2]].map(([c, chord]) => Math.hypot((c[0] - chord[0]) * xScale, (c[1] - chord[1]) * METRES_PER_DEGREE)))
+    if (error <= CURVE_FLATNESS_METRES) { append(end, to); return }
+    if (depth >= MAX_CURVE_DEPTH) throw Error(LIMIT_MESSAGE)
+    const p = midpoint(start, c1), q = midpoint(c1, c2), r = midpoint(c2, end)
+    const s = midpoint(p, q), t = midpoint(q, r), split = midpoint(s, t), parameter = (from + to) / 2
+    subdivideCubic(start, p, s, split, depth + 1, from, parameter)
+    subdivideCubic(split, t, r, end, depth + 1, parameter, to)
+  }
+  if (cubic) subdivideCubic(a, cubic[0], cubic[1], b, 0, 0, 1)
+  else subdivide(a, control!, b, 0, 0, 1)
+  return { points: sampled, parameters }
 }
 
 export function sampleAlignmentSegments(alignment: RouteAlignment): Coordinate[][] {
   const clean = parseAlignment(alignment)
   let total = clean.anchors.length ? 1 : 0
   return clean.controls.map((control, index) => {
-    const sampled = sampleSegment(clean.anchors[index], control, clean.anchors[index + 1], clean.paths?.[index] ?? null)
+    const sampled = sampleSegment(clean.anchors[index], control, clean.anchors[index + 1], clean.paths?.[index] ?? null, clean.cubicControls?.[index] ?? null).points
     total += sampled.length - 1
     if (total > MAX_ALIGNMENT_POINTS) throw Error(LIMIT_MESSAGE)
     return sampled
@@ -86,10 +113,10 @@ export function sampleAlignment(alignment: RouteAlignment): Coordinate[] {
 export function routeAlignment(route: ScenarioRoute): RouteAlignment {
   return route.alignment ? parseAlignment(route.alignment) : { anchors: route.geometry.coordinates.map(copy), controls: Array.from({ length: Math.max(route.geometry.coordinates.length - 1, 0) }, () => null) }
 }
-/** canonical: 모든 path 가 null 이면 paths 필드를 두지 않는다. */
+/** All-null optional segment arrays are omitted from edited files. */
 function canonical(alignment: RouteAlignment): RouteAlignment {
-  const { paths, ...rest } = alignment
-  return paths?.some(path => path !== null) ? { ...rest, paths } : rest
+  const { paths, cubicControls, ...rest } = alignment
+  return { ...rest, ...(paths?.some(path => path !== null) && { paths }), ...(cubicControls?.some(pair => pair !== null) && { cubicControls }) }
 }
 /**
  * 모든 선 편집이 거치는 마무리(#68): 새 선형을 샘플링하고, 정차역을 remap 결과에 따라 새 선 위로 옮긴 뒤 정렬한다.
@@ -117,7 +144,7 @@ function requireIndex(index: number, length: number) {
 export function appendAnchor(route: ScenarioRoute, point: Coordinate): ScenarioRoute {
   const alignment = routeAlignment(route)
   const sole = alignment.anchors.length === 1 ? copy(alignment.anchors[0]) : null
-  if (alignment.anchors.length) { alignment.controls.push(null); alignment.paths?.push(null) }
+  if (alignment.anchors.length) { alignment.controls.push(null); alignment.paths?.push(null); alignment.cubicControls?.push(null) }
   alignment.anchors.push(copy(point))
   return withAlignment(route, alignment, sole ? attachAtSoleAnchor(sole, 0, 0) : undefined)
 }
@@ -129,7 +156,7 @@ export function appendAnchor(route: ScenarioRoute, point: Coordinate): ScenarioR
 export function prependAnchor(route: ScenarioRoute, point: Coordinate): ScenarioRoute {
   const alignment = routeAlignment(route)
   const sole = alignment.anchors.length === 1 ? copy(alignment.anchors[0]) : null
-  if (alignment.anchors.length) { alignment.controls.unshift(null); alignment.paths?.unshift(null) }
+  if (alignment.anchors.length) { alignment.controls.unshift(null); alignment.paths?.unshift(null); alignment.cubicControls?.unshift(null) }
   alignment.anchors.unshift(copy(point))
   return withAlignment(route, alignment, sole ? attachAtSoleAnchor(sole, 1, 1) : station => station.along ? { segment: station.along.segment + 1, t: station.along.t } : null)
 }
@@ -147,6 +174,7 @@ export function translateRoute(route: ScenarioRoute, delta: Coordinate): Scenari
     const alignment = routeAlignment(route)
     alignment.anchors = alignment.anchors.map(shift)
     alignment.controls = alignment.controls.map(point => point === null ? null : shift(point))
+    if (alignment.cubicControls) alignment.cubicControls = alignment.cubicControls.map(pair => pair === null ? null : [shift(pair[0]), shift(pair[1])])
     delete alignment.paths
     return withAlignment({ ...route, stations }, alignment)
   }
@@ -171,13 +199,80 @@ export function removeAnchor(route: ScenarioRoute, index: number): ScenarioRoute
   alignment.anchors.splice(index, 1)
   const splice = <T,>(items: T[]): (T | null)[] => index === 0 ? items.slice(1) : index === last ? items.slice(0, -1) : [...items.slice(0, index - 1), null, ...items.slice(index + 1)]
   alignment.controls = splice(alignment.controls)
+  if (alignment.cubicControls) alignment.cubicControls = splice(alignment.cubicControls)
   if (alignment.paths) alignment.paths = splice(alignment.paths)
   return withAlignment(route, alignment, remap)
 }
-export function setSegmentCurved(route: ScenarioRoute, index: number, curved: boolean): ScenarioRoute {
+
+/** Add an anchor on the rendered segment, preserving its shape and station positions. */
+export function insertAnchor(route: ScenarioRoute, index: number, point: Coordinate): ScenarioRoute {
+  if (!isCoordinate(point)) throw Error('지원 범위 밖입니다. 지도 안의 위치를 선택해 주세요.')
   const alignment = routeAlignment(route)
   requireIndex(index, alignment.controls.length)
-  alignment.controls[index] = curved ? alignment.controls[index] ?? midpoint(alignment.anchors[index], alignment.anchors[index + 1]) : null
+  const samples = sampleSegment(alignment.anchors[index], alignment.controls[index], alignment.anchors[index + 1], alignment.paths?.[index] ?? null, alignment.cubicControls?.[index] ?? null)
+  const projected = projectToSegments([samples.points], point)!
+  const ratio = projected.along.t
+  if (ratio <= 1e-9 || ratio >= 1 - 1e-9) throw Error('이 위치에는 이미 앵커가 있습니다. 선 중간을 선택해 주세요.')
+  const total = polylineLength(samples.points), distance = ratio * total
+  let covered = 0, edge = 1, fraction = 0
+  for (; edge < samples.points.length; edge++) {
+    const length = planarDistance(samples.points[edge - 1], samples.points[edge])
+    if (distance <= covered + length) { fraction = length ? Math.max(0, Math.min(1, (distance - covered) / length)) : 0; break }
+    covered += length
+  }
+  if (edge >= samples.points.length) throw Error('노선 위 위치를 계산하지 못했습니다.')
+  const parameter = samples.parameters[edge - 1] + (samples.parameters[edge] - samples.parameters[edge - 1]) * fraction
+  const lerp = (a: Coordinate, b: Coordinate): Coordinate => [a[0] + (b[0] - a[0]) * parameter, a[1] + (b[1] - a[1]) * parameter]
+  const a = alignment.anchors[index], b = alignment.anchors[index + 1], c = alignment.controls[index], cubic = alignment.cubicControls?.[index]
+  let leftControl: Coordinate | null = null, rightControl: Coordinate | null = null
+  let leftCubic: [Coordinate, Coordinate] | null = null, rightCubic: [Coordinate, Coordinate] | null = null
+  if (cubic) {
+    const p = lerp(a, cubic[0]), q = lerp(cubic[0], cubic[1]), r = lerp(cubic[1], b)
+    const s = lerp(p, q), t = lerp(q, r)
+    leftCubic = [p, s]; rightCubic = [t, r]
+  } else if (c) { leftControl = lerp(a, c); rightControl = lerp(c, b) }
+  if (alignment.paths?.[index]) {
+    const atVertex = fraction >= 1 - 1e-12
+    const left = [...samples.points.slice(0, edge), copy(projected.coordinate)]
+    const right = [copy(projected.coordinate), ...samples.points.slice(edge + (atVertex ? 1 : 0))]
+    alignment.paths.splice(index, 1, left, right)
+  } else alignment.paths?.splice(index, 1, null, null)
+  alignment.anchors.splice(index + 1, 0, copy(projected.coordinate))
+  alignment.controls.splice(index, 1, leftControl, rightControl)
+  alignment.cubicControls?.splice(index, 1, leftCubic, rightCubic)
+  const newSegments = sampleAlignmentSegments(alignment)
+  const remap: AlongRemap = station => {
+    const along = station.along
+    if (!along || along.segment < index) return along ?? null
+    if (along.segment > index) return { segment: along.segment + 1, t: along.t }
+    if (Math.abs(along.t - ratio) <= 1e-12) return { segment: index + 1, t: 0 }
+    const newIndex = along.t < ratio ? index : index + 1
+    const projection = projectToSegments([newSegments[newIndex]], station.coordinate)!
+    return { segment: newIndex, t: projection.along.t }
+  }
+  return withAlignment(route, alignment, remap)
+}
+export function setSegmentCurved(route: ScenarioRoute, index: number, curved: boolean): ScenarioRoute {
+  return setSegmentShape(route, index, curved ? 'curve' : 'straight')
+}
+export type SegmentShape = 'straight' | 'curve' | 's'
+export function segmentShape(route: ScenarioRoute, index: number): SegmentShape {
+  const alignment = routeAlignment(route)
+  requireIndex(index, alignment.controls.length)
+  return alignment.cubicControls?.[index] ? 's' : alignment.controls[index] ? 'curve' : 'straight'
+}
+export function setSegmentShape(route: ScenarioRoute, index: number, shape: SegmentShape): ScenarioRoute {
+  const alignment = routeAlignment(route)
+  requireIndex(index, alignment.controls.length)
+  alignment.controls[index] = shape === 'curve' ? alignment.controls[index] ?? midpoint(alignment.anchors[index], alignment.anchors[index + 1]) : null
+  if (shape === 's') {
+    alignment.cubicControls ??= alignment.controls.map(() => null)
+    if (!alignment.cubicControls[index]) {
+      const a = alignment.anchors[index], b = alignment.anchors[index + 1]
+      const dx = b[0] - a[0], dy = b[1] - a[1]
+      alignment.cubicControls[index] = [[a[0] + dx / 3 - dy / 4, a[1] + dy / 3 + dx / 4], [a[0] + 2 * dx / 3 + dy / 4, a[1] + 2 * dy / 3 - dx / 4]]
+    }
+  } else if (alignment.cubicControls) alignment.cubicControls[index] = null
   // 곡선/직선 전환은 해당 구간의 도로 참고 경로를 명시적으로 해제한다.
   if (alignment.paths) alignment.paths[index] = null
   return withAlignment(route, alignment)
@@ -189,24 +284,31 @@ export function applyRoadPath(route: ScenarioRoute, index: number, path: Coordin
   if (path.length > MAX_ALIGNMENT_POINTS) throw Error(LIMIT_MESSAGE)
   if (path.length < 2 || !path.every(isCoordinate) || !same(path[0], alignment.anchors[index]) || !same(path[path.length - 1], alignment.anchors[index + 1])) throw Error('도로 참고 경로의 양끝이 선택 구간과 맞지 않습니다.')
   alignment.controls[index] = null
+  if (alignment.cubicControls) alignment.cubicControls[index] = null
   alignment.paths = alignment.paths ?? alignment.controls.map(() => null)
   alignment.paths[index] = path.map(copy)
   return withAlignment(route, alignment)
 }
 
-/** Connect a virtual station to a baseline station and make the route pass through its exact coordinate. */
-export function connectStationToCoordinate(route: ScenarioRoute, index: number, stationId: string, name: string, coordinate: Coordinate): ScenarioRoute {
+/** Pin a station to an anchor, adding an anchor when necessary and preserving station metadata. */
+export function pinStationToCoordinate(route: ScenarioRoute, index: number, coordinate: Coordinate, name?: string): ScenarioRoute {
   const selected = route.stations[index]
   if (!selected) throw Error('역을 다시 선택해 주세요.')
+  const stationName = name ?? selected.name
   if (!isCoordinate(coordinate)) throw Error('기존 역 좌표를 읽지 못했습니다.')
 
   const alignment = routeAlignment(route)
   const segments = sampleAlignmentSegments(alignment)
+  const existingAnchor = alignment.anchors.findIndex(anchor => same(anchor, coordinate))
+  if (segments.length && existingAnchor >= 0) {
+    const along = existingAnchor < segments.length ? { segment: existingAnchor, t: 0 } : { segment: segments.length - 1, t: 1 }
+    return syncRouteStations(route, route.stations.map((station, stationIndex) => stationIndex === index ? { ...station, name: stationName, coordinate: copy(coordinate), along } : station), segments)
+  }
   if (!segments.length) {
     if (alignment.anchors.length === 0) alignment.anchors.push(copy(coordinate))
     else if (alignment.anchors.length === 1) alignment.anchors[0] = copy(coordinate)
     const stations = route.stations.map((station, stationIndex) => stationIndex === index
-      ? { ...station, name, connectsToStationId: stationId, coordinate: copy(coordinate) }
+      ? { ...station, name: stationName, coordinate: copy(coordinate) }
       : station)
     return withAlignment({ ...route, stations }, alignment)
   }
@@ -219,7 +321,7 @@ export function connectStationToCoordinate(route: ScenarioRoute, index: number, 
   if (!sampled) throw Error('연결할 노선 구간을 찾지 못했습니다.')
 
   const stations = route.stations.map((station, stationIndex) => stationIndex === index
-    ? { ...station, name, connectsToStationId: stationId, coordinate: copy(coordinate), along: { segment: targetSegment, t: targetT } }
+    ? { ...station, name: stationName, coordinate: copy(coordinate), along: { segment: targetSegment, t: targetT } }
     : station)
 
   const endpoint = targetT <= 1e-9 ? 'start' : targetT >= 1 - 1e-9 ? 'end' : null
@@ -236,6 +338,7 @@ export function connectStationToCoordinate(route: ScenarioRoute, index: number, 
       if (segmentIndex === anchorIndex - 1) path[path.length - 1] = copy(coordinate)
       if (segmentIndex === anchorIndex) path[0] = copy(coordinate)
       alignment.controls[segmentIndex] = null
+      if (alignment.cubicControls) alignment.cubicControls[segmentIndex] = null
       alignment.paths[segmentIndex] = path
     }
     return withAlignment({ ...route, stations }, alignment)
@@ -266,6 +369,7 @@ export function connectStationToCoordinate(route: ScenarioRoute, index: number, 
   const right = [copy(coordinate), ...sampled.slice(splitIndex + (atExistingVertex ? 1 : 0))]
   alignment.anchors.splice(targetSegment + 1, 0, copy(coordinate))
   alignment.controls.splice(targetSegment, 1, null, null)
+  alignment.cubicControls?.splice(targetSegment, 1, null, null)
   alignment.paths = alignment.paths ?? routeAlignment(route).controls.map(() => null)
   alignment.paths.splice(targetSegment, 1, left, right)
 
@@ -281,19 +385,34 @@ export function connectStationToCoordinate(route: ScenarioRoute, index: number, 
   }
   return withAlignment({ ...route, stations }, alignment, remap)
 }
+
+/** Connect a virtual station to a baseline station and make the route pass through its exact coordinate. */
+export function connectStationToCoordinate(route: ScenarioRoute, index: number, stationId: string, name: string, coordinate: Coordinate): ScenarioRoute {
+  const pinned = pinStationToCoordinate(route, index, coordinate, name)
+  const selectedId = route.stations[index]?.id
+  return { ...pinned, stations: pinned.stations.map(station => station.id === selectedId ? { ...station, connectsToStationId: stationId } : station) }
+}
 export const hasRoadPath = (route: ScenarioRoute, index: number): boolean => !!route.alignment?.paths?.[index]
-export function curveHandle(alignment: RouteAlignment, index: number): Coordinate | null {
+export function curveHandle(alignment: RouteAlignment, index: number, handle = 0): Coordinate | null {
+  if (alignment.cubicControls?.[index]) return alignment.cubicControls[index]![handle] ? copy(alignment.cubicControls[index]![handle]) : null
   const control = alignment.controls[index]
   if (!control) return null
   const a = alignment.anchors[index], b = alignment.anchors[index + 1]
   return [(a[0] + 2 * control[0] + b[0]) / 4, (a[1] + 2 * control[1] + b[1]) / 4]
 }
-export function moveCurveHandle(route: ScenarioRoute, index: number, handle: Coordinate): ScenarioRoute {
+export function moveCurveHandle(route: ScenarioRoute, index: number, point: Coordinate, handle = 0): ScenarioRoute {
+  if (!isCoordinate(point)) throw Error('지원 범위 밖입니다. 지도 안의 위치를 선택해 주세요.')
   const alignment = routeAlignment(route)
   requireIndex(index, alignment.controls.length)
+  if (alignment.cubicControls?.[index]) {
+    requireIndex(handle, 2)
+    alignment.cubicControls[index]![handle] = copy(point)
+    return withAlignment(route, alignment)
+  }
+  if (handle !== 0) throw Error('편집할 곡선 제어점을 다시 선택해 주세요.')
   if (!alignment.controls[index]) throw Error('먼저 해당 구간을 곡선으로 전환해 주세요.')
   const middle = midpoint(alignment.anchors[index], alignment.anchors[index + 1])
-  alignment.controls[index] = [2 * handle[0] - middle[0], 2 * handle[1] - middle[1]]
+  alignment.controls[index] = [2 * point[0] - middle[0], 2 * point[1] - middle[1]]
   return withAlignment(route, alignment)
 }
 /** Used after hitting the rendered virtual line; returns the owning anchor segment, not a sample index. */

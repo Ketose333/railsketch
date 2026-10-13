@@ -338,15 +338,15 @@ describe('more follow and file cases (#68 P2-2)', () => {
   it('judges nearness at the projected line point and refuses to add when it cannot be judged', () => {
     const route = withStations(lineOf(A, B), [])
     const asked: Coordinate[] = []
-    const placed = placeStation(route, [127.005, 37.6], coordinate => { asked.push(coordinate); return true }, { id: 'x', name: 'x' })
+    const placed = placeStation(route, [127.005, 37.6], coordinate => { asked.push(coordinate); return true }, { id: 'x', name: 'x' }, () => false)
     expect(asked).toHaveLength(1)
     near(asked[0], [127.005, 37.5])
     expect(placed.route.stations[0].coordinate).toEqual(asked[0])
     expect(() => placeStation(route, [127.005, 37.6], () => null, { id: 'x', name: 'x' })).toThrow(UNMEASURABLE_MESSAGE)
-    // 선이 없거나 앵커가 1개면 판정하지 않고 앵커를 놓는다.
+    // 선이 없으면 판정하지 않는다. 앵커가 1개이고 앵커 스냅 밖이면 선을 늘린다.
     const unused = () => { throw Error('호출되면 안 됨') }
     const first = placeStation(empty(), A, unused, { id: 'y', name: 'y' })
     expect(first.placement).toBe('started')
-    expect(placeStation(first.route, B, unused, { id: 'z', name: 'z' }).placement).toBe('extended-end')
+    expect(placeStation(first.route, B, unused, { id: 'z', name: 'z' }, () => false).placement).toBe('extended-end')
   })
 })

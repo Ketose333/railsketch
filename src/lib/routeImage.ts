@@ -1,4 +1,4 @@
-import type { Coordinate } from '../types'
+import type { Coordinate, Scenario, ScenarioRoute } from '../types'
 import type { Theme } from './theme'
 
 /**
@@ -54,7 +54,7 @@ export type CardLayout = {
 }
 
 /** 카드 배치: 위 띠(노선명·색·역 수·연장) / 지도 / 아래 띠(사이트·고지·지도 출처). 모든 값은 정수 px. */
-export function cardLayout(width: number, height: number): CardLayout {
+export function cardLayout(width: number, height: number, legendRows = 0): CardLayout {
   const unit = Math.sqrt(width * height) / 1000
   const r = (value: number) => Math.round(value * unit)
   const pad = r(40)
@@ -62,7 +62,7 @@ export function cardLayout(width: number, height: number): CardLayout {
   const metaSize = r(22)
   const footerSize = r(19)
   const attributionSize = Math.max(11, r(15))
-  const topHeight = pad + Math.round(titleSize * 1.25) + r(8) + Math.round(metaSize * 1.45) + r(22)
+  const topHeight = pad + Math.round(titleSize * 1.25) + r(8) + Math.round(metaSize * 1.45) + r(22) + legendRows * Math.ceil(metaSize * 1.5)
   const bottomHeight = r(22) + Math.round(footerSize * 1.45) + r(6) + Math.round(attributionSize * 1.45) + r(26)
   const map = { x: pad, y: topHeight, width: width - pad * 2, height: Math.max(1, height - topHeight - bottomHeight) }
   return {
@@ -101,6 +101,25 @@ export function routeImageFilename(routeName: string, size: Size): string {
 
 /** 이미지로 만들 수 있는지: 선형 점이 2개 이상이어야 한다. 안 되면 사용자에게 보일 이유를 돌려준다. */
 export type ExportMode = 'map' | 'schematic'
+export type ExportScope = 'route' | 'network'
+
+/** App이 선택 노선을 첫 항목에 두며, 전체 범위는 저장된 모든 비어 있지 않은 노선을 읽는다. */
+export function exportScopeRoutes(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): ScenarioRoute[] {
+  return scope === 'network' ? scenario.routes.filter(route => route.geometry.coordinates.length || route.stations.length) : scenario.routes.slice(0, 1)
+}
+
+/** 전체 노선도에는 선 위 정차역이 2개 이상인 노선을 담는다. */
+export function exportScopeBlockReason(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route', mode: ExportMode = 'map'): string | null {
+  const routes = exportScopeRoutes(scenario, scope)
+  if (scope === 'route') return exportBlockReason(routes[0]?.geometry.coordinates ?? [], mode, routes[0]?.stations)
+  if (mode === 'schematic') return routes.some(route => !exportBlockReason(route.geometry.coordinates, mode, route.stations)) ? null : '전체 노선도에는 선 위 정차역이 2개 이상인 노선이 필요합니다.'
+  return routes.some(route => !exportBlockReason(route.geometry.coordinates)) ? null : '전체 가상망에 그려진 노선이 있어야 이미지를 만들 수 있습니다.'
+}
+
+export function exportScopeBounds(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): [number, number, number, number] | null {
+  const routes = exportScopeRoutes(scenario, scope)
+  return routeBounds(routes.flatMap(route => route.geometry.coordinates), routes.flatMap(route => route.stations.map(station => station.coordinate)))
+}
 export function exportBlockReason(coordinates: Coordinate[], mode: ExportMode = 'map', stations: { along?: unknown }[] = []): string | null {
   if (mode === 'schematic') return stations.filter(station => station.along).length < 2 ? '노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.' : null
   if (coordinates.length < 2) return '노선을 먼저 그려 주세요. 선형 점이 2개 이상 있어야 이미지를 만들 수 있습니다.'
@@ -134,11 +153,11 @@ export const CARD_THEME = {
   light: { background: '#eef0f3', text: '#111827', muted: '#566072', faint: '#8a93a3', frame: 'rgba(15, 23, 42, 0.12)', mapFallback: '#ffffff' },
 } as const
 
-export type CardInfo = { routeName: string; color: string; stationCount: number; lengthKm: number; scenarioName?: string | null }
+export type CardInfo = { routeName: string; color: string; stationCount: number; lengthKm: number; scenarioName?: string | null; routeCount?: number; excludedStationCount?: number; excludedRouteCount?: number }
 
 /** 위 띠 둘째 줄: 역 수 · 연장 · (시나리오 이름). */
 export function cardMeta(info: CardInfo): string {
-  return [`역 ${info.stationCount.toLocaleString('ko-KR')}개`, formatKm(info.lengthKm), info.scenarioName?.trim() ? `시나리오 ${info.scenarioName.trim()}` : null].filter(Boolean).join(', ')
+  return [info.routeCount === undefined ? null : `노선 ${info.routeCount.toLocaleString('ko-KR')}개`, `역 ${info.stationCount.toLocaleString('ko-KR')}개`, formatKm(info.lengthKm), info.excludedStationCount ? `선 밖 역 ${info.excludedStationCount}개 제외` : null, info.excludedRouteCount ? `정차역 부족 노선 ${info.excludedRouteCount}개 제외` : null, info.scenarioName?.trim() ? `시나리오 ${info.scenarioName.trim()}` : null].filter(Boolean).join(', ')
 }
 
 /** 2D 캔버스에서 쓰는 메서드만 모은 형(테스트에서는 기록용 가짜를 넣는다). */
@@ -197,7 +216,25 @@ export function placeStationLabels(stations: StationLabel[], measure: (text: str
 }
 
 /** labels: 카드 좌표의 역 위치와 이름. dotRadius: 지도 위 역 원의 바깥 반지름(카드 px). */
-export type CardExtras = { labels?: StationLabel[]; dotRadius?: number; attribution?: string }
+export type CardLegend = { id: string; name: string; color: string }
+export type PlacedLegend = CardLegend & { x: number; row: number; width: number }
+
+/** 모든 노선명을 남겨 줄바꿈하는 색상 범례. 이름이 한 줄에도 안 맞으면 설명과 함께 중단한다. */
+export function cardLegendLayout(items: CardLegend[], width: number, fontSize: number, measure: (text: string) => number): { items: PlacedLegend[]; rows: number } {
+  const chip = fontSize * 1.1, gap = fontSize * .7, itemGap = fontSize * 1.5
+  let x = 0, row = 0
+  const placed = items.map(item => {
+    const itemWidth = Math.ceil(measure(item.name)) + chip + gap
+    if (itemWidth > width) throw Error('노선 이름이 범례에 맞지 않습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
+    if (x && x + itemWidth > width) { row++; x = 0 }
+    const result = { ...item, x, row, width: itemWidth }
+    x += itemWidth + itemGap
+    return result
+  })
+  return { items: placed, rows: placed.length ? row + 1 : 0 }
+}
+
+export type CardExtras = { labels?: StationLabel[]; dotRadius?: number; attribution?: string; legend?: PlacedLegend[] }
 
 /** 카드 전체를 그린다. 지도 그림은 이미 정확한 크기로 캡처된 것(캔버스·이미지)을 지도 칸에 맞춰 넣는다. */
 export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardInfo, theme: Theme, mapImage: CanvasImageSource | null, extras: CardExtras = {}) {
@@ -224,6 +261,19 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   ctx.fillStyle = colors.muted
   ctx.font = `600 ${layout.metaSize}px ${CARD_FONTS.body}`
   ctx.fillText(fitText(ctx, cardMeta(info), textWidth), textX, titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25))
+
+  if (extras.legend?.length) {
+    const legendSize = Math.max(12, Math.round(layout.metaSize * .85))
+    const startY = titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25) + Math.ceil(layout.metaSize * 1.5)
+    ctx.font = `700 ${legendSize}px ${CARD_FONTS.body}`
+    for (const item of extras.legend) {
+      const x = pad + item.x, y = startY + item.row * Math.ceil(layout.metaSize * 1.5)
+      ctx.fillStyle = item.color
+      ctx.fillRect(x, y - legendSize * .55, legendSize * 1.1, Math.max(3, legendSize * .24))
+      ctx.fillStyle = colors.text
+      ctx.fillText(item.name, x + legendSize * 1.8, y)
+    }
+  }
 
   // 지도 칸: 둥근 모서리로 자르고 얇은 테두리
   ctx.save()

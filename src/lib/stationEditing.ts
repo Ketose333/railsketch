@@ -12,35 +12,43 @@ export type NearTest = (coordinate: Coordinate) => boolean | null
 export const UNMEASURABLE_MESSAGE = '이 위치에서는 선과의 거리를 잴 수 없습니다. 지도를 조금 움직인 뒤 다시 클릭해 주세요.'
 type ScreenPoint = { x: number; y: number }
 /** 지도 project(경위도를 화면 픽셀로)로 NearTest 를 만든다. project 가 예외를 내거나 유한하지 않은 값을 주면 null. */
-export function screenNearTest(project: (coordinate: Coordinate) => ScreenPoint, click: ScreenPoint): NearTest {
+export function screenNearTest(project: (coordinate: Coordinate) => ScreenPoint, click: ScreenPoint, pixels = STATION_SNAP_PIXELS): NearTest {
   return coordinate => {
     try {
       const point = project(coordinate)
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(click.x) || !Number.isFinite(click.y)) return null
-      return Math.hypot(point.x - click.x, point.y - click.y) <= STATION_SNAP_PIXELS
+      if (!Number.isFinite(pixels) || pixels < 0) return null
+      return Math.hypot(point.x - click.x, point.y - click.y) <= pixels
     } catch { return null }
   }
 }
 export const MAX_ROUTE_STATIONS = 500
 
 /**
- * snapped: 선 위 가까운 점에 붙임 / extended-start·extended-end: 앵커를 덧붙여 선을 늘리고 새 끝에 둠 /
+ * anchor: 가까운 앵커에 정확히 붙임 / snapped: 선 위 가까운 점에 붙임 / extended-start·extended-end: 선을 늘려 새 끝에 둠 /
  * started: 선이 없어(앵커 0개) 앵커와 선 밖 역을 함께 만듦.
  */
-export type StationPlacement = 'snapped' | 'extended-start' | 'extended-end' | 'started'
+export type StationPlacement = 'anchor' | 'snapped' | 'extended-start' | 'extended-end' | 'started'
 export type PlacedStation = { route: ScenarioRoute; stationId: string; placement: StationPlacement }
 
 /**
- * 역 추가 도구(#68). 선 위 가장 가까운 점이 isNear 로 화면 24px 안이면 그 점에, 아니면 가까운 끝 쪽으로 선을 늘려 새 끝에 둔다.
+ * 역 추가 도구. 가까운 앵커를 우선하고, 선 위 가장 가까운 점이 isNear로 화면 범위 안이면 그 점에 둔다.
+ * 모두 멀면 가까운 끝 쪽으로 선을 늘려 새 끝에 둔다.
  * 판정할 수 없으면(null) 역을 추가하지 않고 오류로 안내한다.
- * 앵커가 0~1개이면 클릭마다 앵커를 덧붙인다(1→2 개가 될 때 원래 앵커 위의 역은 자동으로 선에 붙는다).
+ * 앵커가 0~1개이면 새 위치 클릭으로 선을 시작한다. sole anchor 근처는 그 앵커를 재사용한다.
  */
-export function placeStation(route: ScenarioRoute, point: Coordinate, isNear: NearTest, station: Pick<ScenarioStation, 'id' | 'name'>): PlacedStation {
+export function placeStation(route: ScenarioRoute, point: Coordinate, isNear: NearTest, station: Pick<ScenarioStation, 'id' | 'name'>, isAnchorNear: NearTest = isNear): PlacedStation {
   if (!isCoordinate(point)) throw Error('지원 범위 밖입니다. 지도 안의 위치를 선택해 주세요.')
   if (route.stations.length >= MAX_ROUTE_STATIONS) throw Error(`정차역은 ${MAX_ROUTE_STATIONS}개까지 둘 수 있습니다.`)
   const anchors = routeAlignment(route).anchors
   const base = { id: station.id, name: station.name }
   const segments = routeSegments(route)
+  const anchor = nearbyAnchor(anchors, point, isAnchorNear)
+  if (anchor !== null) {
+    const along = segments.length ? anchorAlong(anchor, segments.length) : undefined
+    const created: ScenarioStation = { ...base, coordinate: [anchors[anchor][0], anchors[anchor][1]], ...(along && { along }) }
+    return { route: syncRouteStations(route, [...route.stations, created], segments), stationId: base.id, placement: 'anchor' }
+  }
   if (segments.length) {
     const projection = projectToSegments(segments, point)!
     const near = isNear(projection.coordinate)
@@ -59,6 +67,17 @@ export function placeStation(route: ScenarioRoute, point: Coordinate, isNear: Ne
   return { route: syncRouteStations(extended, [...extended.stations, created]), stationId: base.id, placement: anchors.length === 1 ? 'extended-end' : 'started' }
 }
 
+function nearbyAnchor(anchors: Coordinate[], point: Coordinate, isNear: NearTest): number | null {
+  let selected: number | null = null, distance = Infinity
+  anchors.forEach((anchor, index) => {
+    if (isNear(anchor) !== true) return
+    const next = planarDistance(anchor, point)
+    if (next < distance) { selected = index; distance = next }
+  })
+  return selected
+}
+const anchorAlong = (index: number, count: number) => index < count ? { segment: index, t: 0 } : { segment: count - 1, t: 1 }
+
 const requireStation = (route: ScenarioRoute, index: number) => {
   const station = route.stations[index]
   if (!station) throw Error('역을 다시 선택해 주세요.')
@@ -75,13 +94,17 @@ export function attachStation(route: ScenarioRoute, index: number): ScenarioRout
 }
 
 /** 역 드래그. 선 위 역은 드래그 점을 선에 투영해 선을 따라서만, 선 밖 역은 자유롭게 움직인다. */
-export function moveStation(route: ScenarioRoute, index: number, point: Coordinate): ScenarioRoute {
+export function moveStation(route: ScenarioRoute, index: number, point: Coordinate, isNear?: NearTest): ScenarioRoute {
   if (!isCoordinate(point)) throw Error('지원 범위 밖입니다. 지도 안의 위치를 선택해 주세요.')
   const station = requireStation(route, index)
   // 투영과 역 재계산이 같은 샘플 결과를 쓴다(드래그 중 매 프레임 호출되므로 한 번만 샘플링).
   const segments = routeSegments(route)
   const projection = station.along ? projectToSegments(segments, point) : null
-  const moved: ScenarioStation = projection ? { ...station, along: projection.along, coordinate: projection.coordinate } : { ...station, coordinate: [point[0], point[1]] }
+  const anchors = isNear ? routeAlignment(route).anchors : []
+  const anchor = isNear ? nearbyAnchor(anchors, point, isNear) : null
+  const moved: ScenarioStation = anchor !== null
+    ? { ...station, ...(segments.length && { along: anchorAlong(anchor, segments.length) }), coordinate: [anchors[anchor][0], anchors[anchor][1]] }
+    : projection ? { ...station, along: projection.along, coordinate: projection.coordinate } : { ...station, coordinate: [point[0], point[1]] }
   return syncRouteStations(route, route.stations.map((item, i) => i === index ? moved : item), segments)
 }
 

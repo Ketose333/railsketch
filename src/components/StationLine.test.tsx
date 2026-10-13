@@ -35,7 +35,7 @@ describe('station on the line in the inspector (#68)', () => {
   it('explains that line stations follow edits and drag along the line', () => {
     const route = placeStation(placeStation(empty, [127, 37.5], () => false, { id: 'a', name: '가' }).route, [127.01, 37.5], () => false, { id: 'b', name: '나' }).route
     const html = inspector(route, 1)
-    expect(html).toContain('선 위 역입니다')
+    expect(html).toContain('선에 붙은 역입니다')
     expect(html).not.toContain('선에 붙이기')
     expect(html).not.toContain('(선 밖 역)')
   })

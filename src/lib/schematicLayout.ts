@@ -9,7 +9,13 @@ import { stationComplexLineIds } from './stationComplexes'
 export type TransferBadge = { lineId: string; text: string; color: string; dashed: boolean; official: boolean; filled: boolean }
 export type PlacedBadge = TransferBadge & { box: Rect; lines: string[]; lineHeight: number; shape: 'circle' | 'pill' }
 export type SchematicStop = { station: ScenarioStation; x: number; y: number; label: Rect; badges: PlacedBadge[] }
-export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; radius: number; fontSize: number; badgeSize: number }
+export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; radius: number; transferRadius: number; lineWidth: number; fontSize: number; badgeSize: number; legend: Rect }
+
+/** 기호와 축척 안내는 노선·역명 영역 아래 한 줄에 따로 둔다. */
+export function schematicAreas(area: Rect, fontSize: number): { content: Rect; legend: Rect } {
+  const height = Math.ceil(fontSize * 2.8)
+  return { content: { ...area, height: Math.max(1, area.height - height) }, legend: { x: area.x, y: area.y + area.height - height, width: area.width, height } }
+}
 
 /** 저장 순서는 보존하고 선 위 정차역만 along 순서로 읽는다. */
 export function schematicStations(route: Pick<ScenarioRoute, 'stations'>): ScenarioStation[] {
@@ -49,10 +55,14 @@ export function wrapBadgeText(text: string, maxWidth: number, measure: (text: st
 
 /** 역명 폭으로 칸 수를 정하고 배지를 칸 안에서 감싼다. 실제 높이로 모든 행의 동일 간격을 예약한다. */
 export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number) => number): SchematicLayout {
+  const { content, legend } = schematicAreas(area, fontSize)
+  area = content
   const stations = schematicStations(route)
   if (stations.length < 2) throw Error('노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.')
   const badgeSize = Math.max(12, Math.round(fontSize * .8))
-  const radius = Math.max(6, fontSize * .4)
+  const radius = Math.max(4, fontSize * .25)
+  const lineWidth = Math.max(4, fontSize * .28)
+  const transferRadius = Math.max(7, radius * 1.7)
   const gap = Math.max(12, fontSize * .8)
   const exportedLineIds = new Set(stations.flatMap(station => {
     const connected = baseline.stations.find(item => item.id === station.connectsToStationId)
@@ -62,7 +72,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const prepared = stations.map(station => ({ station, width: Math.ceil(measure(station.name.trim() || '이름 없는 역', fontSize)), badges: transferBadges(station, baseline, exportedServices) }))
   // 첫 열 후보부터 배지의 가장 넓은 한 글자와 좌우 여백을 확보한다.
   const minimumBadgeWidth = prepared.reduce((maximum, stop) => stop.badges.reduce((width, badge) => /^\d+$/.test(badge.text) ? Math.max(width, Math.ceil(measure(badge.text, badgeSize)) + badgeSize, Math.ceil(badgeSize * 1.35) + badgeSize / 2) : [...badge.text].reduce((widest, char) => Math.max(widest, Math.ceil(measure(char, badgeSize)) + badgeSize), width), maximum), 0)
-  const contentWidth = prepared.reduce((maximum, stop) => Math.max(maximum, stop.width), Math.max(radius * 2, minimumBadgeWidth))
+  const contentWidth = prepared.reduce((maximum, stop) => Math.max(maximum, stop.width), Math.max(transferRadius * 2, minimumBadgeWidth))
   const slotWidth = contentWidth + gap * 2
   const maxColumns = Math.min(stations.length, Math.floor(area.width / slotWidth))
   if (maxColumns < 2) throw Error('역명이 너무 길어 노선도에 담을 수 없습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
@@ -88,11 +98,10 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     if (row.length) rows.push(row)
     return rows
   }
-  // Match the grid to the available canvas shape so short routes do not form a
-  // very wide strip with large empty areas above and below.
-  let columns = Math.min(maxColumns, Math.max(2, Math.round(Math.sqrt(stations.length * area.width / area.height))))
+  // 역명과 배지가 들어가면 한 줄을 우선한다. 폭이 부족한 긴 노선만 다음 행으로 접는다.
+  let columns = maxColumns
   let wrapped = prepareBadges(columns)
-  const rowHeight = (badges: typeof wrapped) => radius * 2 + gap * 3 + labelHeight + badges.reduce((maximum, items) => Math.max(maximum, badgeRows(items, columns).reduce((height, row) => height + Math.max(...row.map(item => item.height)) + gap / 3, 0)), 0)
+  const rowHeight = (badges: typeof wrapped) => transferRadius * 2 + gap * 3 + labelHeight + badges.reduce((maximum, items) => Math.max(maximum, badgeRows(items, columns).reduce((height, row) => height + Math.max(...row.map(item => item.height)) + gap / 3, 0)), 0)
   let slotHeight = rowHeight(wrapped)
   while (columns > 2 && Math.ceil(stations.length / columns) * slotHeight > area.height) {
     columns--
@@ -107,9 +116,9 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const row = Math.floor(index / columns)
     const column = row % 2 === 0 ? index % columns : columns - 1 - index % columns
     const x = area.x + stepX * (column + .5)
-    const y = startY + row * slotHeight + radius + gap
-    const label = { x: x - stop.width / 2, y: y + radius + gap, width: stop.width, height: labelHeight }
-    let badgeY = label.y + labelHeight + gap / 2
+    const y = startY + row * slotHeight + gap + labelHeight + transferRadius
+    const label = { x: x - stop.width / 2, y: y - transferRadius - gap / 2 - labelHeight, width: stop.width, height: labelHeight }
+    let badgeY = y + transferRadius + gap
     const badges = badgeRows(wrapped[index], columns).flatMap(row => {
       const rowWidth = row.reduce((width, badge) => width + badge.width, 0) + (row.length - 1) * gap / 3
       const rowHeight = Math.max(...row.map(badge => badge.height))
@@ -124,5 +133,5 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     })
     return { station: stop.station, x, y, label, badges }
   })
-  return { stops, excluded: route.stations.length - stations.length, columns, rows, radius, fontSize, badgeSize }
+  return { stops, excluded: route.stations.length - stations.length, columns, rows, radius, transferRadius, lineWidth, fontSize, badgeSize, legend }
 }

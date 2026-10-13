@@ -35,7 +35,7 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="instagram"]') as HTMLInputElement).click())
     act(() => (host.querySelectorAll('input[type="checkbox"]')[0] as HTMLInputElement).click())
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map', scope: 'route' })
   })
 
   it('disables saving with the reason for an empty route', () => {
@@ -52,7 +52,7 @@ describe('export image dialog (#65)', () => {
     expect(host.textContent).toContain('선 밖 역 3개는 제외합니다.')
     expect(host.textContent).not.toContain('기준망 함께 표시')
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route' })
   })
 
   it('blocks only the active mode and preserves map defaults when switching back', () => {
@@ -64,6 +64,19 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
     expect(button('PNG 저장').disabled).toBe(false)
     expect((host.querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('exports the whole network even when the selected route is empty, and checks that scope independently', () => {
+    const { onExport } = render({ blockReason: '선택 노선이 비었습니다.', schematicBlockReason: '선택 노선에 정차역이 부족합니다.', networkBlockReason: null, networkSchematicBlockReason: null, networkExcludedStationCount: 2, networkExcludedRouteCount: 1, routeCount: 3 })
+    expect(button('PNG 저장').disabled).toBe(true)
+    act(() => (host.querySelector('input[value="network"]') as HTMLInputElement).click())
+    expect(button('PNG 저장').disabled).toBe(false)
+    expect(host.textContent).toContain('전체 가상망 (3개 노선)')
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
+    expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+    act(() => button('PNG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'network' })
   })
 
   it('lets the user cancel while an image is being made', () => {

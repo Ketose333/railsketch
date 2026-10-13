@@ -1,10 +1,24 @@
 import { describe, expect, it, vi } from 'vitest'
-import { badgeTextPosition, drawSchematicCard, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { badgeTextPosition, drawSchematicCard, drawSchematicLegend, SCHEMATIC_ATTRIBUTION } from './schematicImage'
 import { schematicLayout } from './schematicLayout'
 import { cardLayout } from './routeImage'
 import type { RailLine, ScenarioRoute } from '../types'
 
 describe('schematic rendering (#75)', () => {
+  it.each([{ theme: 'light' as const, color: '#ffffff', contrast: '#111827' }, { theme: 'dark' as const, color: '#12151c', contrast: '#eef1f6' }])('protects the ordinary-station legend symbol when its user color matches the $theme background', ({ theme, color, contrast }) => {
+    const strokes: { color: string; width: number; symbol: number }[] = []
+    let symbol = -1
+    const fake = {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
+      beginPath() {}, arc() { symbol++ }, fill() {}, fillText() {},
+      measureText(text: string) { return { width: text.length * 10 } as TextMetrics },
+      stroke() { strokes.push({ color: fake.strokeStyle, width: fake.lineWidth, symbol }) },
+    }
+    drawSchematicLegend(fake as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 900, height: 50 }, theme, 16, color)
+    const ordinary = strokes.filter(stroke => stroke.symbol === 0)
+    expect(ordinary.map(stroke => stroke.color)).toEqual([contrast, color])
+    expect(ordinary[0].width).toBeGreaterThan(ordinary[1].width)
+  })
   it('centers the actual ink bounds for digits and Korean badge text', () => {
     const metrics = { width: 42, actualBoundingBoxLeft: 2, actualBoundingBoxRight: 34, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 3 }
     const ctx = { measureText: () => metrics as TextMetrics }
@@ -57,9 +71,11 @@ describe('schematic rendering (#75)', () => {
         const card = cardLayout(1200, 675)
         const diagram = schematicLayout(route, { lines: [], stations: [{ id: 'existing', name: '기존역', lineIds: [], coordinate: [127, 37], sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }] }, card.map, card.labelSize, text => text.length * 10)
         drawSchematicCard(fake as unknown as CanvasRenderingContext2D, card, { routeName: route.name, color, stationCount: 2, lengthKm: 1 }, theme, diagram)
-        expect(strokes.map(item => item.color)).toEqual([theme === 'dark' ? '#eef1f6' : '#111827', color, theme === 'dark' ? '#eef1f6' : '#111827', color])
-        expect(strokes[0].width).toBeGreaterThan(strokes[1].width)
-        expect(strokes[2].width).toBeGreaterThan(strokes[3].width)
+        const stationStrokes = strokes.slice(-4)
+        expect(stationStrokes.map(item => item.color)).toEqual([theme === 'dark' ? '#eef1f6' : '#111827', color, theme === 'dark' ? '#eef1f6' : '#111827', color])
+        expect(stationStrokes[0].width).toBeGreaterThan(stationStrokes[1].width)
+        expect(stationStrokes[2].width).toBeGreaterThan(stationStrokes[3].width)
+        expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
       })
     }
   }
@@ -91,7 +107,8 @@ describe('schematic rendering (#75)', () => {
     expect(dashes).toContainEqual([4, 3])
     expect(fills.at(-1)).toBe('#ffffff')
     expect(fake.drawImage).not.toHaveBeenCalled()
-    expect(fake.arc).toHaveBeenCalledTimes(3)
+    expect(fake.arc).toHaveBeenCalledTimes(5)
+    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역', '거리 비례 아님']))
     const extra = Array.from({ length: 4 }, (_, index) => ({ ...route.stations[1], id: `extra${index}`, along: { segment: 0, t: .2 + index * .15 } }))
     const narrow = { ...card, map: { ...card.map, width: 160 } }
     const turns = schematicLayout({ ...route, stations: extra }, { lines: [], stations: [] }, narrow.map, narrow.labelSize, text => [...text].length * 10)

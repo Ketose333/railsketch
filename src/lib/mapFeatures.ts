@@ -254,12 +254,28 @@ export function scenarioPointFeatures(scenario: Scenario): Collection {
     const color = routeColor(route)
     alignment.anchors.forEach((coordinate, index) => features.push({ type: 'Feature', properties: { kind: 'vertex', index, color }, geometry: { type: 'Point', coordinates: coordinate } }))
     alignment.controls.forEach((_control, index) => {
-      const coordinate = curveHandle(alignment, index)
-      if (coordinate) features.push({ type: 'Feature', properties: { kind: 'control', index, color }, geometry: { type: 'Point', coordinates: coordinate } })
+      for (let handle = 0; handle < (alignment.cubicControls?.[index] ? 2 : 1); handle++) {
+        const coordinate = curveHandle(alignment, index, handle)
+        if (coordinate) features.push({ type: 'Feature', properties: { kind: 'control', index, handle, color }, geometry: { type: 'Point', coordinates: coordinate } })
+      }
     })
-    route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
+    route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: route.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   }
-  for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
+  for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: other.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
+  return { type: 'FeatureCollection', features }
+}
+
+export function scenarioControlGuides(scenario: Scenario): Collection {
+  const route = scenario.routes[0]
+  if (!route) return { type: 'FeatureCollection', features: [] }
+  const alignment = routeAlignment(route)
+  const features: GeoJSON.Feature[] = []
+  alignment.cubicControls?.forEach((controls, index) => {
+    if (!controls) return
+    for (const [anchor, control] of [[alignment.anchors[index], controls[0]], [alignment.anchors[index + 1], controls[1]]]) {
+      features.push({ type: 'Feature', properties: { color: routeColor(route) }, geometry: { type: 'LineString', coordinates: [anchor, control] } })
+    }
+  })
   return { type: 'FeatureCollection', features }
 }
 

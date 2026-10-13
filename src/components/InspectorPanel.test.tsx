@@ -86,7 +86,7 @@ describe('station lookup and technical evidence presentation', () => {
     const html = renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={drawn} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
     expect(html).toContain('aria-label="구간 1 선형"')
     expect(html).toContain('aria-pressed="true">곡선')
-    expect(html).toContain('곡선 중점 손잡이를 당겨')
+    expect(html).toContain('손잡이를 당겨 곡선 모양을 바꾸세요')
     expect(html).toContain('측량 선형이나 곡선반경 설계 인증은 아닙니다.')
   })
   it('keeps warning navigation concise and leaves shared source credits to the panel', () => {

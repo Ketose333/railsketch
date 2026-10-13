@@ -1,6 +1,75 @@
 import { describe, expect, it } from 'vitest'
-import type { StyleSpecification } from 'maplibre-gl'
-import { cardBaseStyle, cardMapPadding } from './routeImageExport'
+import type { LayerSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
+import type { Scenario } from '../types'
+import { addCardOverlay, cardBaseStyle, cardMapPadding, cardMapStationData } from './routeImageExport'
+
+const sharedScenario: Scenario = { schemaVersion: 1, id: 's', name: '환승망', updatedAt: '', dataVersion: 'x', routes: [
+  { id: 'a', name: 'A', color: '#ff0011', geometry: { type: 'LineString', coordinates: [[127, 37], [127.1, 37]] }, stations: [
+    { id: 'A0', name: '시청', coordinate: [127, 37], interchangeId: 'city-hall', along: { segment: 0, t: 0 } },
+    { id: 'A1', name: '시청', coordinate: [127, 37] },
+    { id: 'A2', name: '동쪽', coordinate: [127.1, 37], along: { segment: 0, t: 1 } },
+  ] },
+  { id: 'b', name: 'B', color: '#0011ff', geometry: { type: 'LineString', coordinates: [[127, 37], [127, 37.1]] }, stations: [
+    { id: 'B0', name: '시청', coordinate: [127, 37], interchangeId: 'city-hall', along: { segment: 0, t: 0 } },
+    { id: 'B1', name: '시청', coordinate: [127, 37] },
+    { id: 'B2', name: '북쪽', coordinate: [127, 37.1], along: { segment: 0, t: 1 } },
+  ] },
+] }
+
+describe('whole network map shared stations', () => {
+  it('uses one shared-group feature, project coordinate and label while preserving unrelated namesakes at the same point', () => {
+    const before = JSON.stringify(sharedScenario)
+    const data = cardMapStationData(sharedScenario, 'network')
+    expect(data.features.features).toHaveLength(5)
+    expect(data.stations).toHaveLength(5)
+    expect(data.features.features.filter(feature => feature.properties?.interchangeId === 'city-hall')).toHaveLength(1)
+    expect(data.features.features.filter(feature => feature.properties?.name === '시청')).toHaveLength(3)
+    expect(data.stations.filter(station => station.name === '시청')).toHaveLength(3)
+    data.features.features.forEach((feature, index) => {
+      expect(feature.geometry).toEqual({ type: 'Point', coordinates: data.stations[index].coordinate })
+      expect(feature.properties?.name).toBe(data.stations[index].name)
+    })
+    expect(JSON.stringify(sharedScenario)).toBe(before)
+  })
+
+  it('preserves the selected route distribution and selects labels by the original active-route station index', () => {
+    const selectedScope = cardMapStationData(sharedScenario, 'route', 1)
+    expect(selectedScope.features.features).toHaveLength(3)
+    expect(selectedScope.features.features.every(feature => feature.properties?.routeId === 'a')).toBe(true)
+    expect(selectedScope.stations.map(station => station.selected)).toEqual([false, true, false])
+    const activeB = { ...sharedScenario, routes: sharedScenario.routes.slice().reverse() }
+    const complete = cardMapStationData(activeB, 'network', 1)
+    expect(complete.stations.map(station => station.selected)).toEqual([false, true, false, false, false])
+    expect(complete.features.features[1].properties?.stationId).toBe('B1')
+    expect(complete.features.features[0].properties?.interchangeId).toBe('city-hall')
+    const selectedShared = cardMapStationData(activeB, 'network', 0)
+    expect(selectedShared.stations.filter(station => station.selected)).toHaveLength(1)
+    expect(selectedShared.features.features[0].properties?.stationId).toBe('B0')
+  })
+
+  it.each(['dark', 'light'] as const)('draws explicit transfer rings outside the normal station circles in the %s theme', theme => {
+    const layers: LayerSpecification[] = []
+    const sources = new Map<string, GeoJSON.FeatureCollection>()
+    const map = {
+      addSource(id: string, source: { data: GeoJSON.FeatureCollection }) { sources.set(id, source.data) },
+      addLayer(layer: LayerSpecification) { layers.push(layer) },
+      getSource(id: string) { return { setData(data: GeoJSON.FeatureCollection) { sources.set(id, data) } } },
+    } as unknown as MapInstance
+    const stationData = cardMapStationData(sharedScenario, 'network')
+    const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+    addCardOverlay(map, { theme, includeBaseline: false, baselineLines: empty, baselinePoints: empty, route: empty, stations: stationData.features })
+    const ring = layers.find(layer => layer.id === 'card-transfer-ring')!
+    const normal = layers.find(layer => layer.id === 'card-stations')!
+    expect(ring.type).toBe('circle')
+    if (ring.type !== 'circle' || normal.type !== 'circle') throw Error('station layers must be circles')
+    expect(ring.filter).toEqual(['==', ['get', 'interchange'], true])
+    expect(Number(ring.paint?.['circle-radius'])).toBeGreaterThan(Number(normal.paint?.['circle-radius']))
+    expect(ring.paint?.['circle-stroke-color']).toBe(theme === 'dark' ? '#ffffff' : '#172033')
+    expect(layers.indexOf(ring)).toBeLessThan(layers.indexOf(normal))
+    expect(sources.get('card-stations')?.features).toHaveLength(5)
+    expect(sources.get('card-stations')?.features.filter(feature => feature.properties?.interchange === true)).toHaveLength(1)
+  })
+})
 
 describe('route image map capture settings (#65)', () => {
   it('leaves room for end-station labels around the fitted route', () => {

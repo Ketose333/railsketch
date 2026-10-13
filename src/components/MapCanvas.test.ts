@@ -71,9 +71,10 @@ describe('겹친 편집 점의 잡기 우선순위 (#69)', () => {
     expect(pickEditHit(hits, { x: 9, y: 0 }, project)?.properties.kind).toBe('control')
     expect(pickEditHit(hits, { x: 1, y: 0 }, project)?.properties.kind).toBe('station')
   })
-  it('정확히 같은 위치면 핸들을 먼저 잡고, 1px 이내 차이도 같은 순위 규칙을 쓴다', () => {
-    expect(pickEditHit([hit('virtual-station-hit', 'station', 5), hit('curve-controls', 'control', 5)], { x: 5, y: 0 }, project)?.properties.kind).toBe('control')
-    expect(pickEditHit([hit('virtual-station-hit', 'station', 5), hit('curve-controls', 'control', 5.8)], { x: 5, y: 0 }, project)?.properties.kind).toBe('control')
+  it('겹친 역을 기본으로 선택하며 Shift로 곡선 손잡이를 선택할 수 있다', () => {
+    expect(pickEditHit([hit('virtual-station-hit', 'station', 5), hit('curve-controls', 'control', 5)], { x: 5, y: 0 }, project)?.properties.kind).toBe('station')
+    expect(pickEditHit([hit('virtual-station-hit', 'station', 5), hit('curve-controls', 'control', 5.8)], { x: 5, y: 0 }, project)?.properties.kind).toBe('station')
+    expect(pickEditHit([hit('virtual-station-hit', 'station', 5), hit('curve-controls', 'control', 5)], { x: 5, y: 0 }, project, true)?.properties.kind).toBe('control')
   })
   it('앵커(꼭짓점)와 핸들이 겹쳐도 가까운 쪽을 잡고, 같은 위치면 핸들이다', () => {
     const hits = [hit('vertices', 'vertex', 0), hit('curve-controls', 'control', 8)]
@@ -81,11 +82,11 @@ describe('겹친 편집 점의 잡기 우선순위 (#69)', () => {
     expect(pickEditHit(hits, { x: 8, y: 0 }, project)?.properties.kind).toBe('control')
     expect(pickEditHit([hit('vertices', 'vertex', 3), hit('curve-controls', 'control', 3)], { x: 3, y: 0 }, project)?.properties.kind).toBe('control')
   })
-  it('겹친 앵커가 역보다 우선하고 Shift는 동거리 역을 우선한다', () => {
+  it('겹친 역을 우선하고 Shift는 동거리 앵커와 손잡이를 우선한다', () => {
     const hits = [hit('virtual-station-hit', 'station', 3), hit('vertices', 'vertex', 3), hit('curve-controls', 'control', 3)]
-    expect(pickEditHit(hits.slice(0, 2), { x: 3, y: 0 }, project)?.properties.kind).toBe('vertex')
-    expect(pickEditHit(hits, { x: 3, y: 0 }, project)?.properties.kind).toBe('control')
-    expect(pickEditHit(hits, { x: 3, y: 0 }, project, true)?.properties.kind).toBe('station')
+    expect(pickEditHit(hits.slice(0, 2), { x: 3, y: 0 }, project)?.properties.kind).toBe('station')
+    expect(pickEditHit(hits, { x: 3, y: 0 }, project)?.properties.kind).toBe('station')
+    expect(pickEditHit(hits, { x: 3, y: 0 }, project, true)?.properties.kind).toBe('control')
     expect(pickEditHit([hit('vertices', 'vertex', 3), hit('virtual-station-hit', 'station', 8)], { x: 3, y: 0 }, project, true)?.properties.kind).toBe('vertex')
   })
   it('후보가 없으면 undefined' , () => expect(pickEditHit([], { x: 0, y: 0 }, project)).toBeUndefined())
