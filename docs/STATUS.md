@@ -1,6 +1,6 @@
 # 프로젝트 상태
 
-마지막 갱신일: 2026-10-06
+마지막 갱신일: 2026-10-14
 
 ## 현재 상태
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `4065a40f`(2026-10-06), 14,443파일(신규0/재사용14,443), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://f116ac4b.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `3584dc8f`(2026-10-14), 14,443파일(신규3/재사용14,440), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://a8abdfd9.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,308, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
@@ -17,6 +17,7 @@
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
+- #38 앵커·환승 편집과 전체 노선망 내보내기 개선 (Closes #37). 선 중간 앵커 삽입 시 Bezier·도로 선형을 보존하고, 앵커 근처 역 배치·드래그와 두 제어점의 S자 곡선을 제공한다. 가상 노선 사이의 명시 환승역을 설정·해제하며 공동 이름·접속 앵커 이동, 역·노선 삭제의 연결 정리와 묶음 undo를 지원한다. 전체 가상망 지도·노선도 PNG, 노선색 범례와 공유역 중복 제거를 추가했다. 공식 TfL 자료를 웹 조사해 짧은 단일노선 한 줄, 전체망 직선·45°·90° 우선 연결과 우회, 일반역/환승역 기호·역명·범례·대비 외곽을 개선했다. 기존 schemaVersion1 자료와 기준망 ID/좌표/출처, 완료 PR의 UI를 보존한다. 독립 P2 3건·P3 총2건, 추가 자체 P2 1건 수정·재검토 후 잔존 P1/P2/P3 0. Vitest65파일820 PASS·1skip, 독립 양식59 PASS, Python136 PASS, TypeScript·빌드·기준망·라우팅·릴리스14,443파일·GitHub verify PASS. G1/G3.5/G6와 커밋/푸시 전 시크릿 스캔 PASS. 화면에서 서울 도심 두 노선 작성, 앵커·S자·환승 공동 이동/undo·저장/열기·JSON 왕복·역/노선 삭제 복원·모바일390px·선택/전체 PNG를 확인했다. 구현 `cbe71522`, squash `3584dc8f`. Cloudflare 프로덕션 신규3/재사용14,440파일: [버전 배포](https://a8abdfd9.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소의 대문·편집기·출처·JS/CSS·폰트·worker·기준망/라우팅 JSON 총38응답에서 HTTP200·MIME·검수 빌드 바이트 일치를 확인했다. 새 worktree·pokemon-trades 변경·백업 삭제·TaeyulBot 연동 없음.
 - #36 경고 그룹 불필요 안내 제거 (Closes #35). 위치가 있는 경고 그룹의 “첫 위치로 이동합니다. 목록을 펼쳐 다른 위치도 선택하세요.”를 제거하고 첫 위치 이동과 위치별 펼침 목록은 유지했다. 접근성·기능 회귀 테스트를 추가했다. 독립 리뷰 P1/P2/P3 잔존0. 대상 테스트23 PASS, Vitest60파일775 PASS·1skip, 빌드·릴리스 검증(14,443파일)·GitHub `verify` PASS. G1/G3.5/G6와 시크릿 스캔 PASS. Squash `4065a40f`. [버전 배포](https://f116ac4b.railsketch.pages.dev)와 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev)에서 대문·편집기·출처 HTTP200 및 HTML 빌드 바이트 일치, 편집기 스크립트 HTTP200·빌드 바이트 일치와 제거 문구 미포함을 확인했다.
 - #34 주요역 누락과 편집기 UI 개선 (Closes #33). 코레일 2026-07 주요 KTX역 목록과 고정 OSM 시설 태그를 대조해 포항·강릉·울산·광명역을 정식 역 노드에 추가했다. 시설별 연결만 반영하고 운행 정차 순서를 확인할 수 없는 네 역은 라우팅 미지원으로 유지했다. 반복되는 경고·출처·평면 한계 문구를 묶어 축약하고 OSM·Geofabrik 저작자 표시와 링크를 유지했으며, 노선 드롭다운 간격을 보완했다. 노선 관리·기존 역 검색·수요·비용 검토는 다른 작업이라 분리 상태를 유지했다. 독립 리뷰 P3(라우팅 미지원 상태 회귀 검사)를 테스트로 고정하고 재검토해 P1/P2/P3 잔존0. Vitest 60파일775 PASS·1skip, Python136 PASS, 기준망·라우팅 검증·빌드·릴리스 검증(14,443파일·초기 JSON11,159,949 bytes)·GitHub `verify` PASS, G1/G3.5/G6 및 시크릿 스캔 PASS. 화면에서 포항역 검색과 드롭다운 6px 간격 확인; 노선 추가·수정·삭제 E2E는 PR #30에서 확인했다. Squash `dd986866`. Cloudflare Pages `railsketch` 프로젝트 배포14,443파일(신규10/재사용14,433): [배포](https://57366d41.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소의 대문·편집기·출처·역/라우팅 JSON HTTP200·MIME·빌드 바이트 일치, 1,308역·네 주요역·133 패턴과 라우팅 미지원 상태를 확인했다.
 - #30 역 최신 정보와 지도 안내·출처 개선 (Closes #29). 코레일 2025-12-15 운행 변경 공지에 따라 2025-12-30부터 중앙선 KTX-이음이 북울산역에 하루 4회 추가 정차함을 기록했다. 북울산역의 동해선 시설 소속 및 태화강~북울산 광역전철 연장(국가철도공단 2026-06 기준 공사 중)과 여객 정차 정보를 구분했다. 범례는 실제 선로 24,600구간과 미귀속 시 회색 표시를 설명하고 로딩·선로 오류 때 0구간 오표시를 막는다. OSM 저작자·ODbL·Geofabrik 링크와 공공기관 자료 이용 조건을 유지하며 표기를 줄였다. 경주역 표시명·기존 좌표, 북울산역 ID·좌표를 회귀 검사에 고정했다. 화면 E2E에서 서울 도심 연결선을 만들고 이름 수정, 역 3개 추가·역명 수정·역 삭제, 노선 삭제를 확인했다. 독립 리뷰 P1/P2/P3 잔존0. Vitest 60파일774 PASS·1skip, Python134 PASS, 기준망·라우팅 검증·빌드·릴리스검증(14,443파일·초기 JSON11,157,609 bytes)·GitHub `verify` PASS, G1/G3.5/G6 및 시크릿 스캔 PASS. Squash `266ac91a`. Cloudflare 프로덕션14,443파일(신규3/재사용14,440), [배포](https://b696008a.railsketch.pages.dev). 안정 주소와 배포 주소의 대문·편집기·출처 HTTP200/HTML MIME 및 콘텐츠 일치, 역 JSON HTTP200/JSON MIME, 최신 안내문·경주역·북울산역 포함을 확인했다.
@@ -34,7 +35,7 @@
 
 ## 원격 재구성 이전 기록
 
-- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #30이다.
+- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #38이다.
 
 ## 남은 작업
 - [ ] P1: 대표 실제 제안의 공식 CAD/GIS 선형·개정판·좌표계·이용 조건 확보 및 입력. 공개 지도 그림으로 임의 선형을 만들지 않음. 확보 경로는 docs/audit/proposal-planning-sources.md.
