@@ -1,6 +1,9 @@
 import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
+import { networkSchematicLayout, networkTopology } from './networkSchematic'
+import { drawNetworkSchematicCard } from './networkSchematicImage'
+import { textFreeStyle, type StationNameMode } from './editorView'
 import { routeColor } from './scenario'
 import type { Coordinate, Scenario } from '../types'
 
@@ -19,6 +22,25 @@ const is = (key: string, value: string | boolean): ExpressionSpecification => ['
 
 /** 정차역 원의 바깥 반지름(CSS px, 테두리 포함). 역명은 이만큼 떨어뜨려 놓는다. */
 export const CARD_STATION_DOT_CSS = CARD_STATION_LABEL_GAP
+
+export type CardMapStationData = { features: GeoJSON.FeatureCollection; stations: CardMapStation[] }
+
+/** 카드의 피처·투영 좌표·역명을 같은 집합에서 읽는다. 전체망에서만 명시된 환승 그룹을 하나로 묶는다. */
+export function cardMapStationData(scenario: Scenario, scope: ExportScope = 'route', selectedStationIndex: number | null = null): CardMapStationData {
+  const scopedScenario = { ...scenario, routes: exportScopeRoutes(scenario, scope) }
+  const activeRouteId = scenario.routes[0]?.id
+  const features: GeoJSON.Feature[] = [], stations: CardMapStation[] = []
+  const groups = new Map<string, number>()
+  for (const feature of scenarioPointFeatures(scopedScenario).features) {
+    if (feature.properties?.kind !== 'station' || feature.geometry.type !== 'Point') continue
+    const properties = feature.properties
+    const selected = properties.routeId === activeRouteId && properties.index === selectedStationIndex
+    const interchangeId = scope === 'network' && typeof properties.interchangeId === 'string' ? properties.interchangeId : null
+    const existing = interchangeId ? groups.get(interchangeId) : undefined
+    if (interchangeId) groups.set(interchangeId, stations.length)
+  }
+  return { features: { type: 'FeatureCollection', features }, stations }
+}
 
 export function addCardOverlay(map: MapInstance, data: CardMapData) {
   const paint = THEME_PAINT[data.theme]
@@ -175,21 +197,53 @@ export type ExportResult = { blob: Blob; filename: string; size: Size }
  * signal 이 끊기면(취소·마감) 기다리던 단계에서 바로 멈추고 임시 지도를 정리한다.
  */
 export async function exportRouteImage(request: ExportRequest, signal?: AbortSignal): Promise<ExportResult> {
+  const scope = request.scope ?? 'route'
+  let routes = exportScopeRoutes(request.scenario, scope)
+  const route = routes[0]
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
-  if (request.mode === 'schematic') {
-    await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
-        return ctx.measureText(text).width
+  const allStations = routes.flatMap(item => item.stations)
+  const stationData = request.mode === 'schematic' ? null : cardMapStationData(request.scenario, scope, request.selectedStationIndex ?? null)
+  const stationCount = stationData?.stations.length ?? allStations.length
+  const prepareLegend = (ctx: CanvasRenderingContext2D): PlacedLegend[] => {
+    const fontSize = Math.max(12, Math.round(layout.metaSize * .85))
+    ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+    if (layout.map.height < layout.labelSize * 6) throw Error('노선 범례가 많아 이 이미지 크기에 담을 수 없습니다. 고해상도 또는 세로 이미지 크기를 선택해 주세요.')
+    return legend.items
   }
+  if (request.mode === 'schematic') {
+    const topology = network ? networkTopology(routes) : null
+    if (topology) {
+      info.stationCount = topology.nodes.length
+      info.routeCount = routes.length
+      info.excludedStationCount = topology.excludedStations
+      info.excludedRouteCount = topology.excludedRoutes
+      info.lengthKm = routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0)
+    } else info.stationCount = schematicStations(route).length
+    const stops = routes.flatMap(item => schematicStations(item))
+    await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
+      const legend = prepareLegend(ctx)
+        return ctx.measureText(text).width
+      }
+  }
+  const bounds = exportScopeBounds(request.scenario, scope)!
   const fetcher: typeof fetch = (input, init) => fetch(input, { ...init, signal })
   const [style] = await abortable(Promise.all([
     fetchMapStyle(request.theme, fetcher).catch(error => { if (signal?.aborted) throw error; throw Error('배경 지도 스타일을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.') }),
+    loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, [...routes.map(item => item.name), ...allStations.map(station => station.name)]),
   ]), signal)
+    const legend = prepareLegend(ctx)
+    const scopedScenario = { ...request.scenario, routes }
+    const stations = stationData!.features
+      project: stationData!.stations.map(station => station.coordinate),
       setup: map => addCardOverlay(map, {
         theme: request.theme, includeBaseline: request.includeBaseline,
         baselineLines: request.includeBaseline ? baselineLineFeatures(request.baseline, request.visible, request.soloLineId) : EMPTY,
+        route: scenarioLineFeatures(scopedScenario), stations,
       }),
     })
+    const nameMode = request.stationNameMode ?? 'all'
+    return { blob, filename: routeImageFilename(info.routeName, size), size }
 }
 
 /** Blob 을 파일로 내려받게 한다(임시 URL 은 곧 해제). */

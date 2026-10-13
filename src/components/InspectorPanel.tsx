@@ -2,6 +2,7 @@ import CostReview from './CostReview'
 import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Baseline } from '../lib/baseline'
+import TransferEditor from './TransferEditor'
 import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
@@ -10,6 +11,7 @@ import PlanningReview from './PlanningReview'
 import type { RoadStatus } from '../lib/useRoadFollow'
 import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coordinate } from '../types'
 
+export type PointDragTarget = { kind: 'vertex' | 'station' | 'control'; index: number; handle?: number }
 export type DragTarget = PointDragTarget | { kind: 'route'; origin: Coordinate }
 export type Selected = PointDragTarget | { kind: 'segment'; index: number } | null
 const lineNames = (station: BaselineStation, lines: RailLine[]) => station.lineIds.map(id => lines.find(line => line.id === id)?.name ?? '노선명 미확인')
@@ -47,6 +49,9 @@ export function RoadFollowControl({ active, busy, phase, onFollow, onCancel }: {
   </div>
 }
 /** 선택한 가상 역이 선 위에 있는지 알리고, 선 밖 역이면 선에 붙이는 버튼을 준다. 선이 없으면 버튼은 비활성. */
+export function StationLineStatus({ onLine, hasLine, onAttach, interchange = false }: { onLine: boolean; hasLine: boolean; onAttach?: () => void; interchange?: boolean }) {
+  if (interchange) return <p className="small-note">환승역을 끌면 연결된 노선의 앵커도 함께 이동합니다. 겹친 앵커는 Shift를 누르고 선택하세요.</p>
+  if (onLine) return <p className="small-note">선에 붙은 역입니다. 끌면 선을 따라 이동합니다. 겹친 앵커는 Shift를 누르고 선택하세요.</p>
   return <div className="station-attach">
     <p className="small-note">선 밖 역입니다. 선을 고쳐도 따라 움직이지 않습니다.</p>
     <button className="text-button" disabled={!hasLine || !onAttach} onClick={onAttach}><Route size={13} aria-hidden="true"/>선에 붙이기</button>
@@ -132,6 +137,8 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
   const existingStation = baseline.stations.find(station => station.id === selectedExistingStationId)
   const searchResults = useMemo(() => searchStations(baseline.stations, baseline.lines, stationQuery), [baseline.stations, baseline.lines, stationQuery])
   const segmentIndex = selectedSegmentIndex(route, selected)
+  const shape = segmentIndex === null ? 'straight' : segmentShape(route, segmentIndex)
+  const curved = shape === 'curve'
   const roadActive = segmentIndex !== null && !!route.alignment?.paths?.[segmentIndex]
   const roadBusy = roadStatus !== null && roadStatus.segment === segmentIndex
   const hasLine = (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
@@ -167,6 +174,8 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
         <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
         <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
+      <p className="small-note">선을 클릭해 앵커 추가와 곡선 편집을 선택하세요.</p>
+      <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.interchangeId ? '가상 환승역' : station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}

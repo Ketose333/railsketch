@@ -11,4 +11,7 @@ export type Coverage = { schemaVersion: 1; regionId: string; label: string; bbox
 /** 정차역의 선 위 위치: 앵커 구간 번호와 그 구간 샘플 선 위 길이 비율(0~1). */
 export type StationAlong = { segment: number; t: number }
 /** along 이 있으면 coordinate 는 항상 along 에서 다시 계산한 값이다. along 이 없으면 선 밖 역. */
+export type ScenarioStation = { id: string; name: string; coordinate: Coordinate; connectsToStationId?: string; interchangeId?: string; along?: StationAlong }
+/** 구간별 직선·2차 곡선·S자(3차) 곡선·참고 polyline. controls/cubicControls/paths는 구간마다 하나만 활성화한다. */
+export type RouteAlignment = { anchors: Coordinate[]; controls: (Coordinate | null)[]; cubicControls?: ([Coordinate, Coordinate] | null)[]; paths?: (Coordinate[] | null)[] }
 export type Warning = { id: string; type: 'sharp_turn' | 'planar_crossing' | 'insufficient_data'; severity: 'caution' | 'review' | 'unknown'; location: Coordinate | null; message: string; evidence: string }

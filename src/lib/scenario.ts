@@ -4,6 +4,7 @@ import { parseDemandStudy, parseProposalReference, parseStationProposalRuns } fr
 import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
 import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
 import { VIRTUAL_LINE_COLOR } from '../config'
+import { validateInterchanges } from './interchanges'
 
 const MAX_POINTS = MAX_ALIGNMENT_POINTS
 const MAX_STATIONS = 500
@@ -49,6 +50,8 @@ export function parseScenario(value: unknown): Scenario {
     if (route.color !== undefined && !isRouteColor(route.color)) throw Error('노선 색상은 #RRGGBB 형식이어야 합니다.')
     }
   })
+  validateInterchanges(scenario)
+  return scenario
 }
 
 export function blankScenario(dataVersion: string): Scenario {

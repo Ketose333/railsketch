@@ -11,6 +11,13 @@ const measure = (text: string, size: number) => [...text].length * size
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 describe('schematic layout', () => {
+    const input = route(3)
+    input.stations[1].connectsToStationId = 'linked'
+    const data = { stations: [{ id: 'linked', name: '기존역', lineIds: ['seoul-metro-1'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }], lines: [{ id: 'seoul-metro-1', name: '1호선', status: 'operating' }] as RailLine[] }
+    const diagram = schematicLayout(input, data, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)
+    expect(diagram.stops.every(stop => stop.label.y + stop.label.height < diagram.legend.y)).toBe(true)
+    expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
+  })
   it('qualifies numeric badges across connected stops but ignores unexported regions', () => {
     const input = route(2)
     input.stations[0].connectsToStationId = 'capital'

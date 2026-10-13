@@ -4,6 +4,17 @@ import { cardLayout } from './routeImage'
 import type { RailLine, ScenarioRoute } from '../types'
 
 describe('schematic rendering', () => {
+    const strokes: { color: string; width: number; symbol: number }[] = []
+    let symbol = -1
+    const fake = {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
+      beginPath() {}, arc() { symbol++ }, fill() {}, fillText() {},
+      measureText(text: string) { return { width: text.length * 10 } as TextMetrics },
+      stroke() { strokes.push({ color: fake.strokeStyle, width: fake.lineWidth, symbol }) },
+    }
+    drawSchematicLegend(fake as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 900, height: 50 }, theme, 16, color)
+    const ordinary = strokes.filter(stroke => stroke.symbol === 0)
+  })
   it('centers the actual ink bounds for digits and Korean badge text', () => {
     const metrics = { width: 42, actualBoundingBoxLeft: 2, actualBoundingBoxRight: 34, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 3 }
     const ctx = { measureText: () => metrics as TextMetrics }
@@ -35,6 +46,7 @@ describe('schematic rendering', () => {
         const card = cardLayout(1200, 675)
         const diagram = schematicLayout(route, { lines: [], stations: [{ id: 'existing', name: '기존역', lineIds: [], coordinate: [127, 37], sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }] }, card.map, card.labelSize, text => text.length * 10)
         drawSchematicCard(fake as unknown as CanvasRenderingContext2D, card, { routeName: route.name, color, stationCount: 2, lengthKm: 1 }, theme, diagram)
+        expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
       })
     }
   }

@@ -8,6 +8,9 @@ import type { Coordinate, NetworkStatus, Scenario } from '../types'
 import type { Mode } from './EditorToolbar'
 import { DragClickGuard } from '../lib/dragClickGuard'
 import { nearestRouteSegment, selectedSegmentIndex } from '../lib/alignment'
+import { stationPreview } from '../lib/editorPreview'
+import { projectToSegments } from '../lib/stationAlong'
+import { routeSegments } from '../lib/alignment'
 import { screenNearTest, type NearTest } from '../lib/stationEditing'
 import type { DragTarget, Selected } from './InspectorPanel'
 
@@ -18,11 +21,13 @@ type Props = {
   soloLineId?: string | null
   stationNameMode?: StationNameMode; viewing?: boolean
   onConnect: (id: string, name: string) => void; onSelect: (selection: Selected) => void; onSelectExistingStation: (id: string | null) => void; onDragStart: () => void
+  onDragEnd: () => void; onDrag: (selection: DragTarget, point: Coordinate, isAnchorNear?: NearTest) => void; onMessage: (message: string) => void
 }
 
 const is = (key: string, value: string | boolean): ExpressionSpecification => ['==', ['get', key], value]
 
 /** 기준망(드물게 바뀜)과 가상 노선(드래그마다 바뀜)을 source 로 분리해, 드래그 중 기준망 전체를 다시 올리지 않는다. */
+const SOURCES = ['baseline-lines', 'baseline-points', 'selected-existing-point', 'scenario-lines', 'scenario-points', 'selected-scenario-segment', 'proposal-reference', 'curve-guides', 'edit-preview'] as const
 /** 가상 정차역은 기존 역과 같은 작은 원이라, 잡기 쉽도록 보이지 않는 넓은 원을 함께 두고 그것으로 끌기 대상을 찾는다. */
 const EDIT_LAYERS = ['virtual-station-hit', 'virtual-stations', 'vertices', 'curve-controls']
 /**
@@ -30,8 +35,12 @@ const EDIT_LAYERS = ['virtual-station-hit', 'virtual-stations', 'vertices', 'cur
  * 곡선 핸들(곡선 구간마다 표시)이 역과 겹치면 핸들을 잡을 수 없다. 반대로 핸들을 무조건 앞세우면
  * 핸들 반경 안의 역이나 앵커를 잡을 수 없다. 그래서 클릭 화면 좌표에 가장 가까운 점을 고르고,
  */
+const EDIT_PICK_ORDER = ['virtual-station-hit', 'virtual-stations', 'curve-controls', 'vertices']
+const SHIFT_PICK_ORDER = ['curve-controls', 'vertices', 'virtual-station-hit', 'virtual-stations']
 const PICK_TIE_PX = 1
 type PickHit = { layer?: { id: string }; geometry?: unknown }
+export function pickEditHit<T extends PickHit>(hits: T[], click: { x: number; y: number }, project: (coordinate: Coordinate) => { x: number; y: number }, preferAnchor = false): T | undefined {
+  const order = preferAnchor ? SHIFT_PICK_ORDER : EDIT_PICK_ORDER
   const rank = (hit: T) => { const index = order.indexOf(hit.layer?.id ?? ''); return index < 0 ? order.length : index }
   const distance = (hit: T) => {
     const geometry = hit.geometry as { type?: string; coordinates?: Coordinate } | undefined
@@ -68,11 +77,15 @@ type PickHit = { layer?: { id: string }; geometry?: unknown }
   map.addLayer({ id: 'existing-station-labels', type: 'symbol', source: 'baseline-points', minzoom: STATION_LABEL_MINZOOM, filter: is('kind', 'existing'), layout: stationLabelLayout(), paint: stationLabelPaint(theme) })
   map.addLayer({ id: 'selected-existing-station', type: 'circle', source: 'selected-existing-point', filter: is('kind', 'existing'), paint: { 'circle-radius': 9, 'circle-color': color, 'circle-stroke-width': 3, 'circle-stroke-color': '#ffffff' } })
   map.addLayer({ id: 'selected-existing-station-label', type: 'symbol', source: 'selected-existing-point', filter: is('kind', 'existing'), layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: { 'text-color': theme === 'dark' ? '#ffffff' : '#111827', 'text-halo-color': paint.stationFill, 'text-halo-width': 2.5 } })
+  map.addLayer({ id: 'curve-guide-lines', type: 'line', source: 'curve-guides', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': .65 } })
   map.addLayer({ id: 'curve-controls', type: 'circle', source: 'scenario-points', filter: is('kind', 'control'), paint: editHandlePaint('control') })
+  map.addLayer({ id: 'virtual-transfer-ring', type: 'circle', source: 'scenario-points', filter: ['all', is('kind', 'station'), is('interchange', true)], paint: { 'circle-radius': 8, 'circle-color': paint.stationFill, 'circle-stroke-color': theme === 'dark' ? '#ffffff' : '#172033', 'circle-stroke-width': 2 } })
   map.addLayer({ id: 'virtual-stations', type: 'circle', source: 'scenario-points', filter: is('kind', 'station'), paint: virtualStationCirclePaint(theme) })
   map.addLayer({ id: 'virtual-station-hit', type: 'circle', source: 'scenario-points', filter: is('kind', 'station'), paint: VIRTUAL_STATION_HIT_PAINT })
   map.addLayer({ id: 'selected-virtual-station-label', type: 'symbol', source: 'scenario-points', filter: ['all', is('kind', 'station'), ['==', ['get', 'index'], -1]], layout: { ...stationLabelLayout(), 'text-allow-overlap': true }, paint: stationLabelPaint(theme) })
   map.addLayer({ id: 'virtual-station-labels', type: 'symbol', source: 'scenario-points', minzoom: STATION_LABEL_MINZOOM, filter: is('kind', 'station'), layout: stationLabelLayout(), paint: stationLabelPaint(theme) })
+  map.addLayer({ id: 'edit-preview-dot', type: 'circle', source: 'edit-preview', paint: { 'circle-radius': 7, 'circle-color': color, 'circle-opacity': .6, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } })
+  map.addLayer({ id: 'edit-preview-label', type: 'symbol', source: 'edit-preview', layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: stationLabelPaint(theme) })
 }
 
 export default function MapCanvas(props: Props) {
@@ -117,10 +130,13 @@ export default function MapCanvas(props: Props) {
     if (!map.getLayer('virtual-stations')) return
     const { stationNameMode = 'all', viewing = false, selected, selectedExistingStationId } = latest.current
     const visibility = (id: string, show: boolean) => map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none')
+    for (const id of ['vertices', 'curve-controls', 'curve-guide-lines', 'virtual-station-hit', 'selected-casing', 'selected-tracks', 'selected-virtual-casing', 'selected-virtual-segment', 'selected-existing-station', 'proposal-reference-line']) visibility(id, !viewing)
     visibility('existing-station-labels', stationNameMode === 'all')
     visibility('selected-existing-station-label', stationNameMode !== 'hidden')
     visibility('virtual-station-labels', stationNameMode === 'all')
     visibility('selected-virtual-station-label', stationNameMode === 'selected')
+    setData(map, 'edit-preview', EMPTY)
+    map.setFilter('selected-virtual-station-label', ['all', is('kind', 'station'), ['!=', ['get', 'inactive'], true], ['==', ['get', 'index'], selected?.kind === 'station' ? selected.index : -1]])
     map.setFilter('existing-station-labels', ['all', is('kind', 'existing'), ['!=', ['get', 'id'], selectedExistingStationId ?? '__none__']])
     for (const [id, text] of backgroundText.current) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', stationNameMode === 'hidden' ? '' : text)
   }
@@ -128,6 +144,7 @@ export default function MapCanvas(props: Props) {
     setData(map, 'proposal-reference', proposalReferenceFeatures(latest.current.scenario))
     setData(map, 'scenario-lines', scenarioLineFeatures(latest.current.scenario))
     setData(map, 'scenario-points', scenarioPointFeatures(latest.current.scenario))
+    setData(map, 'curve-guides', scenarioControlGuides(latest.current.scenario))
     setData(map, 'selected-scenario-segment', selectedScenarioSegmentFeature(latest.current.scenario, selectedSegmentIndex(latest.current.scenario.routes[0], latest.current.selected)))
   }
 
@@ -155,10 +172,19 @@ export default function MapCanvas(props: Props) {
     }
     map.on('mousemove', event => {
       const point: Coordinate = [event.lngLat.lng, event.lngLat.lat]
+      const current = latest.current
+      if (!current.viewing && !drag.current && current.mode === 'station') {
+        const preview = stationPreview(current.scenario.routes[0], point, event.point, coordinate => map.project(coordinate))
+        setData(map, 'edit-preview', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { label: preview.label, color: current.scenario.routes[0].color ?? '#004A85' }, geometry: { type: 'Point', coordinates: preview.coordinate } }] })
+        const projection = projectToSegments(routeSegments(current.scenario.routes[0]), point)
+        if (projection) setData(map, 'edit-preview', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { label: '앵커 추가', color: current.scenario.routes[0].color ?? '#004A85' }, geometry: { type: 'Point', coordinates: projection.coordinate } }] })
+      } else setData(map, 'edit-preview', EMPTY)
       if (!latest.current.viewing && drag.current && (dragHasMoved.current || clickGuard.current.pastThreshold(event.point))) {
         if (!dragHasMoved.current) { latest.current.onDragStart(); dragHasMoved.current = true }
+        latest.current.onDrag(drag.current, point, screenNearTest(coordinate => map.project(coordinate), event.point, 14))
       }
     })
+    map.on('mouseout', () => setData(map, 'edit-preview', EMPTY))
     const finishDrag = () => {
       if (drag.current) { clickGuard.current.finishDrag(dragHasMoved.current); latest.current.onDragEnd() }
       drag.current = null; dragHasMoved.current = false; map.dragPan.enable()
@@ -172,6 +198,8 @@ export default function MapCanvas(props: Props) {
       if (event.originalEvent.button !== 0) return
       const hit = pickEditHit(hitEditPoints(event.point), event.point, coordinate => map.project(coordinate), event.originalEvent.shiftKey)
       if (hit) {
+        const props = hit.properties as { kind: 'station' | 'vertex' | 'control'; index: number; handle?: number }
+        drag.current = { kind: props.kind, index: Number(props.index), ...(props.handle !== undefined && { handle: Number(props.handle) }) }
         latest.current.onSelect(drag.current)
       } else {
         // 기존 역 클릭은 그대로 두고, 가상 선 몸통만 전체 이동 대상으로 잡는다.
@@ -187,16 +215,33 @@ export default function MapCanvas(props: Props) {
       const current = latest.current
       if (current.viewing) return
       const point: Coordinate = [event.lngLat.lng, event.lngLat.lat]
+      if (current.mode === 'draw') {
+        const vertex = hitEditPoints(event.point).find(hit => hit.properties?.kind === 'vertex')
+        if (vertex) { current.onSelect({ kind: 'vertex', index: Number(vertex.properties?.index) }); return }
+        const index = line ? nearestRouteSegment(current.scenario.routes[0], point) : null
+        if (index !== null && current.onInsertAnchor) current.onInsertAnchor(index, point)
+        else current.onAddVertex(point)
+      }
+      else if (current.mode === 'station') current.onAddStation(point, screenNearTest(coordinate => map.project(coordinate), event.point), screenNearTest(coordinate => map.project(coordinate), event.point, 14))
       else if (current.mode === 'connect') {
+        const other = map.getLayer('virtual-stations') ? map.queryRenderedFeatures(event.point, { layers: ['virtual-station-hit', 'virtual-stations'] }).find(hit => hit.properties?.inactive) : undefined
+        if (other && current.onConnectVirtual) { current.onConnectVirtual(String(other.properties?.routeId), String(other.properties?.stationId)); return }
         const hit = hitExistingStation(event.point)
         const id = hit?.properties?.id as string | undefined
         if (id) current.onConnect(id, String(hit?.properties?.name ?? '기존 역'))
         else current.onMessage('지도에서 연결할 기존 역을 클릭해 주세요.')
       } else if (!hitEditPoints(event.point).length) {
+        const other = map.getLayer('virtual-stations') ? map.queryRenderedFeatures(event.point, { layers: ['virtual-station-hit', 'virtual-stations'] }).find(hit => hit.properties?.inactive) : undefined
+        if (other && current.onSelectVirtualStation) { current.onSelectVirtualStation(String(other.properties?.routeId), String(other.properties?.stationId)); return }
         const id = hitExistingStation(event.point)?.properties?.id as string | undefined
         if (id) current.onSelectExistingStation(id)
           const index = nearestRouteSegment(current.scenario.routes[0], point)
           current.onSelect(index === null ? null : { kind: 'segment', index })
+        } else {
+          const otherLine = map.getLayer('virtual-line') ? map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).find(feature => feature.properties?.id !== current.scenario.routes[0].id) : undefined
+          if (otherLine) current.onSelectRoute?.(String(otherLine.properties?.id))
+          else { current.onSelect(null); current.onSelectExistingStation(null) }
+        }
       }
     })
     map.on('error', event => {
@@ -239,6 +284,7 @@ export default function MapCanvas(props: Props) {
     if (props.viewing && drag.current) { latest.current.onDragEnd(); drag.current = null; dragHasMoved.current = false; clickGuard.current.finishDrag(true); map?.dragPan.enable() }
     if (map?.getSource('baseline-lines')) { applySelection(map); applyView(map) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.stationNameMode, props.mode, props.viewing, props.selected, props.selectedExistingStationId, props.selectedLineId, props.mapRef])
 
   // 기준망 범위(coverage.bbox)가 정해지면 그 범위로 처음 한 번만 이동한다(사용자가 이미 움직였으면 건드리지 않는다).
   const bbox = props.baseline.coverage?.bbox

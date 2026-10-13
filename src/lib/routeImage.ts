@@ -1,3 +1,4 @@
+import type { Coordinate, Scenario, ScenarioRoute } from '../types'
 import type { Theme } from './theme'
 
 /**
@@ -92,6 +93,23 @@ export const formatKm = (km: number) => `약 ${km < 100 ? km.toLocaleString('ko-
 
 /** 이미지로 만들 수 있는지: 선형 점이 2개 이상이어야 한다. 안 되면 사용자에게 보일 이유를 돌려준다. */
 export type ExportMode = 'map' | 'schematic'
+
+/** App이 선택 노선을 첫 항목에 두며, 전체 범위는 저장된 모든 비어 있지 않은 노선을 읽는다. */
+export function exportScopeRoutes(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): ScenarioRoute[] {
+}
+
+/** 전체 노선도에는 선 위 정차역이 2개 이상인 노선을 담는다. */
+export function exportScopeBlockReason(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route', mode: ExportMode = 'map'): string | null {
+  const routes = exportScopeRoutes(scenario, scope)
+  if (scope === 'route') return exportBlockReason(routes[0]?.geometry.coordinates ?? [], mode, routes[0]?.stations)
+  if (mode === 'schematic') return routes.some(route => !exportBlockReason(route.geometry.coordinates, mode, route.stations)) ? null : '전체 노선도에는 선 위 정차역이 2개 이상인 노선이 필요합니다.'
+  return routes.some(route => !exportBlockReason(route.geometry.coordinates)) ? null : '전체 가상망에 그려진 노선이 있어야 이미지를 만들 수 있습니다.'
+}
+
+export function exportScopeBounds(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): [number, number, number, number] | null {
+  const routes = exportScopeRoutes(scenario, scope)
+  return routeBounds(routes.flatMap(route => route.geometry.coordinates), routes.flatMap(route => route.stations.map(station => station.coordinate)))
+}
 export function exportBlockReason(coordinates: Coordinate[], mode: ExportMode = 'map', stations: { along?: unknown }[] = []): string | null {
   if (mode === 'schematic') return stations.filter(station => station.along).length < 2 ? '노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.' : null
   if (coordinates.length < 2) return '노선을 먼저 그려 주세요. 선형 점이 2개 이상 있어야 이미지를 만들 수 있습니다.'
@@ -124,6 +142,7 @@ export const CARD_THEME = {
   light: { background: '#eef0f3', text: '#111827', muted: '#566072', faint: '#8a93a3', frame: 'rgba(15, 23, 42, 0.12)', mapFallback: '#ffffff' },
 } as const
 
+export type CardInfo = { routeName: string; color: string; stationCount: number; lengthKm: number; scenarioName?: string | null; routeCount?: number; excludedStationCount?: number; excludedRouteCount?: number }
 
 /** 2D 캔버스에서 쓰는 메서드만 모은 형(테스트에서는 기록용 가짜를 넣는다). */
 export type CardContext = Pick<CanvasRenderingContext2D, 'fillRect' | 'fillText' | 'strokeText' | 'measureText' | 'save' | 'restore' | 'beginPath' | 'clip' | 'drawImage' | 'stroke' | 'fill' | 'roundRect'> & {
@@ -177,6 +196,21 @@ export function placeStationLabels(stations: StationLabel[], measure: (text: str
 }
 
 /** labels: 카드 좌표의 역 위치와 이름. dotRadius: 지도 위 역 원의 바깥 반지름(카드 px). */
+export type CardLegend = { id: string; name: string; color: string }
+export type PlacedLegend = CardLegend & { x: number; row: number; width: number }
+
+/** 모든 노선명을 남겨 줄바꿈하는 색상 범례. 이름이 한 줄에도 안 맞으면 설명과 함께 중단한다. */
+  let x = 0, row = 0
+  const placed = items.map(item => {
+    if (itemWidth > width) throw Error('노선 이름이 범례에 맞지 않습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
+    if (x && x + itemWidth > width) { row++; x = 0 }
+    const result = { ...item, x, row, width: itemWidth }
+    x += itemWidth + itemGap
+    return result
+  })
+  return { items: placed, rows: placed.length ? row + 1 : 0 }
+}
+
 
 /** 카드 전체를 그린다. 지도 그림은 이미 정확한 크기로 캡처된 것(캔버스·이미지)을 지도 칸에 맞춰 넣는다. */
 export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardInfo, theme: Theme, mapImage: CanvasImageSource | null, extras: CardExtras = {}) {
@@ -193,6 +227,15 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   ctx.fill()
   ctx.fillStyle = colors.text
   ctx.font = `800 ${layout.titleSize}px ${CARD_FONTS.display}`
+  if (extras.legend?.length) {
+    const legendSize = Math.max(12, Math.round(layout.metaSize * .85))
+    ctx.font = `700 ${legendSize}px ${CARD_FONTS.body}`
+    for (const item of extras.legend) {
+      ctx.fillStyle = item.color
+      ctx.fillStyle = colors.text
+    }
+  }
+
   // 지도 칸: 둥근 모서리로 자르고 얇은 테두리
   ctx.save()
   ctx.beginPath()

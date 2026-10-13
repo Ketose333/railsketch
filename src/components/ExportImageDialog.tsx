@@ -4,15 +4,26 @@ type Props = {
   blockReason: string | null
   schematicBlockReason?: string | null
   excludedStationCount?: number
+  networkBlockReason?: string | null
+  networkSchematicBlockReason?: string | null
+  networkExcludedStationCount?: number
+  networkExcludedRouteCount?: number
+  routeCount?: number
   viewport: Size
   busy: boolean
   error: string | null
   onClose: () => void
 }
 
+  const [scope, setScope] = useState<ExportScope>('route')
   const [mode, setMode] = useState<ExportMode>('map')
   const [preset, setPreset] = useState<PresetId>('x')
   const [includeBaseline, setIncludeBaseline] = useState(true)
+      <fieldset className="export-options" disabled={busy}>
+        <legend>범위</legend>
+        <label><input type="radio" name="export-scope" value="route" checked={scope === 'route'} onChange={() => setScope('route')}/>선택 노선</label>
+        <label><input type="radio" name="export-scope" value="network" checked={scope === 'network'} onChange={() => setScope('network')}/>전체 가상망 ({routeCount}개 노선)</label>
+      </fieldset>
       <fieldset className="export-options" disabled={busy}>
         <legend>방식</legend>
       </fieldset>

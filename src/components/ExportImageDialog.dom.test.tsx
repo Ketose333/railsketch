@@ -61,6 +61,18 @@ describe('export image dialog', () => {
     expect((host.querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true)
   })
 
+  it('exports the whole network even when the selected route is empty, and checks that scope independently', () => {
+    const { onExport } = render({ blockReason: '선택 노선이 비었습니다.', schematicBlockReason: '선택 노선에 정차역이 부족합니다.', networkBlockReason: null, networkSchematicBlockReason: null, networkExcludedStationCount: 2, networkExcludedRouteCount: 1, routeCount: 3 })
+    expect(button('PNG 저장').disabled).toBe(true)
+    act(() => (host.querySelector('input[value="network"]') as HTMLInputElement).click())
+    expect(button('PNG 저장').disabled).toBe(false)
+    expect(host.textContent).toContain('전체 가상망 (3개 노선)')
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
+    expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+    act(() => button('PNG 저장').click())
+  })
+
   it('lets the user cancel while an image is being made', () => {
     const { onClose, onExport } = render({ busy: true })
     expect(button('만드는 중').disabled).toBe(true)
