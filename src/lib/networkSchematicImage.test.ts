@@ -39,6 +39,7 @@ function recorder() {
     const legend = cardLegendLayout(routes.map(route => ({ id: route.id, name: route.name, color: route.color! })), card.map.width, 16, text => [...text].length * 12)
     drawNetworkSchematicCard(ctx, card, info, 'light', graph, legend.items)
     const hub = graph.nodes.find(node => node.id === 'interchange:hub')!
+    expect(texts.some(text => /거리 비례 아님|환승 정보:|기준망 자료|노선 \d+개|역 \d+개|약 .*km/.test(text))).toBe(false)
   })
 
     const card = cardLayout(1200, 675, 1)

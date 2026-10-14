@@ -6,6 +6,7 @@ import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { textFreeStyle, type StationNameMode } from './editorView'
 import { routeColor } from './scenario'
 import type { Coordinate, Scenario } from '../types'
+import { cardRasterMapSettings, cardRasterPoint, createCardRaster, downsampleCardRaster, releaseCardCanvas, smoothCardContext, type CardRaster } from './cardRaster'
 
 /**
  * 노선 이미지 내보내기의 브라우저 부분: 화면 밖에 카드 지도 칸 크기의 임시 지도를 만들어 그 지도만
@@ -118,6 +119,7 @@ export function captureMap({ style, size, pixelRatio, bounds, setup, timeoutMs =
     let done = false
     const onAbort = () => finish(abortError(signal!))
     const finish = (error: Error | null, result?: CaptureResult) => {
+      if (done) { releaseCardCanvas(result?.canvas); return }
       done = true
       clearTimeout(timer)
       signal?.removeEventListener('abort', onAbort)
@@ -149,14 +151,24 @@ export function captureMap({ style, size, pixelRatio, bounds, setup, timeoutMs =
         if (!instance.areTilesLoaded()) { finish(Error(CAPTURE_TILE_ERROR_MESSAGE)); return }
         instance.once('render', () => {
           if (done) return
+          let copy: HTMLCanvasElement | null = null
+          try {
             const source = instance.getCanvas()
+            copy = document.createElement('canvas')
             copy.width = size.width
             copy.height = size.height
             const ctx = copy.getContext('2d')
+            if (!ctx) throw Error('이미지 캔버스를 만들지 못했습니다.')
+            smoothCardContext(ctx)
             ctx.drawImage(source, 0, 0, source.width, source.height, 0, 0, size.width, size.height)
+            // CSS 좌표를 실제 지도 버퍼 크기에 맞춘다. 배율이 소수여도 역 원 중심과 일치한다.
             const actual = canvasCssSize(source, pixelRatio, { width: cssWidth, height: cssHeight })
             const points = project.map(coordinate => mapPointToImage(instance.project(coordinate), actual, size))
             finish(null, { canvas: copy, points })
+          } catch (error) {
+            releaseCardCanvas(copy)
+            finish(error instanceof Error ? error : Error('지도를 캡처하지 못했습니다.'))
+          }
         })
         instance.triggerRepaint()
       })
@@ -193,6 +205,19 @@ export type ExportRequest = {
 }
 export type ExportResult = { blob: Blob; filename: string; size: Size }
 
+/** 최종 치수의 캔버스만 PNG로 인코딩하고, 실패·취소·완료 모두 축소용 버퍼를 해제한다. */
+async function rasterPng(raster: CardRaster, signal?: AbortSignal): Promise<Blob> {
+  let canvas: HTMLCanvasElement | null = null
+  try {
+    if (signal?.aborted) throw abortError(signal)
+    canvas = downsampleCardRaster(raster)
+    if (canvas !== raster.canvas) releaseCardCanvas(raster.canvas)
+    const blob = await abortable(new Promise<Blob | null>(resolve => canvas!.toBlob(resolve, 'image/png')), signal)
+    if (!blob) throw Error('PNG 파일을 만들지 못했습니다.')
+    return blob
+  } finally { if (canvas !== raster.canvas) releaseCardCanvas(canvas) }
+}
+
 /**
  * signal 이 끊기면(취소·마감) 기다리던 단계에서 바로 멈추고 임시 지도를 정리한다.
  */
@@ -222,9 +247,11 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     } else info.stationCount = schematicStations(route).length
     const stops = routes.flatMap(item => schematicStations(item))
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
+    try {
       const legend = prepareLegend(ctx)
         return ctx.measureText(text).width
       }
+      const blob = await rasterPng(raster, signal)
   }
   const bounds = exportScopeBounds(request.scenario, scope)!
   const fetcher: typeof fetch = (input, init) => fetch(input, { ...init, signal })
@@ -232,9 +259,16 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     fetchMapStyle(request.theme, fetcher).catch(error => { if (signal?.aborted) throw error; throw Error('배경 지도 스타일을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.') }),
     loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, [...routes.map(item => item.name), ...allStations.map(station => station.name)]),
   ]), signal)
+  const raster = createCardRaster(size)
+  let capture: CaptureResult | null = null
+  try {
+    const { ctx } = raster
     const legend = prepareLegend(ctx)
     const scopedScenario = { ...request.scenario, routes }
     const stations = stationData!.features
+    capture = await captureMap({
+      style: request.stationNameMode === 'hidden' ? textFreeStyle(style) : style,
+      ...cardRasterMapSettings({ width: layout.map.width, height: layout.map.height }, layout.pixelRatio, raster.scale), bounds, signal,
       project: stationData!.stations.map(station => station.coordinate),
       setup: map => addCardOverlay(map, {
         theme: request.theme, includeBaseline: request.includeBaseline,
@@ -242,8 +276,13 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
         route: scenarioLineFeatures(scopedScenario), stations,
       }),
     })
+    // 높은 해상도의 지도 점도 원래 카드 좌표로 돌려 역 원과 역명을 함께 스케일한다.
+    const points = capture.points.map(point => cardRasterPoint(point, raster.scale))
     const nameMode = request.stationNameMode ?? 'all'
+    releaseCardCanvas(capture.canvas)
+    const blob = await rasterPng(raster, signal)
     return { blob, filename: routeImageFilename(info.routeName, size), size }
+  } finally { releaseCardCanvas(capture?.canvas); releaseCardCanvas(raster.canvas) }
 }
 
 /** Blob 을 파일로 내려받게 한다(임시 URL 은 곧 해제). */

@@ -77,5 +77,7 @@ describe('schematic rendering', () => {
     expect(texts.some(text => /OpenFreeMap|OpenMapTiles/.test(text))).toBe(false)
     expect(fills.at(-1)).toBe('#ffffff')
     expect(fake.drawImage).not.toHaveBeenCalled()
+    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역']))
+    expect(texts.some(text => /거리 비례 아님|환승 정보:|기준망 자료|역 \d+개|약 .*km/.test(text))).toBe(false)
   })
 })

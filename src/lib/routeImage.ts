@@ -265,8 +265,10 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
     }
   }
 
+  // 아래 띠: 사이트 이름과 주소, 필수 저작자 표시.
   ctx.font = `700 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.text
+  const siteName = fitText(ctx, SITE_NAME, footerWidth)
   ctx.font = `600 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.muted
   ctx.font = `500 ${layout.attributionSize}px ${CARD_FONTS.body}`

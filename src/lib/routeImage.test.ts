@@ -110,7 +110,16 @@ describe('card drawing', () => {
       expect(attribution, `${width}x${height}`).toBeTruthy()
       expect(MAP_ATTRIBUTION).toContain('© OpenStreetMap contributors')
       expect(MAP_ATTRIBUTION).toContain('OpenFreeMap')
+      expect(texts.some(item => /공식 계획이 아닙니다|거리 비례 아님|환승 정보:|노선 \d+개|역 \d+개/.test(item.text))).toBe(false)
+      expect(texts.some(item => item.text === SITE_URL)).toBe(true)
     }
+  })
+    const normal = cardLayout(1200, 675, 1)
+    const without = cardLayout(1200, 675, 1, false)
+    const { ctx, texts } = recorder()
+    expect(texts.map(item => item.text)).not.toContain('')
+    expect(texts.map(item => item.text).some(text => /노선 \d+개|역 \d+개|약 .*km|시나리오 /.test(text))).toBe(false)
+    expect(texts.find(item => item.text === '실제 사용자 노선명')!.y).toBeLessThan(without.map.y)
   })
   it('shortens very long route names with an ellipsis instead of overflowing', () => {
     const { ctx, texts } = recorder()
