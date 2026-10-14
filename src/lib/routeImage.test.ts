@@ -75,6 +75,8 @@ describe('route numbers and names (#65)', () => {
   })
   it('builds a safe file name with the route and size', () => {
     expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 })).toBe('railsketch-가상-1호선-1200x675.png')
+    expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 }, 'svg')).toBe('railsketch-가상-1호선-1200x675.svg')
+    expect(() => routeImageFilename('노선', { width: 1200, height: 675 }, 'html' as never)).toThrow('지원하지 않는 이미지 파일 형식')
     expect(routeImageFilename('a/b:c*?"<>|', { width: 1080, height: 1080 })).toBe('railsketch-a-b-c-1080x1080.png')
     expect(routeImageFilename('   ', { width: 1080, height: 1350 })).toBe('railsketch-route-1080x1350.png')
     expect(routeImageFilename('가'.repeat(80), { width: 1, height: 1 })).toBe(`railsketch-${'가'.repeat(40)}-1x1.png`)

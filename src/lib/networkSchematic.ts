@@ -4,6 +4,7 @@ import { routeColor } from './scenario'
 import { schematicAreas, schematicStations, transferBadges, wrapBadgeText, type PlacedBadge, type TransferBadge } from './schematicLayout'
 import type { Rect } from './routeImage'
 import { routeNetworkEdges, type NetworkEdge } from './networkSchematicRouting'
+import { flowNetworkLayout } from './networkSchematicFlow'
 
 export type NetworkNode = { id: string; name: string; coordinate: Coordinate; stations: ScenarioStation[]; routeIds: string[] }
 export type NetworkPath = { id: string; name: string; color: string; nodeIds: string[] }
@@ -61,6 +62,8 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
     node.stations.forEach(station => transferBadges(station, baseline, context).forEach(badge => badges.set(badge.lineId, badge)))
     return { node, labelWidth: Math.ceil(measure(node.name, fontSize)), badges: [...badges.values()] }
   })
+  const flowing = flowNetworkLayout(topology, prepared, area, fontSize, measure, { radius, normalRadius, lineWidth, badgeSize })
+  if (flowing) return { ...topology, ...flowing, radius, normalRadius, fontSize, badgeSize, legend }
   const minimumBadgeWidth = prepared.flatMap(item => item.badges).reduce((width, badge) => Math.max(width, /^\d+$/.test(badge.text) ? measure(badge.text, badgeSize) + badgeSize : Math.max(...[...badge.text].map(char => measure(char, badgeSize))) + badgeSize), 0)
   const widest = Math.max(...prepared.map(item => item.labelWidth), radius * 2, minimumBadgeWidth)
   const maxColumns = Math.min(nodes.length, Math.floor(area.width / (widest + gap * 2)))

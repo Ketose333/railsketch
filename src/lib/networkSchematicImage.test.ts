@@ -99,7 +99,7 @@ describe('whole network schematic PNG rendering', () => {
     const casing = paths.find(path => path.color === schematicRouteCasing('light') && JSON.stringify(path.points) === JSON.stringify(rendered.points))!
     expect(casing.lineWidth).toBeGreaterThan(rendered.lineWidth)
     const independent = graph.nodes.find(node => node.name === 'B1')!
-    expect(rendered.points.length).toBeGreaterThan(2)
+    expect(rendered.points).toHaveLength(2)
     for (let index = 1; index < rendered.points.length; index++) {
       expect(networkSegmentCircleDistance(rendered.points[index - 1], rendered.points[index], independent)).toBeGreaterThan(graph.radius + rendered.lineWidth / 2 + 2)
     }

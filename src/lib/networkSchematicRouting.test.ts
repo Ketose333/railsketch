@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute, ScenarioStation } from '../types'
 import { networkSchematicLayout, type NetworkSchematicLayout } from './networkSchematic'
-import { networkEdgeAvoidsStops, networkSegmentCircleDistance, networkSegmentIntersectsRect } from './networkSchematicRouting'
+import { networkEdgeAvoidsStops, networkSegmentCircleDistance, networkSegmentIntersectsRect, routeNetworkEdges } from './networkSchematicRouting'
+import { schematicAreas } from './schematicLayout'
 
 const stop = (id: string, longitude: number, t: number): ScenarioStation => ({ id, name: id, coordinate: [longitude, 37], along: { segment: 0, t } })
 const regression: ScenarioRoute[] = [
@@ -66,6 +67,13 @@ describe('network schematic paths avoid unrelated stops', () => {
 
   it('prefers a compact 45-degree detour to a box-shaped channel when an independent station blocks a straight link', () => {
     const diagram = networkSchematicLayout(regression, baseline, { x: 0, y: 0, width: 900, height: 400 }, 16, measure)
+    // Exercise the router with an actual blocked corridor. The new node layout
+    // normally gives independent services their own tracks before any detour.
+    const targetY = diagram.nodes.find(node => node.name === 'A1')!.y
+    for (const node of diagram.nodes.filter(node => node.name.startsWith('B'))) {
+      node.y = targetY; node.label.y = targetY + 40; node.cell.y = diagram.nodes[0].cell.y
+    }
+    diagram.edges = routeNetworkEdges(diagram.nodes, diagram.paths, { area: schematicAreas({ x: 0, y: 0, width: 900, height: 400 }, 16).content, columns: 4, rows: 2, inset: 30 }, diagram.radius, 16 * .28)
     const edge = diagram.edges.find(item => item.routeId === 'a')!
     expect(edge.kind).toBe('simple')
     expect(edge.points.slice(1).some((point, index) => {
@@ -75,14 +83,13 @@ describe('network schematic paths avoid unrelated stops', () => {
     expect(networkEdgeAvoidsStops(edge.points, edge.sourceId, edge.targetId, diagram.nodes, diagram.radius, edge.lineWidth / 2 + 1)).toBe(true)
   })
 
-  it('routes around the review reproduction instead of drawing A1–A2 through independent B1', () => {
+  it('gives independent overlapping geographic lines distinct tracks without an unnecessary detour', () => {
     const diagram = networkSchematicLayout(regression, baseline, { x: 0, y: 0, width: 900, height: 400 }, 16, measure)
     const a1 = diagram.nodes.find(node => node.name === 'A1')!, a2 = diagram.nodes.find(node => node.name === 'A2')!
     const b1 = diagram.nodes.find(node => node.name === 'B1')!
-    // 원래의 직선 렌더링이 이 독립 역 중심을 통과했다는 재현 조건을 유지한다.
-    expect(networkSegmentCircleDistance(a1, a2, b1)).toBeLessThan(.001)
+    expect(networkSegmentCircleDistance(a1, a2, b1)).toBeGreaterThan(diagram.radius * 2)
     const edge = diagram.edges.find(item => item.routeId === 'a')!
-    expect(edge.points.length).toBeGreaterThan(2)
+    expect(edge.points).toHaveLength(2)
     expect(edge.points[0]).toEqual({ x: a1.x, y: a1.y })
     expect(edge.points.at(-1)).toEqual({ x: a2.x, y: a2.y })
     for (let index = 1; index < edge.points.length; index++) {
@@ -136,7 +143,7 @@ describe('network schematic paths avoid unrelated stops', () => {
     expect(blue.points.every(point => point.x >= blue.lineWidth / 2 && point.y >= blue.lineWidth / 2 && point.x <= 900 - blue.lineWidth / 2 && point.y <= 400 - blue.lineWidth / 2)).toBe(true)
   })
 
-  it('separates a partial shared channel from different station pairs while keeping the unique approach on center', () => {
+  it('keeps the whole north-south and west-east route flows straight at a shared downtown junction', () => {
     const city = [126.97657, 37.56343] as [number, number]
     const shared = (id: string, segment: number, t: number): ScenarioStation => ({ id, name: '시청', coordinate: city, interchangeId: 'city', along: { segment, t } })
     const routes: ScenarioRoute[] = [
@@ -156,12 +163,17 @@ describe('network schematic paths avoid unrelated stops', () => {
     const cityNode = diagram.nodes.find(node => node.name === '시청')!, seoulNode = diagram.nodes.find(node => node.name === '서울역')!
     const blue = diagram.edges.find(edge => edge.routeId === 'blue' && [edge.sourceId, edge.targetId].includes(seoulNode.id))!
     const red = diagram.edges.find(edge => edge.routeId === 'red' && [edge.sourceId, edge.targetId].includes(cityNode.id) && [edge.sourceId, edge.targetId].some(id => diagram.nodes.find(node => node.id === id)?.name.startsWith('서대문')))!
-    const horizontal = (points: typeof blue.points) => points.slice(1).map((point, index) => ({ a: points[index], b: point })).filter(({ a, b }) => Math.abs(a.y - b.y) < 1e-7)
-    const sharedPart = horizontal(blue.points).flatMap(a => horizontal(red.points).filter(b => {
-      const overlap = Math.min(Math.max(a.a.x, a.b.x), Math.max(b.a.x, b.b.x)) - Math.max(Math.min(a.a.x, a.b.x), Math.min(b.a.x, b.b.x))
-      return overlap > 20 && Math.abs(a.a.y - b.a.y) > blue.lineWidth && Math.abs(a.a.y - b.a.y) < blue.lineWidth * 2
-    }))
-    expect(sharedPart.length, JSON.stringify({ blue: blue.points, red: red.points })).toBeGreaterThan(0)
+    expect(blue.points).toHaveLength(2)
+    expect(blue.points[0].x).toBe(blue.points[1].x)
+    expect(red.points).toHaveLength(2)
+    expect(red.points[0].y).toBe(red.points[1].y)
+    const northSouth = diagram.paths[0].nodeIds.map(id => diagram.nodes.find(node => node.id === id)!)
+    const westEast = diagram.paths[1].nodeIds.map(id => diagram.nodes.find(node => node.id === id)!)
+    expect(new Set(northSouth.map(node => node.x)).size).toBe(1)
+    expect(northSouth.slice(1).every((node, index) => node.y > northSouth[index].y)).toBe(true)
+    expect(new Set(westEast.map(node => node.y)).size).toBe(1)
+    expect(westEast.slice(1).every((node, index) => node.x > westEast[index].x)).toBe(true)
+    expect(diagram.edges.every(edge => edge.kind === 'direct' && edge.points.length === 2)).toBe(true)
     expect(blue.sourceId === red.sourceId && blue.targetId === red.targetId).toBe(false)
     for (const edge of diagram.edges) {
       expect(networkEdgeAvoidsStops(edge.points, edge.sourceId, edge.targetId, diagram.nodes, diagram.radius, edge.lineWidth / 2 + 1)).toBe(true)

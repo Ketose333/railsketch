@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
 import { baselineLineFeatures, baselinePointFeatures, scenarioLineFeatures, scenarioPointFeatures, type Visibility } from './mapFeatures'
-import { cardLayout, cardLegendLayout, CARD_FONTS, cardMeta, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
+import { cardLayout, cardLegendLayout, CARD_FONTS, cardMeta, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
 import { schematicLayout, schematicStations, transferBadges } from './schematicLayout'
 import { drawSchematicCard, SCHEMATIC_ATTRIBUTION, SCHEMATIC_LEGEND_TEXTS } from './schematicImage'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
@@ -12,6 +12,9 @@ import { routeColor } from './scenario'
 import { CARD_RAIL_CASING_WIDTH, CARD_RAIL_LINE_WIDTH, CARD_STATION_LABEL_GAP, CARD_STATION_RADIUS, fetchMapStyle, RAIL_LINE_LAYOUT, stationCirclePaint, THEME_PAINT, virtualStationCirclePaint, type Theme } from './theme'
 import type { Coordinate, Scenario } from '../types'
 import { cardRasterMapSettings, cardRasterPoint, createCardRaster, downsampleCardRaster, releaseCardCanvas, smoothCardContext, type CardRaster } from './cardRaster'
+import { SvgScene } from './svgScene'
+import { embedSvgFonts } from './svgFonts'
+import { drawSvgRaster } from './svgRaster'
 
 /**
  * 노선 이미지 내보내기(#65)의 브라우저 부분: 화면 밖에 카드 지도 칸 크기의 임시 지도를 만들어 그 지도만
@@ -224,7 +227,7 @@ export async function loadCardFonts(info: CardInfo, sizes: { title: number; body
 
 export type ExportRequest = {
   scenario: Scenario; baseline: Baseline; visible: Visibility; soloLineId: string | null; theme: Theme
-  preset: PresetId; viewport: Size; includeBaseline: boolean; includeScenarioName: boolean; mode?: ExportMode; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
+  preset: PresetId; viewport: Size; includeBaseline: boolean; includeScenarioName: boolean; mode?: ExportMode; format?: ExportFormat; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
 }
 export type ExportResult = { blob: Blob; filename: string; size: Size }
 
@@ -242,10 +245,14 @@ async function rasterPng(raster: CardRaster, signal?: AbortSignal): Promise<Blob
 }
 
 /**
- * 노선 카드 PNG 를 만든다. 실패하면 부분 이미지를 내지 않고 이유를 담은 오류를 던진다.
+ * 지도 PNG 또는 같은 벡터 장면의 노선도 SVG·PNG를 만든다. 실패하면 부분 이미지를 내지 않고 오류를 던진다.
  * signal 이 끊기면(취소·마감) 기다리던 단계에서 바로 멈추고 임시 지도를 정리한다.
  */
 export async function exportRouteImage(request: ExportRequest, signal?: AbortSignal): Promise<ExportResult> {
+  if (signal?.aborted) throw abortError(signal)
+  const format = request.format ?? 'png'
+  if (format !== 'png' && format !== 'svg') throw Error('지원하지 않는 이미지 형식입니다.')
+  if (format === 'svg' && request.mode !== 'schematic') throw Error('SVG는 노선도에서만 저장할 수 있습니다. 지도는 PNG를 선택해 주세요.')
   const scope = request.scope ?? 'route'
   let routes = exportScopeRoutes(request.scenario, scope)
   const route = routes[0]
@@ -281,9 +288,12 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     const stops = routes.flatMap(item => schematicStations(item))
     const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => transferBadges(stop, request.baseline).map(badge => badge.text)), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS]
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
-    const raster = createCardRaster(size)
+    const measurement = document.createElement('canvas')
+    let raster: CardRaster | null = null
     try {
-      const { ctx } = raster
+      const native = measurement.getContext('2d')
+      if (!native) throw Error('이미지 캔버스를 만들지 못했습니다.')
+      const scene = new SvgScene(size, native), ctx = scene.context
       const legend = prepareLegend(ctx)
       const measure = (text: string, fontSize: number) => {
         ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
@@ -291,9 +301,15 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       }
       if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend)
       else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure))
+      const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
+      const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
+      releaseCardCanvas(measurement)
+      if (format === 'svg') return { blob: svg, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+      raster = createCardRaster(size)
+      await abortable(drawSvgRaster(svg, raster, signal), signal)
       const blob = await rasterPng(raster, signal)
-      return { blob, filename: routeImageFilename(`${info.routeName}-노선도`, size), size }
-    } finally { releaseCardCanvas(raster.canvas) }
+      return { blob, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+    } finally { releaseCardCanvas(measurement); releaseCardCanvas(raster?.canvas) }
   }
   const bounds = exportScopeBounds(request.scenario, scope)!
   const fetcher: typeof fetch = (input, init) => fetch(input, { ...init, signal })

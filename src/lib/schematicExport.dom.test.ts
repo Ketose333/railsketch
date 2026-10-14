@@ -5,6 +5,8 @@ import type { ExportRequest } from './routeImageExport'
 import { drawSchematicCard, SCHEMATIC_ATTRIBUTION } from './schematicImage'
 
 vi.mock('./schematicImage', async importOriginal => ({ ...await importOriginal<typeof import('./schematicImage')>(), drawSchematicCard: vi.fn() }))
+vi.mock('./svgFonts', () => ({ embedSvgFonts: vi.fn(async () => []) }))
+vi.mock('./svgRaster', () => ({ drawSvgRaster: vi.fn(async () => {}) }))
 afterEach(() => vi.restoreAllMocks())
 
 describe('schematic PNG export (#75)', () => {
@@ -22,12 +24,12 @@ describe('schematic PNG export (#75)', () => {
     expect(output.blob.type).toBe('image/png')
     expect(output.filename).toBe('railsketch-시험-노선도-1200x675.png')
     expect(fetcher).not.toHaveBeenCalled()
-    expect(drawSchematicCard).toHaveBeenCalledWith(ctx, expect.anything(), expect.objectContaining({ stationCount: 2 }), 'light', expect.objectContaining({ excluded: 1 }))
-    expect(drawSchematicCard).toHaveBeenLastCalledWith(ctx, expect.anything(), expect.objectContaining({ color: '#004A85' }), 'light', expect.anything())
+    expect(drawSchematicCard).toHaveBeenCalledWith(expect.objectContaining({ serialize: expect.any(Function) }), expect.anything(), expect.objectContaining({ stationCount: 2 }), 'light', expect.objectContaining({ excluded: 1 }))
+    expect(drawSchematicCard).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ color: '#004A85' }), 'light', expect.anything())
     for (const color of ['#ffffff', '#12151c', '#f43f5e']) {
       request.scenario.routes[0].color = color
       await exportRouteImage(request)
-      expect(drawSchematicCard).toHaveBeenLastCalledWith(ctx, expect.anything(), expect.objectContaining({ color }), 'light', expect.objectContaining({ excluded: 1 }))
+      expect(drawSchematicCard).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ color }), 'light', expect.objectContaining({ excluded: 1 }))
     }
     const station = { name: '용산', coordinate: [126.964, 37.53] as [number, number], sourceName: '공식 자료', sourceUrl: 'https://info.korail.com', sourceDate: null }
     request.scenario.routes[0].stations[0].connectsToStationId = 'kr15041487-korail-gyeongui-jungang-main-용산'

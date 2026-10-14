@@ -93,17 +93,19 @@ export function routeLengthKm(coordinates: Coordinate[]): number {
 /** '약 12.3km' 형식(10km 미만은 소수 둘째 자리까지 버리지 않고 한 자리로 반올림). */
 export const formatKm = (km: number) => `약 ${km < 100 ? km.toLocaleString('ko-KR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : Math.round(km).toLocaleString('ko-KR')}km`
 
-/** 파일 이름: railsketch-<노선명>-<가로>x<세로>.png. 파일 시스템에 쓰지 못하는 글자는 '-'로 바꾸고 40자로 자른다. */
-export function routeImageFilename(routeName: string, size: Size): string {
+/** 파일 이름: railsketch-<노선명>-<가로>x<세로>와 허용한 이미지 확장자. 이름은 40자로 제한한다. */
+export function routeImageFilename(routeName: string, size: Size, format: ExportFormat = 'png'): string {
+  if (format !== 'png' && format !== 'svg') throw Error('지원하지 않는 이미지 파일 형식입니다.')
   const cleaned = routeName.normalize('NFC').replace(/[\\/:*?"<>|#%&{}$!'`@+=~^,;[\]()\u0000-\u001f\u007f]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '')
   // 코드 포인트 단위로 잘라 이모지 같은 서로게이트 쌍이 쪼개지지 않게 한다.
   const slug = [...cleaned].slice(0, 40).join('').replace(/[-.]+$/, '')
-  return `railsketch-${slug || 'route'}-${size.width}x${size.height}.png`
+  return `railsketch-${slug || 'route'}-${size.width}x${size.height}.${format}`
 }
 
 /** 이미지로 만들 수 있는지: 선형 점이 2개 이상이어야 한다. 안 되면 사용자에게 보일 이유를 돌려준다. */
 export type ExportMode = 'map' | 'schematic'
 export type ExportScope = 'route' | 'network'
+export type ExportFormat = 'png' | 'svg'
 
 /** App이 선택 노선을 첫 항목에 두며, 전체 범위는 저장된 모든 비어 있지 않은 노선을 읽는다. */
 export function exportScopeRoutes(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): ScenarioRoute[] {

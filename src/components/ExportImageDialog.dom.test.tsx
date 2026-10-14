@@ -35,7 +35,7 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="instagram"]') as HTMLInputElement).click())
     act(() => (host.querySelectorAll('input[type="checkbox"]')[0] as HTMLInputElement).click())
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map', scope: 'route' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map', scope: 'route', format: 'png' })
   })
 
   it('disables saving with the reason for an empty route', () => {
@@ -51,15 +51,16 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
     expect(host.textContent).toContain('선 밖 역 3개는 제외합니다.')
     expect(host.textContent).not.toContain('기준망 함께 표시')
-    act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route' })
+    expect((host.querySelector('input[name="export-format"][value="svg"]') as HTMLInputElement).checked).toBe(true)
+    act(() => button('SVG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route', format: 'svg' })
   })
 
   it('blocks only the active mode and preserves map defaults when switching back', () => {
     render({ schematicBlockReason: '선에 붙은 정차역이 2개 이상 필요합니다.' })
     expect(button('PNG 저장').disabled).toBe(false)
     act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
-    expect(button('PNG 저장').disabled).toBe(true)
+    expect(button('SVG 저장').disabled).toBe(true)
     expect(host.textContent).toContain('선에 붙은 정차역이 2개 이상 필요합니다.')
     act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
     expect(button('PNG 저장').disabled).toBe(false)
@@ -75,8 +76,34 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
     expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
     expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+    act(() => button('SVG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'network', format: 'svg' })
+  })
+
+  it('lets the user choose PNG for a schematic and resets map output to PNG', () => {
+    const { onExport } = render()
+    expect(host.querySelector('input[name="export-format"]')).toBeNull()
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('SVG (확대·편집)')
+    act(() => (host.querySelector('input[name="export-format"][value="png"]') as HTMLInputElement).click())
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'network' })
+    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route', format: 'png' })
+    act(() => (host.querySelector('input[value="svg"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
+    expect(host.querySelector('input[name="export-format"]')).toBeNull()
+    act(() => button('PNG 저장').click())
+    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'map', scope: 'route', format: 'png' })
+  })
+
+  it('disables format choices during creation and keeps cancellation available', () => {
+    render()
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    const { onClose } = render({ busy: true })
+    expect(host.querySelectorAll('input[name="export-format"]')).toHaveLength(2)
+    expect([...host.querySelectorAll('input[name="export-format"]')].every(input => input.matches(':disabled'))).toBe(true)
+    expect(button('만드는 중').disabled).toBe(true)
+    act(() => button('만들기 취소').click())
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('lets the user cancel while an image is being made', () => {
