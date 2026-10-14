@@ -26,6 +26,32 @@ function recorder() {
 }
 
 describe('whole network schematic PNG rendering', () => {
+  it('draws independent horizontal lines through the station-circle centers without hidden perpendicular endpoint hooks', () => {
+    const routes: ScenarioRoute[] = [
+      { id: 'upper', name: '위쪽', color: '#ff1100', geometry: { type: 'LineString', coordinates: [[126, 38], [128, 38]] }, stations: [
+        { id: 'u1', name: '서북', coordinate: [126, 38], along: { segment: 0, t: 0 } },
+        { id: 'u2', name: '동북', coordinate: [128, 38], along: { segment: 0, t: 1 } },
+      ] },
+      { id: 'lower', name: '아래쪽', color: '#0011ff', geometry: { type: 'LineString', coordinates: [[126, 37], [128, 37]] }, stations: [
+        { id: 'l1', name: '서남', coordinate: [126, 37], along: { segment: 0, t: 0 } },
+        { id: 'l2', name: '동남', coordinate: [128, 37], along: { segment: 0, t: 1 } },
+      ] },
+    ]
+    const card = cardLayout(1200, 675, 0, false)
+    const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
+    const { ctx, paths, arcs } = recorder()
+    drawNetworkSchematicCard(ctx, card, { routeName: '전체 가상망', color: routes[0].color!, stationCount: 4, lengthKm: 0 }, 'dark', graph, [])
+    for (const edge of graph.edges) {
+      const source = graph.nodes.find(node => node.id === edge.sourceId)!
+      const target = graph.nodes.find(node => node.id === edge.targetId)!
+      const rendered = paths.filter(path => path.color === edge.color)
+      expect(rendered).toHaveLength(1)
+      expect(rendered[0].points).toEqual([{ x: source.x, y: source.y }, { x: target.x, y: target.y }])
+      expect(source.y).toBe(target.y)
+      for (const node of [source, target]) expect(arcs.filter(([x, y]) => x === node.x && y === node.y)).toHaveLength(1)
+    }
+  })
+
   it('draws each route color, a single shared station, readable names and the full attribution', () => {
     const routes: ScenarioRoute[] = [
       { id: 'a', name: '동서선', color: '#ff1100', geometry: { type: 'LineString', coordinates: [[126, 37], [128, 37]] }, stations: [

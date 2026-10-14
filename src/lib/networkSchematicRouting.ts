@@ -112,57 +112,130 @@ function channelPaths(a: NetworkStop, b: NetworkStop, grid: NetworkRoutingGrid):
   return candidates
 }
 
-/** 모든 경로에 일정한 색상 차선을 배정해 같은 채널을 써도 서로를 덮지 않게 한다. */
-function shiftLane(points: NetworkPoint[], offset: number): NetworkPoint[] | null {
-  if (Math.abs(offset) < EPSILON) return points
-  const first = points[0], last = points[points.length - 1]
-  const segments = points.slice(1).map((point, index) => {
-    const dx = point.x - points[index].x, dy = point.y - points[index].y, length = Math.hypot(dx, dy)
-    return { dx: dx / length, dy: dy / length, nx: -dy / length * offset, ny: dx / length * offset }
-  })
-  const shifted: NetworkPoint[] = [first, { x: first.x + segments[0].nx, y: first.y + segments[0].ny }]
-  for (let index = 1; index < points.length - 1; index++) {
-    const previous = segments[index - 1], next = segments[index], point = points[index]
-    const cross = previous.dx * next.dy - previous.dy * next.dx
-    if (Math.abs(cross) < EPSILON) {
-      if (previous.dx * next.dx + previous.dy * next.dy < 0) return null
-      shifted.push({ x: point.x + previous.nx, y: point.y + previous.ny })
-    } else {
-      const t = ((next.nx - previous.nx) * next.dy - (next.ny - previous.ny) * next.dx) / cross
-      shifted.push({ x: point.x + previous.nx + previous.dx * t, y: point.y + previous.ny + previous.dy * t })
-    }
-  }
-  const end = segments[segments.length - 1]
-  shifted.push({ x: last.x + end.nx, y: last.y + end.ny }, last)
-  return compress(shifted)
+type BaseCandidate = { points: NetworkPoint[]; kind: NetworkEdge['kind'] }
+type BaseGroup = { key: string; sourceId: string; targetId: string; owners: string[]; candidates: BaseCandidate[]; selected: number }
+type CorridorSegment = { group: BaseGroup; index: number; a: NetworkPoint; b: NetworkPoint; start: number; end: number }
+type Corridor = { ux: number; uy: number; nx: number; ny: number; segments: CorridorSegment[] }
+type LaneRun = { a: NetworkPoint; b: NetworkPoint; offset: number; corridor: Corridor; groups: BaseGroup[] }
+
+/** 끝점의 작은 수직 hook은 원에 가려진다. 원 바깥까지 중심을 향하는 직선 접속을 남긴다. */
+function centerAccess(points: readonly NetworkPoint[], length: number): boolean {
+  return points.length >= 2 && Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) >= length - EPSILON && Math.hypot(points.at(-1)!.x - points.at(-2)!.x, points.at(-1)!.y - points.at(-2)!.y) >= length - EPSILON
 }
 
-/** 공유 구간은 방향과 무관하게 같은 채널을 쓰되 각 노선색의 차선을 유지한다. */
-export function routeNetworkEdges(nodes: readonly NetworkStop[], paths: readonly NetworkPath[], grid: NetworkRoutingGrid, radius: number, lineWidth: number): NetworkEdge[] {
-  const byId = new Map(nodes.map(node => [node.id, node]))
-  const offsets = new Map(paths.map((path, index) => [path.id, (index - (paths.length - 1) / 2) * lineWidth * 1.35]))
-  const clearance = lineWidth / 2 + 2
-  const basePaths = new Map<string, { points: NetworkPoint[]; kind: NetworkEdge['kind'] }>()
-  const result: NetworkEdge[] = []
-  const inside = (points: readonly NetworkPoint[], padding: number) => points.every(point => point.x >= grid.area.x + padding && point.y >= grid.area.y + padding && point.x <= grid.area.x + grid.area.width - padding && point.y <= grid.area.y + grid.area.height - padding)
-  for (const path of paths) for (let index = 1; index < path.nodeIds.length; index++) {
-    const sourceId = path.nodeIds[index - 1], targetId = path.nodeIds[index]
-    const ids = [sourceId, targetId].sort(), key = JSON.stringify(ids)
-    let base = basePaths.get(key)
-    if (!base) {
-      const a = byId.get(ids[0])!, b = byId.get(ids[1])!
-      const safe = (candidate: { points: NetworkPoint[]; kind: NetworkEdge['kind'] }) => candidate.points.length >= 2 && [...offsets.values()].every(offset => {
-        const points = shiftLane(candidate.points, offset)
-        return points && inside(points, lineWidth / 2 + 1) && networkEdgeAvoidsStops(points, a.id, b.id, nodes, radius, clearance)
-      })
-      base = simplePaths(a, b, grid, radius, lineWidth).filter(safe).sort((first, second) => pathCost(first.points, lineWidth * 5) - pathCost(second.points, lineWidth * 5))[0]
-      if (!base) base = channelPaths(a, b, grid).map(points => ({ points, kind: 'channel' as const })).filter(safe).sort((first, second) => pathCost(first.points, lineWidth * 5) - pathCost(second.points, lineWidth * 5))[0]
-      if (!base) throw Error('다른 역을 가리지 않는 연결 경로를 이 크기에 배치할 수 없습니다. 더 큰 이미지 크기를 선택해 주세요.')
-      basePaths.set(key, base)
+function corridorSegments(groups: readonly BaseGroup[]): Map<string, Corridor> {
+  const corridors = new Map<string, Corridor>()
+  for (const group of groups) {
+    const points = group.candidates[group.selected].points
+    for (let index = 1; index < points.length; index++) {
+      const a = points[index - 1], b = points[index], dx = b.x - a.x, dy = b.y - a.y
+      const horizontal = Math.abs(dy) < EPSILON, vertical = Math.abs(dx) < EPSILON
+      const ux = vertical ? 0 : horizontal ? 1 : Math.SQRT1_2
+      const uy = horizontal ? 0 : vertical ? 1 : Math.sign(dx * dy) * Math.SQRT1_2
+      const nx = -uy, ny = ux, intercept = a.x * nx + a.y * ny
+      const key = `${horizontal ? 'h' : vertical ? 'v' : uy > 0 ? 'd+' : 'd-'}:${Math.round(intercept * 1e6)}`
+      let corridor = corridors.get(key)
+      if (!corridor) { corridor = { ux, uy, nx, ny, segments: [] }; corridors.set(key, corridor) }
+      corridor.segments.push({ group, index, a, b, start: a.x * ux + a.y * uy, end: b.x * ux + b.y * uy })
     }
-    const points = shiftLane(base.points, offsets.get(path.id)!)!
-    if (!inside(points, lineWidth / 2 + 1) || !networkEdgeAvoidsStops(points, sourceId, targetId, nodes, radius, lineWidth / 2 + 1)) throw Error('노선과 역 사이의 여백이 부족합니다. 더 큰 이미지 크기를 선택해 주세요.')
-    result.push({ routeId: path.id, color: path.color, sourceId, targetId, points: sourceId === ids[0] ? points : points.slice().reverse(), lineWidth, kind: base.kind })
+  }
+  return corridors
+}
+
+/** 같은 직선에서 실제로 함께 쓰는 부분만 나눈다. 같은 노선의 재통과는 새 차선이 아니다. */
+function laneRuns(segment: CorridorSegment, corridor: Corridor, routeId: string, routeOrder: Map<string, number>, lineWidth: number): LaneRun[] {
+  const low = Math.min(segment.start, segment.end), high = Math.max(segment.start, segment.end)
+  const cuts = [segment.start, segment.end, ...corridor.segments.flatMap(item => [item.start, item.end]).filter(value => value > low + EPSILON && value < high - EPSILON)].sort((a, b) => a - b)
+  const unique = cuts.filter((value, index) => !index || Math.abs(value - cuts[index - 1]) > EPSILON)
+  if (segment.start > segment.end) unique.reverse()
+  const pointAt = (amount: number): NetworkPoint => {
+    if (Math.abs(amount - segment.start) < EPSILON) return { ...segment.a }
+    if (Math.abs(amount - segment.end) < EPSILON) return { ...segment.b }
+    const t = (amount - segment.start) / (segment.end - segment.start)
+    return { x: segment.a.x + (segment.b.x - segment.a.x) * t, y: segment.a.y + (segment.b.y - segment.a.y) * t }
+  }
+  const result: LaneRun[] = []
+  for (let index = 1; index < unique.length; index++) {
+    const mid = (unique[index - 1] + unique[index]) / 2
+    const shared = corridor.segments.filter(item => mid > Math.min(item.start, item.end) + EPSILON && mid < Math.max(item.start, item.end) - EPSILON)
+    const owners = [...new Set(shared.flatMap(item => item.group.owners))].sort((a, b) => routeOrder.get(a)! - routeOrder.get(b)!)
+    const offset = owners.length > 1 ? (owners.indexOf(routeId) - (owners.length - 1) / 2) * lineWidth * 1.35 : 0
+    const groups = [...new Set(shared.map(item => item.group))]
+    const previous = result.at(-1)
+    if (previous && Math.abs(previous.offset - offset) < EPSILON) {
+      previous.b = pointAt(unique[index]); previous.groups = [...new Set([...previous.groups, ...groups])]
+    } else result.push({ a: pointAt(unique[index - 1]), b: pointAt(unique[index]), offset, corridor, groups })
   }
   return result
+}
+
+/** 45도 선에서는 수평/수직으로, 수평·수직 선에서는 45도로 차선에 합류한다. */
+function fanRun(run: LaneRun, startAccess: number, endAccess: number, lineWidth: number): NetworkPoint[] | null {
+  if (Math.abs(run.offset) < EPSILON) return [run.a, run.b]
+  const dx = run.b.x - run.a.x, dy = run.b.y - run.a.y, length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length
+  const advance = Math.abs(run.offset)
+  if (length < startAccess + endAccess + advance * 2 + lineWidth) return null
+  const pointAt = (distance: number, offset = 0): NetworkPoint => ({ x: run.a.x + ux * distance + run.corridor.nx * offset, y: run.a.y + uy * distance + run.corridor.ny * offset })
+  return compress([run.a, pointAt(startAccess), pointAt(startAccess + advance, run.offset), pointAt(length - endAccess - advance, run.offset), pointAt(length - endAccess), run.b])
+}
+
+/** 중심 경로를 먼저 고른 뒤, 전체 겹침과 서로 다른 역 쌍의 부분 겹침에만 차선을 만든다. */
+export function routeNetworkEdges(nodes: readonly NetworkStop[], paths: readonly NetworkPath[], grid: NetworkRoutingGrid, radius: number, lineWidth: number): NetworkEdge[] {
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  const routeOrder = new Map(paths.map((path, index) => [path.id, index]))
+  const clearance = lineWidth / 2 + 2
+  const access = radius + Math.max(2, radius * .2) + Math.max(2, radius * .3) / 2 + lineWidth + 2
+  const groups = new Map<string, BaseGroup>()
+  const inside = (points: readonly NetworkPoint[], padding: number) => points.every(point => point.x >= grid.area.x + padding && point.y >= grid.area.y + padding && point.x <= grid.area.x + grid.area.width - padding && point.y <= grid.area.y + grid.area.height - padding)
+  for (const path of paths) for (let index = 1; index < path.nodeIds.length; index++) {
+    const ids = [path.nodeIds[index - 1], path.nodeIds[index]].sort(), key = JSON.stringify(ids)
+    const existing = groups.get(key)
+    if (existing) { if (!existing.owners.includes(path.id)) existing.owners.push(path.id); continue }
+    const a = byId.get(ids[0])!, b = byId.get(ids[1])!
+    const safe = (candidate: BaseCandidate) => centerAccess(candidate.points, access) && inside(candidate.points, clearance) && networkEdgeAvoidsStops(candidate.points, a.id, b.id, nodes, radius, clearance)
+    const simple = simplePaths(a, b, grid, radius, lineWidth).filter(safe).sort((first, second) => pathCost(first.points, lineWidth * 5) - pathCost(second.points, lineWidth * 5))
+    const channels = channelPaths(a, b, grid).map(points => ({ points, kind: 'channel' as const })).filter(safe).sort((first, second) => pathCost(first.points, lineWidth * 5) - pathCost(second.points, lineWidth * 5))
+    const candidates = [...simple, ...channels]
+    if (!candidates.length) throw Error('다른 역을 가리지 않는 연결 경로를 이 크기에 배치할 수 없습니다. 더 큰 이미지 크기를 선택해 주세요.')
+    groups.set(key, { key, sourceId: ids[0], targetId: ids[1], owners: [path.id], candidates, selected: 0 })
+  }
+  // 차선 공간이 부족한 짧은 겹침이나 장애물은 다음 기존 경로 후보로 회피한다.
+  const budget = [...groups.values()].reduce((sum, group) => sum + group.candidates.length, 0)
+  for (let attempt = 0; attempt < budget; attempt++) {
+    const corridors = corridorSegments([...groups.values()])
+    const bySegment = new Map<string, { segment: CorridorSegment; corridor: Corridor }>()
+    corridors.forEach(corridor => corridor.segments.forEach(segment => bySegment.set(`${segment.group.key}:${segment.index}`, { segment, corridor })))
+    const result: NetworkEdge[] = []
+    let failed: BaseGroup[] | null = null
+    for (const path of paths) {
+      for (let index = 1; index < path.nodeIds.length; index++) {
+        const sourceId = path.nodeIds[index - 1], targetId = path.nodeIds[index]
+        const key = JSON.stringify([sourceId, targetId].sort()), group = groups.get(key)!, base = group.candidates[group.selected]
+        const points: NetworkPoint[] = []
+        let involved: BaseGroup[] = [group]
+        for (let segmentIndex = 1; segmentIndex < base.points.length; segmentIndex++) {
+          const { segment, corridor } = bySegment.get(`${key}:${segmentIndex}`)!
+          const runs = laneRuns(segment, corridor, path.id, routeOrder, lineWidth)
+          for (let runIndex = 0; runIndex < runs.length; runIndex++) {
+            const run = runs[runIndex]
+            involved = [...new Set([...involved, ...run.groups])]
+            const piece = fanRun(run, segmentIndex === 1 && runIndex === 0 ? access : 0, segmentIndex === base.points.length - 1 && runIndex === runs.length - 1 ? access : 0, lineWidth)
+            if (!piece) { failed = involved; break }
+            points.push(...piece)
+          }
+          if (failed) break
+        }
+        const joined = compress(points)
+        if (!failed && (!centerAccess(joined, access) || !inside(joined, lineWidth / 2 + 1) || !networkEdgeAvoidsStops(joined, sourceId, targetId, nodes, radius, clearance))) failed = involved
+        if (failed) break
+        result.push({ routeId: path.id, color: path.color, sourceId, targetId, points: sourceId === group.sourceId ? joined : joined.slice().reverse(), lineWidth, kind: base.kind })
+      }
+      if (failed) break
+    }
+    if (!failed) return result
+    const alternate = failed.find(group => group.selected + 1 < group.candidates.length)
+    if (!alternate) break
+    alternate.selected++
+  }
+  throw Error('노선과 역 사이의 여백이 부족합니다. 더 큰 이미지 크기를 선택해 주세요.')
 }
