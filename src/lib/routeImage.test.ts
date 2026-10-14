@@ -39,6 +39,21 @@ describe('route image presets (#65)', () => {
 })
 
 describe('card layout math (#65)', () => {
+  it.each([[1200, 675], [1080, 1350], [1080, 1080], [4096, 2048]])('uses shared gaps and matching outer whitespace in %ix%i', (width, height) => {
+    for (const subtitle of [false, true]) {
+      const card = cardLayout(width, height, 2, subtitle)
+      expect(card.title.y).toBe(card.pad)
+      expect(card.map.y - card.routeLegend.y - card.routeLegend.height).toBe(card.sectionGap)
+      expect(card.footer.y - card.map.y - card.map.height).toBe(card.sectionGap)
+      expect(card.attribution.y - card.footer.y - card.footer.height).toBe(card.gap)
+      expect(height - card.attribution.y - card.attribution.height).toBe(card.pad)
+      if (card.subtitle) {
+        expect(card.subtitle.x).toBe(card.title.x)
+        expect(card.subtitle.y - card.title.y - card.title.height).toBe(card.gap)
+        expect(card.routeLegend.y - card.subtitle.y - card.subtitle.height).toBe(card.gap)
+      } else expect(card.routeLegend.y - card.title.y - card.title.height).toBe(card.gap)
+    }
+  })
   it.each([[1200, 675], [1080, 1350], [1080, 1080], [2732, 1536]])('stacks top band, map and bottom band exactly inside %ix%i', (width, height) => {
     const layout = cardLayout(width, height)
     expect(layout.top.y).toBe(0)

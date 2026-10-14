@@ -270,7 +270,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     if (!network) return []
     const fontSize = Math.max(12, Math.round(layout.metaSize * .85))
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
-    const legend = cardLegendLayout(routes.map(item => ({ id: item.id, name: item.name.trim() || '이름 없는 노선', color: routeColor(item) })), size.width - layout.pad * 2, fontSize, text => ctx.measureText(text).width)
+    const legend = cardLegendLayout(routes.map(item => ({ id: item.id, name: item.name.trim() || '이름 없는 노선', color: routeColor(item) })), size.width - layout.pad * 2, fontSize, text => ctx.measureText(text).width, { markerSpace: layout.textX - layout.pad, itemGap: layout.sectionGap })
     layout = cardLayout(size.width, size.height, legend.rows, hasSubtitle)
     if (layout.map.height < layout.labelSize * 6) throw Error('노선 범례가 많아 이 이미지 크기에 담을 수 없습니다. 고해상도 또는 세로 이미지 크기를 선택해 주세요.')
     return legend.items

@@ -5,6 +5,7 @@ import { networkSchematicLayout } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { networkSegmentCircleDistance } from './networkSchematicRouting'
 import { schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { stationTextPosition } from './textLayout'
 
 function recorder() {
   const texts: string[] = [], strokes: string[] = [], arcs: [number, number, number][] = []
@@ -71,7 +72,8 @@ describe('whole network schematic PNG rendering', () => {
     const legend = cardLegendLayout(routes.map(route => ({ id: route.id, name: route.name, color: route.color! })), card.map.width, 16, text => [...text].length * 12)
     drawNetworkSchematicCard(ctx, card, info, 'light', graph, legend.items)
     const hub = graph.nodes.find(node => node.id === 'interchange:hub')!
-    expect(textPositions.filter(item => item.text === '환승역' && item.x === hub.label.x && item.y === hub.label.y)).toHaveLength(1)
+    const hubText = stationTextPosition(ctx, hub.name, hub.label, hub, graph.fontSize)
+    expect(textPositions.filter(item => item.text === '환승역' && item.x === hubText.x && item.y === hubText.y)).toHaveLength(1)
     expect(texts).toEqual(expect.arrayContaining(['동서선', '남북선', '서쪽', '동쪽', '북쪽', SCHEMATIC_ATTRIBUTION]))
     expect(strokes).toEqual(expect.arrayContaining(['#ff1100', '#0011ff']))
     expect(arcs.filter(([x, y]) => x === hub.x && y === hub.y)).toHaveLength(3)

@@ -2,6 +2,8 @@ import type { Theme } from './theme'
 import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type Rect } from './routeImage'
 import type { SchematicLayout } from './schematicLayout'
 import { contrastTextColor } from './colorContrast'
+import { stationTextPosition, textBoxPosition } from './textLayout'
+import { schematicSpacing } from './schematicSpacing'
 
 export const SCHEMATIC_ATTRIBUTION = '© OpenStreetMap contributors'
 export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역']
@@ -9,13 +11,13 @@ export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(2
 
 /** RailSketch의 일반역·명시 환승역 기호. */
 export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, theme: Theme, fontSize: number, color: string) {
-  const colors = CARD_THEME[theme], size = Math.max(12, Math.round(fontSize * .8))
+  const colors = CARD_THEME[theme], size = Math.max(12, Math.round(fontSize * .8)), { gap } = schematicSpacing(fontSize)
   const normalRadius = Math.max(3.5, size * .23), transferRadius = Math.max(6, size * .4)
   ctx.font = `600 ${size}px ${CARD_FONTS.body}`
   ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
+  ctx.textBaseline = 'alphabetic'
   const y = area.y + area.height / 2
-  let x = area.x + size
+  let x = area.x
   for (const item of [{ text: '일반역', radius: normalRadius, stroke: color }, { text: '환승역', radius: transferRadius, stroke: colors.text }]) {
     ctx.beginPath()
     ctx.arc(x + transferRadius, y, item.radius, 0, Math.PI * 2)
@@ -28,8 +30,10 @@ export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, t
     ctx.lineWidth = 2
     ctx.stroke()
     ctx.fillStyle = colors.muted
-    ctx.fillText(item.text, x + transferRadius * 2 + size * .6, y)
-    x += transferRadius * 2 + size * .6 + ctx.measureText(item.text).width + size * 2
+    const width = ctx.measureText(item.text).width
+    const position = textBoxPosition(ctx, item.text, { x: x + transferRadius * 2 + gap, y: area.y, width, height: area.height }, size)
+    ctx.fillText(item.text, position.x, position.y)
+    x += transferRadius * 2 + gap + width + gap * 2
   }
 }
 
@@ -59,7 +63,7 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
     const stop = stops[i], previous = stops[i - 1]
     if (stop.y !== previous.y) {
       const right = Math.floor((i - 1) / diagram.columns) % 2 === 0
-      const edge = right ? card.map.x + card.map.width - fontSize * .3 : card.map.x + fontSize * .3
+      const edge = right ? (diagram.turns?.right ?? card.map.x + card.map.width - fontSize * .3) : (diagram.turns?.left ?? card.map.x + fontSize * .3)
       const direction = right ? 1 : -1
       const corner = Math.min(fontSize, Math.abs(edge - previous.x) / 2, (stop.y - previous.y) / 2)
       ctx.lineTo(edge - direction * corner, previous.y)
@@ -93,9 +97,10 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
     ctx.stroke()
     ctx.fillStyle = colors.text
     ctx.textAlign = 'left'
-    ctx.textBaseline = 'top'
+    ctx.textBaseline = 'alphabetic'
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
-    ctx.fillText(stop.station.name.trim() || '이름 없는 역', stop.label.x, stop.label.y)
+    const name = stop.station.name.trim() || '이름 없는 역', position = stationTextPosition(ctx, name, stop.label, stop, fontSize)
+    ctx.fillText(name, position.x, position.y)
     for (const badge of stop.badges) {
       const { box } = badge
       ctx.save()

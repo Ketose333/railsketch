@@ -3,6 +3,7 @@ import type { NetworkSchematicLayout } from './networkSchematic'
 import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
 import { badgeTextPosition, drawSchematicLegend, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
 import type { Theme } from './theme'
+import { stationTextPosition } from './textLayout'
 
 /** 하나의 공유 환승 노드에 모든 소속 경로를 연결한다. 겹치는 선은 나란히 그리며 교차점에 역을 만들지 않는다. */
 export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: NetworkSchematicLayout, legend: PlacedLegend[]) {
@@ -58,9 +59,10 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
     ctx.fillRect(node.label.x - 3, node.label.y - 2, node.label.width + 6, node.label.height + 4)
     ctx.fillStyle = colors.text
     ctx.textAlign = 'left'
-    ctx.textBaseline = 'top'
+    ctx.textBaseline = 'alphabetic'
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
-    ctx.fillText(node.name, node.label.x, node.label.y)
+    const position = stationTextPosition(ctx, node.name, node.label, node, fontSize)
+    ctx.fillText(node.name, position.x, position.y)
     for (const badge of node.badges) {
       const { box } = badge
       ctx.save()

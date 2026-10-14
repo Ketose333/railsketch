@@ -5,6 +5,7 @@ import { schematicAreas, schematicStations, transferBadges, wrapBadgeText, type 
 import type { Rect } from './routeImage'
 import { routeNetworkEdges, type NetworkEdge } from './networkSchematicRouting'
 import { flowNetworkLayout } from './networkSchematicFlow'
+import { centerNetworkSchematic, networkStationExtent, schematicSpacing } from './schematicSpacing'
 
 export type NetworkNode = { id: string; name: string; coordinate: Coordinate; stations: ScenarioStation[]; routeIds: string[] }
 export type NetworkPath = { id: string; name: string; color: string; nodeIds: string[] }
@@ -52,8 +53,9 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
   const badgeSize = Math.max(12, Math.round(fontSize * .8))
   const inset = Math.max(fontSize, maxLaneOffset + lineWidth / 2 + 3)
   // 바깥 채널과 나란히 그리는 모든 노선색이 칸 안의 역·글자를 침범하지 않게 여백을 예약한다.
-  const gap = Math.max(10, fontSize * .65, inset + maxLaneOffset + lineWidth / 2 + 4)
-  const labelHeight = Math.ceil(fontSize * 1.4), lineHeight = Math.ceil(badgeSize * 1.3)
+  const { gap, labelHeight } = schematicSpacing(fontSize)
+  const packingGap = Math.max(gap, inset + maxLaneOffset + lineWidth / 2 + 4)
+  const lineHeight = Math.ceil(badgeSize * 1.3)
   const initialBadges = nodes.map(node => node.stations.flatMap(station => transferBadges(station, baseline)))
   const serviceIds = new Set(initialBadges.flat().map(badge => badge.lineId))
   const context = baseline.lines.filter(line => serviceIds.has(line.id))
@@ -63,17 +65,17 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
     return { node, labelWidth: Math.ceil(measure(node.name, fontSize)), badges: [...badges.values()] }
   })
   const flowing = flowNetworkLayout(topology, prepared, area, fontSize, measure, { radius, normalRadius, lineWidth, badgeSize })
-  if (flowing) return { ...topology, ...flowing, radius, normalRadius, fontSize, badgeSize, legend }
+  if (flowing) return centerNetworkSchematic({ ...topology, ...flowing, radius, normalRadius, fontSize, badgeSize, legend }, area)
   const minimumBadgeWidth = prepared.flatMap(item => item.badges).reduce((width, badge) => Math.max(width, /^\d+$/.test(badge.text) ? measure(badge.text, badgeSize) + badgeSize : Math.max(...[...badge.text].map(char => measure(char, badgeSize))) + badgeSize), 0)
   const widest = Math.max(...prepared.map(item => item.labelWidth), radius * 2, minimumBadgeWidth)
-  const maxColumns = Math.min(nodes.length, Math.floor(area.width / (widest + gap * 2)))
+  const maxColumns = Math.min(nodes.length, Math.floor(area.width / (widest + packingGap * 2)))
   if (!maxColumns) {
-    if (widest + Math.max(10, fontSize * .65) * 2 > area.width) throw Error('역명이 너무 길어 전체 노선도에 담을 수 없습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
+    if (widest + gap * 2 > area.width) throw Error('역명이 너무 길어 전체 노선도에 담을 수 없습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
     throw Error('노선이 많아 연결 경로의 여백을 확보할 수 없습니다. 고해상도 또는 다른 이미지 크기를 선택해 주세요.')
   }
   type BadgeRows = (Omit<PlacedBadge, 'box'> & { width: number; height: number })[][]
   const badgesFor = (columns: number): BadgeRows[] => prepared.map(stop => {
-    const available = area.width / columns - gap * 2
+    const available = area.width / columns - packingGap * 2
     const rows: BadgeRows = [], row: BadgeRows[number] = []
     let width = 0
     for (const badge of stop.badges) {
@@ -83,8 +85,8 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
       let badgeWidth = Math.ceil(textWidth + badgeSize), height = Math.ceil(lines.length * lineHeight + badgeSize / 2)
       if (shape === 'circle') { badgeWidth = Math.max(badgeWidth, height); height = badgeWidth }
       if (badgeWidth > available) throw Error('환승 정보가 이 크기의 전체 노선도에 맞지 않습니다. 더 큰 이미지 크기를 선택해 주세요.')
-      if (row.length && width + gap / 3 + badgeWidth > available) { rows.push(row.splice(0)); width = 0 }
-      width += (row.length ? gap / 3 : 0) + badgeWidth
+      if (row.length && width + gap + badgeWidth > available) { rows.push(row.splice(0)); width = 0 }
+      width += (row.length ? gap : 0) + badgeWidth
       row.push({ ...badge, shape, lines, lineHeight, width: badgeWidth, height })
     }
     if (row.length) rows.push(row)
@@ -97,8 +99,8 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
   for (let columns = 1; columns <= maxColumns; columns++) {
     if (longitudeSpan > 1e-7 && columns < 2) continue
     const badges = badgesFor(columns)
-    const maxBadgeHeight = Math.max(0, ...badges.map(rows => rows.reduce((height, row) => height + Math.max(...row.map(item => item.height)) + gap / 3, 0)))
-    const height = radius * 2 + gap * 3 + labelHeight + maxBadgeHeight
+    const maxBadgeHeight = Math.max(0, ...badges.map(rows => rows.reduce((height, row) => height + Math.max(...row.map(item => item.height)), 0) + Math.max(0, rows.length - 1) * gap))
+    const height = networkStationExtent(radius, true, true) * 2 + packingGap * 2 + gap * 2 + labelHeight + maxBadgeHeight
     const rows = Math.max(latitudeSpan > 1e-7 ? 2 : 1, Math.ceil(nodes.length / columns))
     if (rows * height <= area.height) candidates.push({ columns, rows, badges, height, score: Math.abs(columns - idealColumns) })
   }
@@ -134,33 +136,35 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
     const cell = allocation.get(index)!
     const x = area.x + stepX * (cell.column + .5)
     const slotY = area.y + stepY * cell.row + (stepY - chosen.height) / 2
-    const y = slotY + gap + radius
+    const y = slotY + packingGap + radius
     let horizontal = 0, vertical = 0
     neighbours.get(stop.node.id)!.forEach(id => {
       const other = allocation.get(nodeIndex.get(id)!)!
       horizontal += Math.abs(other.column - cell.column) * stepX
       vertical += Math.abs(other.row - cell.row) * stepY
     })
-    const availableRight = stepX / 2 - radius - gap * 2
-    const rowWidths = badges[index].map(row => row.reduce((width, badge) => width + badge.width, 0) + Math.max(0, row.length - 1) * gap / 3)
+    const availableRight = stepX / 2 - radius - packingGap * 2
+    const rowWidths = badges[index].map(row => row.reduce((width, badge) => width + badge.width, 0) + Math.max(0, row.length - 1) * gap)
     const sideFits = stop.labelWidth <= availableRight && rowWidths.every(width => width <= availableRight)
     const labelSide = vertical > horizontal * 1.1 && sideFits ? 'right' as const : 'below' as const
-    const label = { x: labelSide === 'right' ? x + radius + gap : x - stop.labelWidth / 2, y: labelSide === 'right' ? y - labelHeight / 2 : y + radius + gap, width: stop.labelWidth, height: labelHeight }
-    let badgeY = label.y + label.height + gap / 2
+    const shared = stop.node.routeIds.length > 1, linked = shared || stop.node.stations.some(station => station.connectsToStationId)
+    const extent = networkStationExtent(linked ? radius : normalRadius, linked, shared)
+    const label = { x: labelSide === 'right' ? x + extent + gap : x - stop.labelWidth / 2, y: labelSide === 'right' ? y - labelHeight / 2 : y + extent + gap, width: stop.labelWidth, height: labelHeight }
+    let badgeY = label.y + label.height + gap
     const placed = badges[index].flatMap(row => {
-      const width = row.reduce((total, item) => total + item.width, 0) + (row.length - 1) * gap / 3
+      const width = row.reduce((total, item) => total + item.width, 0) + (row.length - 1) * gap
       const rowHeight = Math.max(...row.map(item => item.height))
       let badgeX = labelSide === 'right' ? label.x : x - width / 2
       const result = row.map(badge => {
         const box = { x: badgeX, y: badgeY + (rowHeight - badge.height) / 2, width: badge.width, height: badge.height }
-        badgeX += badge.width + gap / 3
+        badgeX += badge.width + gap
         return { ...badge, box }
       })
-      badgeY += rowHeight + gap / 3
+      badgeY += rowHeight + gap
       return result
     })
     return { ...stop.node, x, y, cell: { x: area.x + stepX * cell.column, y: area.y + stepY * cell.row, width: stepX, height: stepY }, label, labelSide, badges: placed }
   })
   const edges = routeNetworkEdges(stops, topology.paths, { area, columns, rows, inset }, radius, lineWidth)
-  return { ...topology, nodes: stops, edges, radius, normalRadius, fontSize, badgeSize, legend }
+  return centerNetworkSchematic({ ...topology, nodes: stops, edges, radius, normalRadius, fontSize, badgeSize, legend }, area)
 }

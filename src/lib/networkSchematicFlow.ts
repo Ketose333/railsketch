@@ -2,6 +2,7 @@ import type { NetworkNode, NetworkSchematicLayout, NetworkStop, NetworkTopology 
 import { networkEdgeAvoidsStops, networkSegmentIntersectsRect, routeNetworkEdges } from './networkSchematicRouting'
 import type { Rect } from './routeImage'
 import { wrapBadgeText, type PlacedBadge, type TransferBadge } from './schematicLayout'
+import { networkStationExtent, schematicSpacing } from './schematicSpacing'
 
 type PreparedStop = { node: NetworkNode; labelWidth: number; badges: TransferBadge[] }
 type Sizes = { radius: number; normalRadius: number; lineWidth: number; badgeSize: number }
@@ -80,7 +81,8 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
   const horizontal = axisLayout(topology, direction, 'x'), vertical = axisLayout(topology, direction, 'y')
   if (!horizontal || !vertical) return null
   const { radius, normalRadius, lineWidth, badgeSize } = sizes
-  const gap = Math.max(10, fontSize * .6), labelHeight = Math.ceil(fontSize * 1.4), lineHeight = Math.ceil(badgeSize * 1.3)
+  const { gap, labelHeight } = schematicSpacing(fontSize)
+  const lineHeight = Math.ceil(badgeSize * 1.3)
   const maxBadgeWidth = Math.max(fontSize * 6, Math.min(280, area.width * .28))
   let badgeRows: BadgeRow[][]
   try {
@@ -93,8 +95,8 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
         let badgeWidth = Math.ceil(Math.max(...lines.map(line => measure(line, badgeSize))) + badgeSize), height = Math.ceil(lines.length * lineHeight + badgeSize / 2)
         if (shape === 'circle') { badgeWidth = Math.max(badgeWidth, height); height = badgeWidth }
         if (badgeWidth > maxBadgeWidth) return []
-        if (current.length && width + gap / 3 + badgeWidth > maxBadgeWidth) { rows.push(current.splice(0)); width = 0 }
-        width += (current.length ? gap / 3 : 0) + badgeWidth
+        if (current.length && width + gap + badgeWidth > maxBadgeWidth) { rows.push(current.splice(0)); width = 0 }
+        width += (current.length ? gap : 0) + badgeWidth
         current.push({ ...badge, shape, lines, lineHeight, width: badgeWidth, height })
       }
       if (current.length) rows.push(current)
@@ -102,8 +104,8 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
     })
   } catch { return null }
   if (prepared.some((stop, index) => stop.badges.length && !badgeRows[index].length)) return null
-  const rowWidth = (row: BadgeRow) => row.reduce((sum, badge) => sum + badge.width, 0) + Math.max(0, row.length - 1) * gap / 3
-  const blocks = prepared.map((stop, index) => ({ width: Math.max(stop.labelWidth, ...badgeRows[index].map(rowWidth)), height: labelHeight + (badgeRows[index].length ? gap / 2 + badgeRows[index].reduce((sum, row) => sum + Math.max(...row.map(badge => badge.height)) + gap / 3, 0) : 0) }))
+  const rowWidth = (row: BadgeRow) => row.reduce((sum, badge) => sum + badge.width, 0) + Math.max(0, row.length - 1) * gap
+  const blocks = prepared.map((stop, index) => ({ width: Math.max(stop.labelWidth, ...badgeRows[index].map(rowWidth)), height: labelHeight + (badgeRows[index].length ? gap + badgeRows[index].reduce((sum, row) => sum + Math.max(...row.map(badge => badge.height)), 0) + Math.max(0, badgeRows[index].length - 1) * gap : 0) }))
   const widest = Math.max(...blocks.map(block => block.width))
   if (widest + gap * 2 > area.width) return null
   const padX = Math.max(radius + gap + lineWidth, widest / 2 + gap)
@@ -134,23 +136,25 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
       const points = edge.sourceId === node.id ? edge.points : edge.points.slice().reverse()
       return Math.abs(points[1].y - node.y) < 1e-7
     })
-    type Candidate = Rect & { side: NetworkStop['labelSide'] }
+    type Candidate = Rect & { side: NetworkStop['labelSide']; align: 'left' | 'right' | 'center'; above: boolean }
     const candidates: Candidate[] = []
+    const shared = node.routeIds.length > 1, linked = shared || node.stations.some(station => station.connectsToStationId)
+    const extent = networkStationExtent(linked ? radius : normalRadius, linked, shared)
     for (const spacing of [gap, gap * 1.7, gap * 2.5]) {
-      const distance = radius + spacing
+      const distance = extent + spacing
       const side: Candidate[] = [
-        { x: node.x + distance, y: node.y - labelHeight / 2, ...block, side: 'right' },
-        { x: node.x - distance - block.width, y: node.y - labelHeight / 2, ...block, side: 'right' },
+        { x: node.x + distance, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'left', above: false },
+        { x: node.x - distance - block.width, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'right', above: false },
       ]
       const belowAbove: Candidate[] = [
-        { x: node.x - block.width / 2, y: node.y + distance, ...block, side: 'below' },
-        { x: node.x - block.width / 2, y: node.y - distance - block.height, ...block, side: 'below' },
+        { x: node.x - block.width / 2, y: node.y + distance, ...block, side: 'below', align: 'center', above: false },
+        { x: node.x - block.width / 2, y: node.y - distance - block.height, ...block, side: 'below', align: 'center', above: true },
       ]
       const corners: Candidate[] = [
-        { x: node.x + distance, y: node.y + distance, ...block, side: 'below' },
-        { x: node.x - distance - block.width, y: node.y + distance, ...block, side: 'below' },
-        { x: node.x + distance, y: node.y - distance - block.height, ...block, side: 'below' },
-        { x: node.x - distance - block.width, y: node.y - distance - block.height, ...block, side: 'below' },
+        { x: node.x + distance, y: node.y + distance, ...block, side: 'below', align: 'left', above: false },
+        { x: node.x - distance - block.width, y: node.y + distance, ...block, side: 'below', align: 'right', above: false },
+        { x: node.x + distance, y: node.y - distance - block.height, ...block, side: 'below', align: 'left', above: true },
+        { x: node.x - distance - block.width, y: node.y - distance - block.height, ...block, side: 'below', align: 'right', above: true },
       ]
       candidates.push(...(verticalLine ? [...side, ...belowAbove, ...corners] : horizontalLine ? [...belowAbove, ...side, ...corners] : [...corners, ...side, ...belowAbove]))
     }
@@ -160,17 +164,18 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
     if (!selected) return null
     occupied.push(selected)
     node.labelSide = selected.side
-    node.label = { x: selected.x + (selected.width - prepared[index].labelWidth) / 2, y: selected.y, width: prepared[index].labelWidth, height: labelHeight }
-    let badgeY = selected.y + labelHeight + gap / 2
+    const alignedX = (width: number) => selected.x + (selected.align === 'left' ? 0 : selected.align === 'right' ? selected.width - width : (selected.width - width) / 2)
+    node.label = { x: alignedX(prepared[index].labelWidth), y: selected.above ? selected.y + selected.height - labelHeight : selected.y, width: prepared[index].labelWidth, height: labelHeight }
+    let badgeY = selected.above ? selected.y : selected.y + labelHeight + gap
     node.badges = badgeRows[index].flatMap(row => {
       const height = Math.max(...row.map(badge => badge.height))
-      let badgeX = selected.x + (selected.width - rowWidth(row)) / 2
+      let badgeX = alignedX(rowWidth(row))
       const placed = row.map(badge => {
         const box = { x: badgeX, y: badgeY + (height - badge.height) / 2, width: badge.width, height: badge.height }
-        badgeX += badge.width + gap / 3
+        badgeX += badge.width + gap
         return { ...badge, box }
       })
-      badgeY += height + gap / 3
+      badgeY += height + gap
       return placed
     })
   }

@@ -1,5 +1,6 @@
 import type { Coordinate, Scenario, ScenarioRoute } from '../types'
 import type { Theme } from './theme'
+import { textBoxPosition } from './textLayout'
 
 /**
  * 노선 이미지 내보내기(#65): 공유용 카드 PNG 의 크기·배치·글자를 계산하고 2D 캔버스에 그린다.
@@ -50,6 +51,8 @@ export type CardLayout = {
   top: Rect; map: Rect; bottom: Rect
   titleSize: number; metaSize: number; footerSize: number; attributionSize: number; labelSize: number
   hasSubtitle: boolean
+  gap: number; sectionGap: number; textX: number; legendRowHeight: number
+  title: Rect; subtitle: Rect | null; routeLegend: Rect; footer: Rect; attribution: Rect
   /** 지도 캡처 해상도(CSS px 당 화면 px). 선 굵기·역명 크기가 카드 크기에 비례해 읽히게 한다. */
   pixelRatio: number
 }
@@ -63,16 +66,25 @@ export function cardLayout(width: number, height: number, legendRows = 0, hasSub
   const metaSize = r(22)
   const footerSize = r(19)
   const attributionSize = Math.max(11, r(15))
-  const subtitleHeight = hasSubtitle ? r(8) + Math.round(metaSize * 1.45) : 0
-  const topHeight = pad + Math.round(titleSize * 1.25) + subtitleHeight + r(22) + legendRows * Math.ceil(metaSize * 1.5)
-  const bottomHeight = r(22) + Math.round(footerSize * 1.45) + r(6) + Math.round(attributionSize * 1.45) + r(26)
+  const gap = Math.max(4, r(8)), sectionGap = gap * 2
+  const textX = pad + Math.max(6, r(12)) + sectionGap
+  const title = { x: textX, y: pad, width: width - textX - pad, height: Math.ceil(titleSize * 1.25) }
+  const subtitle = hasSubtitle ? { x: textX, y: title.y + title.height + gap, width: title.width, height: Math.ceil(metaSize * 1.25) } : null
+  const headerEnd = subtitle ? subtitle.y + subtitle.height : title.y + title.height
+  const legendRowHeight = Math.ceil(Math.max(12, Math.round(metaSize * .85)) * 1.25)
+  const routeLegend = { x: pad, y: headerEnd + (legendRows ? gap : 0), width: width - pad * 2, height: legendRows * legendRowHeight }
+  const topHeight = routeLegend.y + routeLegend.height + sectionGap
+  const bottomHeight = sectionGap + Math.ceil(footerSize * 1.25) + gap + Math.ceil(attributionSize * 1.25) + pad
   const map = { x: pad, y: topHeight, width: width - pad * 2, height: Math.max(1, height - topHeight - bottomHeight) }
+  const footer = { x: pad, y: map.y + map.height + sectionGap, width: width - pad * 2, height: Math.ceil(footerSize * 1.25) }
+  const attribution = { x: pad, y: footer.y + footer.height + gap, width: footer.width, height: Math.ceil(attributionSize * 1.25) }
   return {
     width, height, unit, pad, radius: r(22),
     top: { x: 0, y: 0, width, height: topHeight },
     map,
     bottom: { x: 0, y: map.y + map.height, width, height: height - map.y - map.height },
     titleSize, metaSize, footerSize, attributionSize, hasSubtitle, labelSize: Math.max(12, r(19)),
+    gap, sectionGap, textX, legendRowHeight, title, subtitle, routeLegend, footer, attribution,
     pixelRatio: Math.min(4, Math.max(1, Math.round(unit * 2 * 100) / 100)),
   }
 }
@@ -223,11 +235,11 @@ export type CardLegend = { id: string; name: string; color: string }
 export type PlacedLegend = CardLegend & { x: number; row: number; width: number }
 
 /** 모든 노선명을 남겨 줄바꿈하는 색상 범례. 이름이 한 줄에도 안 맞으면 설명과 함께 중단한다. */
-export function cardLegendLayout(items: CardLegend[], width: number, fontSize: number, measure: (text: string) => number): { items: PlacedLegend[]; rows: number } {
-  const chip = fontSize * 1.1, gap = fontSize * .7, itemGap = fontSize * 1.5
+export function cardLegendLayout(items: CardLegend[], width: number, fontSize: number, measure: (text: string) => number, spacing?: { markerSpace: number; itemGap: number }): { items: PlacedLegend[]; rows: number } {
+  const markerSpace = spacing?.markerSpace ?? fontSize * 1.8, itemGap = spacing?.itemGap ?? fontSize * 1.5
   let x = 0, row = 0
   const placed = items.map(item => {
-    const itemWidth = Math.ceil(measure(item.name)) + chip + gap
+    const itemWidth = Math.ceil(measure(item.name)) + markerSpace
     if (itemWidth > width) throw Error('노선 이름이 범례에 맞지 않습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
     if (x && x + itemWidth > width) { row++; x = 0 }
     const result = { ...item, x, row, width: itemWidth }
@@ -250,34 +262,34 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
 
   // 위 띠: 노선색 막대 + 노선명(남산체) / 선택한 시나리오 이름(Pretendard)
   const chipWidth = Math.max(6, Math.round(12 * unit))
-  const titleTop = pad
-  const titleBaseline = titleTop + Math.round(layout.titleSize * 1.02)
   ctx.fillStyle = info.color
   ctx.beginPath()
-  ctx.roundRect(pad, titleTop + Math.round(layout.titleSize * 0.12), chipWidth, Math.round(layout.titleSize * 1.0), chipWidth / 2)
+  ctx.roundRect(pad, layout.title.y + (layout.title.height - layout.titleSize) / 2, chipWidth, layout.titleSize, chipWidth / 2)
   ctx.fill()
-  const textX = pad + chipWidth + Math.round(16 * unit)
-  const textWidth = layout.width - textX - pad
+  const textWidth = layout.title.width
   ctx.fillStyle = colors.text
   ctx.font = `800 ${layout.titleSize}px ${CARD_FONTS.display}`
-  ctx.fillText(fitText(ctx, info.routeName.trim() || '이름 없는 노선', textWidth), textX, titleBaseline)
-  if (layout.hasSubtitle && cardMeta(info)) {
+  const title = fitText(ctx, info.routeName.trim() || '이름 없는 노선', textWidth)
+  const titlePosition = textBoxPosition(ctx, title, layout.title, layout.titleSize)
+  ctx.fillText(title, titlePosition.x, titlePosition.y)
+  if (layout.subtitle && cardMeta(info)) {
     ctx.fillStyle = colors.muted
     ctx.font = `600 ${layout.metaSize}px ${CARD_FONTS.body}`
-    ctx.fillText(fitText(ctx, cardMeta(info), textWidth), textX, titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25))
+    const subtitle = fitText(ctx, cardMeta(info), textWidth), position = textBoxPosition(ctx, subtitle, layout.subtitle, layout.metaSize)
+    ctx.fillText(subtitle, position.x, position.y)
   }
 
   if (extras.legend?.length) {
     const legendSize = Math.max(12, Math.round(layout.metaSize * .85))
-    const subtitleOffset = layout.hasSubtitle ? Math.round(8 * unit) + Math.round(layout.metaSize * 1.25) : 0
-    const startY = titleBaseline + subtitleOffset + Math.ceil(layout.metaSize * 1.5)
     ctx.font = `700 ${legendSize}px ${CARD_FONTS.body}`
     for (const item of extras.legend) {
-      const x = pad + item.x, y = startY + item.row * Math.ceil(layout.metaSize * 1.5)
+      const x = pad + item.x, row = { x: layout.textX + item.x, y: layout.routeLegend.y + item.row * layout.legendRowHeight, width: item.width - (layout.textX - pad), height: layout.legendRowHeight }
       ctx.fillStyle = item.color
-      ctx.fillRect(x, y - legendSize * .55, legendSize * 1.1, Math.max(3, legendSize * .24))
+      const markHeight = Math.max(3, legendSize * .24)
+      ctx.fillRect(x, row.y + (row.height - markHeight) / 2, layout.textX - pad - layout.gap, markHeight)
       ctx.fillStyle = colors.text
-      ctx.fillText(item.name, x + legendSize * 1.8, y)
+      const position = textBoxPosition(ctx, item.name, row, legendSize)
+      ctx.fillText(item.name, position.x, position.y)
     }
   }
 
@@ -312,21 +324,24 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   }
 
   // 아래 띠: 사이트 이름과 주소, 필수 저작자 표시.
-  const footerBaseline = layout.bottom.y + Math.round(22 * unit) + Math.round(layout.footerSize * 1.05)
-  const footerWidth = layout.width - pad * 2
+  const footerWidth = layout.footer.width
   ctx.font = `700 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.text
   const siteName = fitText(ctx, SITE_NAME, footerWidth)
-  ctx.fillText(siteName, pad, footerBaseline)
-  const urlX = pad + ctx.measureText(siteName).width + Math.round(10 * unit)
+  const footerPosition = textBoxPosition(ctx, `${siteName} ${SITE_URL}`, layout.footer, layout.footerSize)
+  ctx.fillText(siteName, textBoxPosition(ctx, siteName, layout.footer, layout.footerSize).x, footerPosition.y)
+  const urlX = pad + ctx.measureText(siteName).width + layout.gap
   ctx.font = `600 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.muted
-  ctx.fillText(fitText(ctx, SITE_URL, Math.max(0, pad + footerWidth - urlX)), urlX, footerBaseline)
+  const url = fitText(ctx, SITE_URL, Math.max(0, pad + footerWidth - urlX))
+  ctx.fillText(url, textBoxPosition(ctx, url, { ...layout.footer, x: urlX }, layout.footerSize).x, footerPosition.y)
   ctx.font = `500 ${layout.attributionSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.faint
   // 출처는 줄이지 않는다: 폭이 모자라면 글자를 작게 해서라도 전부 넣는다.
   const attribution = extras.attribution ?? MAP_ATTRIBUTION
   const attributionWidth = ctx.measureText(attribution).width
-  if (attributionWidth > layout.width - pad * 2) ctx.font = `500 ${Math.max(8, Math.floor(layout.attributionSize * (layout.width - pad * 2) / attributionWidth))}px ${CARD_FONTS.body}`
-  ctx.fillText(attribution, pad, footerBaseline + Math.round(6 * unit) + Math.round(layout.attributionSize * 1.3))
+  const attributionSize = attributionWidth > layout.attribution.width ? Math.max(8, Math.floor(layout.attributionSize * layout.attribution.width / attributionWidth)) : layout.attributionSize
+  ctx.font = `500 ${attributionSize}px ${CARD_FONTS.body}`
+  const attributionPosition = textBoxPosition(ctx, attribution, layout.attribution, attributionSize)
+  ctx.fillText(attribution, attributionPosition.x, attributionPosition.y)
 }

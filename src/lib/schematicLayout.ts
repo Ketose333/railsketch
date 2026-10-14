@@ -4,17 +4,18 @@ import type { Baseline } from './baseline'
 import type { Rect } from './routeImage'
 import { schematicLineDisplayName, type NamedLine } from './lineDisplayName'
 import { stationComplexLineIds } from './stationComplexes'
+import { centerSingleSchematic, schematicSpacing, singleStationExtent } from './schematicSpacing'
 
 /** filled: 공식색 또는 같은 계통 준용색이 있어 배지를 그 색으로 채운다. official 은 출처 문서가 그 노선을 직접 지정한 색인지만 뜻한다. */
 export type TransferBadge = { lineId: string; text: string; color: string; dashed: boolean; official: boolean; filled: boolean }
 export type PlacedBadge = TransferBadge & { box: Rect; lines: string[]; lineHeight: number; shape: 'circle' | 'pill' }
 export type SchematicStop = { station: ScenarioStation; x: number; y: number; label: Rect; badges: PlacedBadge[] }
-export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; radius: number; transferRadius: number; lineWidth: number; fontSize: number; badgeSize: number; legend: Rect }
+export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; radius: number; transferRadius: number; lineWidth: number; fontSize: number; badgeSize: number; legend: Rect; turns?: { left: number; right: number } }
 
 /** 기호와 축척 안내는 노선·역명 영역 아래 한 줄에 따로 둔다. */
 export function schematicAreas(area: Rect, fontSize: number): { content: Rect; legend: Rect } {
-  const height = Math.ceil(fontSize * 2.8)
-  return { content: { ...area, height: Math.max(1, area.height - height) }, legend: { x: area.x, y: area.y + area.height - height, width: area.width, height } }
+  const { gap, inset, legendHeight } = schematicSpacing(fontSize)
+  return { content: { x: area.x + inset, y: area.y + inset, width: Math.max(1, area.width - inset * 2), height: Math.max(1, area.height - inset * 2 - gap - legendHeight) }, legend: { x: area.x + inset, y: area.y + area.height - inset - legendHeight, width: Math.max(1, area.width - inset * 2), height: legendHeight } }
 }
 
 /** 저장 순서는 보존하고 선 위 정차역만 along 순서로 읽는다. */
@@ -63,7 +64,8 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const radius = Math.max(4, fontSize * .25)
   const lineWidth = Math.max(4, fontSize * .28)
   const transferRadius = Math.max(7, radius * 1.7)
-  const gap = Math.max(12, fontSize * .8)
+  const { gap, labelHeight } = schematicSpacing(fontSize)
+  const maxExtent = singleStationExtent(transferRadius, true)
   const exportedLineIds = new Set(stations.flatMap(station => {
     const connected = baseline.stations.find(item => item.id === station.connectsToStationId)
     return connected ? stationComplexLineIds(connected, baseline.stations) : []
@@ -76,8 +78,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const slotWidth = contentWidth + gap * 2
   const maxColumns = Math.min(stations.length, Math.floor(area.width / slotWidth))
   if (maxColumns < 2) throw Error('역명이 너무 길어 노선도에 담을 수 없습니다. 이름을 줄이거나 더 큰 이미지 크기를 선택해 주세요.')
-  const labelHeight = Math.ceil(fontSize * 1.4)
-  const lineHeight = Math.ceil(badgeSize * 1.35)
+  const lineHeight = Math.ceil(badgeSize * 1.3)
   const prepareBadges = (columns: number) => prepared.map(stop => stop.badges.map(badge => {
     const lines = /^\d+$/.test(badge.text) ? [badge.text] : wrapBadgeText(badge.text, area.width / columns - gap * 2 - badgeSize, text => measure(text, badgeSize))
     const width = Math.ceil(lines.reduce((maximum, line) => Math.max(maximum, measure(line, badgeSize)), 0)) + badgeSize
@@ -91,8 +92,8 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const rows: typeof badges[] = []
     let row: typeof badges = [], width = 0
     for (const badge of badges) {
-      if (row.length && width + gap / 3 + badge.width > available) { rows.push(row); row = []; width = 0 }
-      width += (row.length ? gap / 3 : 0) + badge.width
+      if (row.length && width + gap + badge.width > available) { rows.push(row); row = []; width = 0 }
+      width += (row.length ? gap : 0) + badge.width
       row.push(badge)
     }
     if (row.length) rows.push(row)
@@ -101,7 +102,10 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   // 역명과 배지가 들어가면 한 줄을 우선한다. 폭이 부족한 긴 노선만 다음 행으로 접는다.
   let columns = maxColumns
   let wrapped = prepareBadges(columns)
-  const rowHeight = (badges: typeof wrapped) => transferRadius * 2 + gap * 3 + labelHeight + badges.reduce((maximum, items) => Math.max(maximum, badgeRows(items, columns).reduce((height, row) => height + Math.max(...row.map(item => item.height)) + gap / 3, 0)), 0)
+  const rowHeight = (badges: typeof wrapped) => maxExtent * 2 + gap * 3 + labelHeight + badges.reduce((maximum, items) => {
+    const rows = badgeRows(items, columns)
+    return Math.max(maximum, rows.reduce((height, row) => height + Math.max(...row.map(item => item.height)), 0) + Math.max(0, rows.length - 1) * gap)
+  }, 0)
   let slotHeight = rowHeight(wrapped)
   while (columns > 2 && Math.ceil(stations.length / columns) * slotHeight > area.height) {
     columns--
@@ -116,22 +120,25 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const row = Math.floor(index / columns)
     const column = row % 2 === 0 ? index % columns : columns - 1 - index % columns
     const x = area.x + stepX * (column + .5)
-    const y = startY + row * slotHeight + gap + labelHeight + transferRadius
-    const label = { x: x - stop.width / 2, y: y - transferRadius - gap / 2 - labelHeight, width: stop.width, height: labelHeight }
-    let badgeY = y + transferRadius + gap
+    const y = startY + row * slotHeight + gap + labelHeight + maxExtent
+    const linked = !!stop.station.connectsToStationId || !!stop.station.interchangeId
+    const extent = singleStationExtent(linked ? transferRadius : radius, linked)
+    const label = { x: x - stop.width / 2, y: y - extent - gap - labelHeight, width: stop.width, height: labelHeight }
+    let badgeY = y + extent + gap
     const badges = badgeRows(wrapped[index], columns).flatMap(row => {
-      const rowWidth = row.reduce((width, badge) => width + badge.width, 0) + (row.length - 1) * gap / 3
+      const rowWidth = row.reduce((width, badge) => width + badge.width, 0) + (row.length - 1) * gap
       const rowHeight = Math.max(...row.map(badge => badge.height))
       let badgeX = x - rowWidth / 2
       const placed = row.map(badge => {
         const box = { x: badgeX, y: badgeY + (rowHeight - badge.height) / 2, width: badge.width, height: badge.height }
-        badgeX += badge.width + gap / 3
+        badgeX += badge.width + gap
         return { ...badge, box }
       })
-      badgeY += rowHeight + gap / 3
+      badgeY += rowHeight + gap
       return placed
     })
     return { station: stop.station, x, y, label, badges }
   })
-  return { stops, excluded: route.stations.length - stations.length, columns, rows, radius, transferRadius, lineWidth, fontSize, badgeSize, legend }
+  const turns = { left: area.x + (lineWidth + 1.5) / 2, right: area.x + area.width - (lineWidth + 1.5) / 2 }
+  return centerSingleSchematic({ stops, excluded: route.stations.length - stations.length, columns, rows, radius, transferRadius, lineWidth, fontSize, badgeSize, legend, turns }, area)
 }
