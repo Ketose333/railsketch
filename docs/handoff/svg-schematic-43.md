@@ -29,3 +29,10 @@
 - 실제 화면: 서울 도심 전체망1200×675, 단일노선1080×1350, 반대 방향/흰색 공유망 라이트1080×1080를 SVG/PNG로 저장했다. 3종 모두 실제 벡터·XML 안전성과 PNG 치수 일치 확인. 최종 전체망 SVG는 path26·circle24·text15, 351,678bytes, 내장 폰트7개 모두 loaded·OFL metadata 포함. 시청 우회 제거·선과 원 정렬·글꼴·출처·색상을 눈으로 확인했다.
 - UI1920×1080·390×844: 노선도 기본 SVG·PNG 선택·저장 명칭과 버튼·대화상자 폭366.6px/가로 넘침 없음 확인. SVG의 file: URL은 브라우저 정책으로 차단돼 이번 검수 파일6개만 읽는 loopback 서버로 직접 열었다. 첫 helper favicon404는 검수 서버 요청이며 editor 오류0/기존wood-pattern경고1. 최종 SVG는 외부 이미지·script·event·foreignObject0. 작업 브라우저·Vite5173·검수5174 서버 종료 및 리스너 없음 확인.
 - 예시·PNG·SVG·모바일 캡처는 저장소 외부 작업 폴더에 보존했다. 기존 백업과 디렉터리는 삭제하지 않았다.
+
+## 병합·배포 완료 (2026-10-15)
+
+- 구현 `5c7f13cb079afad6acb5e25b3dc527f248f43ee9`, PR #44 squash `558d8e3716c2f19fbd2c7f835ee9253a099e414a`. GitHub verify는 구현 HEAD에서 SUCCESS(2m6s). 병합 직전 최신 main·깨끗한 트리·데이터/운영 설정 불변·자체/독립 P1 모두0·보안 잔존0 확인, G6 PASS. staged/commit 시크릿 스캔 PASS·발견0, Co-Authored-By 없음. 병합 후 검수 커밋과 main의 전체 파일 내용 일치 확인·이슈 #43 트러블슈팅 댓글 기록.
+- Cloudflare Pages main 배포14,443파일(신규2/재사용14,441), [버전 주소](https://183c5d95.railsketch.pages.dev), [안정 주소](https://railsketch.pages.dev). 두 주소 대문/편집기/출처·JS/CSS·폰트·worker·기준망/라우팅 JSON40응답 HTTP200·MIME·검수 dist 바이트 일치.
+- 안정 주소의 편집기에서 도심 예시를 가져와 SVG/PNG 저장 성공. SVG는 검수본과 완전 일치(351,678bytes, SHA256 de90bd163069bfecf7d1d6577ba2828d1170798813424314cf69af118d2e8e3c). PNG는 인코딩 바이트 일치 가정 검사가 실패해 실제 픽셀을 대조했고, 치수1200×675·배치·문구/기호가 같으며 가장자리 보간 차이만 확인했다(29,605픽셀, 최대 채널차13·평균0.069, 균일3×3영역 차이0). 출력 계약은 PNG 바이트 결정성을 요구하지 않는다. 프로덕션 PNG도 눈으로 검수했다.
+- 검수 브라우저와 로컬5173/5174 서버 종료. 최종 산출물은 저장소 외부 작업 폴더의 `railsketch-43-production.svg`·`railsketch-43-production.png`·`railsketch-43-mobile.png` 등에 보존. 브라우저 검수는 Chromium 범위다. 원본/기존 백업·다른 체크아웃을 보존한다.
