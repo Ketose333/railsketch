@@ -3,21 +3,18 @@ import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, 
 import type { SchematicLayout } from './schematicLayout'
 import { contrastTextColor } from './colorContrast'
 
-export const SCHEMATIC_ATTRIBUTION = '환승 정보: 기준망 자료 · © OpenStreetMap contributors'
-export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역', '거리 비례 아님']
+export const SCHEMATIC_ATTRIBUTION = '© OpenStreetMap contributors'
+export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역']
 export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(238, 241, 246, 0.45)' : 'rgba(17, 24, 39, 0.30)'
 
-/** RailSketch의 일반역·명시 환승역 기호와 축척 안내. 공식 운영기관의 로고나 글꼴은 사용하지 않는다. */
+/** RailSketch의 일반역·명시 환승역 기호. */
 export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, theme: Theme, fontSize: number, color: string) {
   const colors = CARD_THEME[theme], size = Math.max(12, Math.round(fontSize * .8))
   const normalRadius = Math.max(3.5, size * .23), transferRadius = Math.max(6, size * .4)
   ctx.font = `600 ${size}px ${CARD_FONTS.body}`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  const note = SCHEMATIC_LEGEND_TEXTS[2]
-  const symbolsWidth = SCHEMATIC_LEGEND_TEXTS.slice(0, 2).reduce((width, text) => width + transferRadius * 2 + size * .6 + ctx.measureText(text).width + size * 2, size)
-  const oneRow = symbolsWidth + ctx.measureText(note).width + size < area.width
-  const y = oneRow ? area.y + area.height / 2 : area.y + size
+  const y = area.y + area.height / 2
   let x = area.x + size
   for (const item of [{ text: '일반역', radius: normalRadius, stroke: color }, { text: '환승역', radius: transferRadius, stroke: colors.text }]) {
     ctx.beginPath()
@@ -34,9 +31,6 @@ export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, t
     ctx.fillText(item.text, x + transferRadius * 2 + size * .6, y)
     x += transferRadius * 2 + size * .6 + ctx.measureText(item.text).width + size * 2
   }
-  ctx.textAlign = 'right'
-  ctx.fillText(note, area.x + area.width - size, oneRow ? y : area.y + area.height - size * .7)
-  ctx.textAlign = 'left'
 }
 
 /** 글자의 실제 잉크 영역을 배지 중심에 둔다. 실측 값이 없는 캔버스는 전진 폭과 글꼴 크기를 쓴다. */

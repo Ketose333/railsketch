@@ -108,7 +108,8 @@ describe('schematic rendering (#75)', () => {
     expect(fills.at(-1)).toBe('#ffffff')
     expect(fake.drawImage).not.toHaveBeenCalled()
     expect(fake.arc).toHaveBeenCalledTimes(5)
-    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역', '거리 비례 아님']))
+    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역']))
+    expect(texts.some(text => /거리 비례 아님|환승 정보:|기준망 자료|역 \d+개|약 .*km/.test(text))).toBe(false)
     const extra = Array.from({ length: 4 }, (_, index) => ({ ...route.stations[1], id: `extra${index}`, along: { segment: 0, t: .2 + index * .15 } }))
     const narrow = { ...card, map: { ...card.map, width: 160 } }
     const turns = schematicLayout({ ...route, stations: extra }, { lines: [], stations: [] }, narrow.map, narrow.labelSize, text => [...text].length * 10)

@@ -26,7 +26,7 @@ const request = (): ExportRequest => {
   return { scenario, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, visible: { operating: true, construction: true, approved: true, basic_plan: true, network_plan: true, concept: true }, soloLineId: null, theme: 'light', preset: 'x', viewport: { width: 1200, height: 675 }, includeBaseline: true, includeScenarioName: true }
 }
 it.each(['all', 'selected', 'hidden'] as const)('지도 PNG는 %s 역명 모드를 반영하고 카드 제목은 남긴다', async stationNameMode => {
-  const ctx = { drawImage() {}, measureText: () => ({ width: 12 }) }
+  const ctx = { drawImage() {}, setTransform() {}, measureText: () => ({ width: 12 }) }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['png'])))
   const result = await exportRouteImage({ ...request(), stationNameMode, selectedStationIndex: 1 })
@@ -37,7 +37,7 @@ it.each(['all', 'selected', 'hidden'] as const)('지도 PNG는 %s 역명 모드�
   expect(capturedStyle.layers[0]).toMatchObject({ layout: { 'text-field': stationNameMode === 'hidden' ? '' : '{name}', 'icon-image': 'road' } })
 })
 it('노선도 PNG는 지도 텍스트 숨김과 독립적으로 모든 정차역 이름을 유지한다', async () => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: () => ({ width: 12 }) } as unknown as CanvasRenderingContext2D)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ setTransform() {}, drawImage() {}, measureText: () => ({ width: 12 }) } as unknown as CanvasRenderingContext2D)
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['png'])))
   await exportRouteImage({ ...request(), mode: 'schematic', stationNameMode: 'hidden' })
   expect(vi.mocked(drawSchematicCard).mock.calls[0][4].stops.map(stop => stop.station.name)).toEqual(['처음', '마지막'])

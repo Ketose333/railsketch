@@ -28,7 +28,7 @@ afterEach(() => vi.restoreAllMocks())
 for (const theme of ['dark', 'light'] as const) {
   it(`exports refreshed route-colored stops with hollow off-line stations and unchanged baseline markers (${theme})`, async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ version: 8, sources: {}, layers: [] })))
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn(), setTransform: vi.fn() } as unknown as CanvasRenderingContext2D)
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['PNG'], { type: 'image/png' })))
     const request: ExportRequest = {
       preset: 'x', viewport: { width: 1200, height: 675 }, theme, includeBaseline: true, includeScenarioName: false, soloLineId: null,

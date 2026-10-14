@@ -49,12 +49,13 @@ export type CardLayout = {
   width: number; height: number; unit: number; pad: number; radius: number
   top: Rect; map: Rect; bottom: Rect
   titleSize: number; metaSize: number; footerSize: number; attributionSize: number; labelSize: number
+  hasSubtitle: boolean
   /** 지도 캡처 해상도(CSS px 당 화면 px). 선 굵기·역명 크기가 카드 크기에 비례해 읽히게 한다. */
   pixelRatio: number
 }
 
-/** 카드 배치: 위 띠(노선명·색·역 수·연장) / 지도 / 아래 띠(사이트·고지·지도 출처). 모든 값은 정수 px. */
-export function cardLayout(width: number, height: number, legendRows = 0): CardLayout {
+/** 카드 배치: 위 띠(노선명·색·선택한 부제) / 지도 / 아래 띠(사이트·지도 출처). 모든 값은 정수 px. */
+export function cardLayout(width: number, height: number, legendRows = 0, hasSubtitle = true): CardLayout {
   const unit = Math.sqrt(width * height) / 1000
   const r = (value: number) => Math.round(value * unit)
   const pad = r(40)
@@ -62,7 +63,8 @@ export function cardLayout(width: number, height: number, legendRows = 0): CardL
   const metaSize = r(22)
   const footerSize = r(19)
   const attributionSize = Math.max(11, r(15))
-  const topHeight = pad + Math.round(titleSize * 1.25) + r(8) + Math.round(metaSize * 1.45) + r(22) + legendRows * Math.ceil(metaSize * 1.5)
+  const subtitleHeight = hasSubtitle ? r(8) + Math.round(metaSize * 1.45) : 0
+  const topHeight = pad + Math.round(titleSize * 1.25) + subtitleHeight + r(22) + legendRows * Math.ceil(metaSize * 1.5)
   const bottomHeight = r(22) + Math.round(footerSize * 1.45) + r(6) + Math.round(attributionSize * 1.45) + r(26)
   const map = { x: pad, y: topHeight, width: width - pad * 2, height: Math.max(1, height - topHeight - bottomHeight) }
   return {
@@ -70,7 +72,7 @@ export function cardLayout(width: number, height: number, legendRows = 0): CardL
     top: { x: 0, y: 0, width, height: topHeight },
     map,
     bottom: { x: 0, y: map.y + map.height, width, height: height - map.y - map.height },
-    titleSize, metaSize, footerSize, attributionSize, labelSize: Math.max(12, r(19)),
+    titleSize, metaSize, footerSize, attributionSize, hasSubtitle, labelSize: Math.max(12, r(19)),
     pixelRatio: Math.min(4, Math.max(1, Math.round(unit * 2 * 100) / 100)),
   }
 }
@@ -139,7 +141,6 @@ export function routeBounds(coordinates: Coordinate[], stations: Coordinate[] = 
 
 export const SITE_NAME = '레일스케치'
 export const SITE_URL = 'railsketch.pages.dev'
-export const DISCLAIMER = '가상 노선이며 공식 계획이 아닙니다'
 /** 지도 출처(ODbL·OpenFreeMap 조건). 카드에는 언제나 그린다. */
 export const MAP_ATTRIBUTION = '© OpenStreetMap contributors, OpenFreeMap © OpenMapTiles'
 
@@ -155,9 +156,9 @@ export const CARD_THEME = {
 
 export type CardInfo = { routeName: string; color: string; stationCount: number; lengthKm: number; scenarioName?: string | null; routeCount?: number; excludedStationCount?: number; excludedRouteCount?: number }
 
-/** 위 띠 둘째 줄: 역 수 · 연장 · (시나리오 이름). */
+/** 부제에는 사용자가 선택한 시나리오 이름만 표시한다. 통계·기술 안내는 출력하지 않는다. */
 export function cardMeta(info: CardInfo): string {
-  return [info.routeCount === undefined ? null : `노선 ${info.routeCount.toLocaleString('ko-KR')}개`, `역 ${info.stationCount.toLocaleString('ko-KR')}개`, formatKm(info.lengthKm), info.excludedStationCount ? `선 밖 역 ${info.excludedStationCount}개 제외` : null, info.excludedRouteCount ? `정차역 부족 노선 ${info.excludedRouteCount}개 제외` : null, info.scenarioName?.trim() ? `시나리오 ${info.scenarioName.trim()}` : null].filter(Boolean).join(', ')
+  return info.scenarioName?.trim() ?? ''
 }
 
 /** 2D 캔버스에서 쓰는 메서드만 모은 형(테스트에서는 기록용 가짜를 넣는다). */
@@ -245,7 +246,7 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
 
-  // 위 띠: 노선색 막대 + 노선명(남산체) / 역 수 · 연장 · 시나리오(Pretendard)
+  // 위 띠: 노선색 막대 + 노선명(남산체) / 선택한 시나리오 이름(Pretendard)
   const chipWidth = Math.max(6, Math.round(12 * unit))
   const titleTop = pad
   const titleBaseline = titleTop + Math.round(layout.titleSize * 1.02)
@@ -258,13 +259,16 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   ctx.fillStyle = colors.text
   ctx.font = `800 ${layout.titleSize}px ${CARD_FONTS.display}`
   ctx.fillText(fitText(ctx, info.routeName.trim() || '이름 없는 노선', textWidth), textX, titleBaseline)
-  ctx.fillStyle = colors.muted
-  ctx.font = `600 ${layout.metaSize}px ${CARD_FONTS.body}`
-  ctx.fillText(fitText(ctx, cardMeta(info), textWidth), textX, titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25))
+  if (layout.hasSubtitle && cardMeta(info)) {
+    ctx.fillStyle = colors.muted
+    ctx.font = `600 ${layout.metaSize}px ${CARD_FONTS.body}`
+    ctx.fillText(fitText(ctx, cardMeta(info), textWidth), textX, titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25))
+  }
 
   if (extras.legend?.length) {
     const legendSize = Math.max(12, Math.round(layout.metaSize * .85))
-    const startY = titleBaseline + Math.round(8 * unit) + Math.round(layout.metaSize * 1.25) + Math.ceil(layout.metaSize * 1.5)
+    const subtitleOffset = layout.hasSubtitle ? Math.round(8 * unit) + Math.round(layout.metaSize * 1.25) : 0
+    const startY = titleBaseline + subtitleOffset + Math.ceil(layout.metaSize * 1.5)
     ctx.font = `700 ${legendSize}px ${CARD_FONTS.body}`
     for (const item of extras.legend) {
       const x = pad + item.x, y = startY + item.row * Math.ceil(layout.metaSize * 1.5)
@@ -305,22 +309,17 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
     }
   }
 
-  // 아래 띠: 첫 줄 왼쪽에 사이트 이름과 주소, 오른쪽에 고지. 둘째 줄에 지도 출처(언제나).
+  // 아래 띠: 사이트 이름과 주소, 필수 저작자 표시.
   const footerBaseline = layout.bottom.y + Math.round(22 * unit) + Math.round(layout.footerSize * 1.05)
-  const half = (layout.width - pad * 2 - Math.round(16 * unit)) / 2
+  const footerWidth = layout.width - pad * 2
   ctx.font = `700 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.text
-  const siteName = fitText(ctx, SITE_NAME, half)
+  const siteName = fitText(ctx, SITE_NAME, footerWidth)
   ctx.fillText(siteName, pad, footerBaseline)
   const urlX = pad + ctx.measureText(siteName).width + Math.round(10 * unit)
   ctx.font = `600 ${layout.footerSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.muted
-  ctx.fillText(fitText(ctx, SITE_URL, Math.max(0, pad + half - urlX)), urlX, footerBaseline)
-  ctx.textAlign = 'right'
-  ctx.font = `600 ${layout.footerSize}px ${CARD_FONTS.body}`
-  ctx.fillStyle = colors.muted
-  ctx.fillText(fitText(ctx, DISCLAIMER, half), layout.width - pad, footerBaseline)
-  ctx.textAlign = 'left'
+  ctx.fillText(fitText(ctx, SITE_URL, Math.max(0, pad + footerWidth - urlX)), urlX, footerBaseline)
   ctx.font = `500 ${layout.attributionSize}px ${CARD_FONTS.body}`
   ctx.fillStyle = colors.faint
   // 출처는 줄이지 않는다: 폭이 모자라면 글자를 작게 해서라도 전부 넣는다.

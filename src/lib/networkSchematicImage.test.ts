@@ -50,8 +50,8 @@ describe('whole network schematic PNG rendering', () => {
     expect(strokes).toEqual(expect.arrayContaining(['#ff1100', '#0011ff']))
     expect(arcs.filter(([x, y]) => x === hub.x && y === hub.y)).toHaveLength(3)
     expect(graph.radius).toBeGreaterThan(graph.normalRadius)
-    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역', '거리 비례 아님']))
-    expect(texts.some(text => text.includes('노선 2개, 역 4개'))).toBe(true)
+    expect(texts).toEqual(expect.arrayContaining(['일반역', '환승역']))
+    expect(texts.some(text => /거리 비례 아님|환승 정보:|기준망 자료|노선 \d+개|역 \d+개|약 .*km/.test(text))).toBe(false)
   })
 
   it('uses the routed geometry in the PNG instead of restoring a line through an independent station', () => {

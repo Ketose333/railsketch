@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardLayout, cardMeta, DISCLAIMER, drawRouteCard, exportBlockReason, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
+import { cardLayout, cardMeta, drawRouteCard, exportBlockReason, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
 import type { Coordinate } from '../types'
 
 /** 2D 캔버스 호출을 기록하는 가짜. 글자 폭은 글자 수 × 글꼴 크기 × 0.6 으로 어림한다. */
@@ -67,10 +67,11 @@ describe('route numbers and names (#65)', () => {
     expect(formatKm(0.04)).toBe('약 0.0km')
     expect(formatKm(1234.5)).toBe('약 1,235km')
   })
-  it('summarises stations, length and the optional scenario name', () => {
-    expect(cardMeta(info)).toBe('역 8개, 약 12.3km, 시나리오 강남 순환 구상')
-    expect(cardMeta({ ...info, scenarioName: null })).toBe('역 8개, 약 12.3km')
-    expect(cardMeta({ ...info, scenarioName: '   ' })).toBe('역 8개, 약 12.3km')
+  it('only shows the optional user scenario name without statistics or explanation prefixes', () => {
+    expect(cardMeta(info)).toBe('강남 순환 구상')
+    expect(cardMeta({ ...info, routeCount: 2, excludedRouteCount: 3, excludedStationCount: 9, scenarioName: '  강남 순환 구상  ' })).toBe('강남 순환 구상')
+    expect(cardMeta({ ...info, scenarioName: null })).toBe('')
+    expect(cardMeta({ ...info, scenarioName: '   ' })).toBe('')
   })
   it('builds a safe file name with the route and size', () => {
     expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 })).toBe('railsketch-가상-1호선-1200x675.png')
@@ -98,16 +99,16 @@ describe('route numbers and names (#65)', () => {
 })
 
 describe('card drawing (#65)', () => {
-  it('draws title, meta, map image and the site, disclaimer and attribution bands', () => {
+  it('draws user names, map image, site and full attribution without generated commentary', () => {
     const { ctx, texts, images } = recorder()
     const layout = cardLayout(1200, 675)
     drawRouteCard(ctx, layout, info, 'dark', {} as CanvasImageSource)
     const all = texts.map(item => item.text)
-    expect(all).toEqual(['가상 1호선', '역 8개, 약 12.3km, 시나리오 강남 순환 구상', SITE_NAME, SITE_URL, DISCLAIMER, MAP_ATTRIBUTION])
+    expect(all).toEqual(['가상 1호선', '강남 순환 구상', SITE_NAME, SITE_URL, MAP_ATTRIBUTION])
     expect(texts[3].x).toBeGreaterThan(texts[2].x)
     expect(texts[0].font).toMatch(/^800 \d+px 'Seoul Namsan'/)
     expect(texts[1].font).toMatch(/'Pretendard Variable'/)
-    expect(texts[4].align).toBe('right')
+    expect(texts[4].align).toBe('left')
     expect(images).toEqual([[layout.map.x, layout.map.y, layout.map.width, layout.map.height]])
     for (const item of texts.slice(2)) expect(item.y).toBeGreaterThan(layout.bottom.y)
     for (const item of texts.slice(2)) expect(item.y).toBeLessThan(layout.height)
@@ -123,8 +124,21 @@ describe('card drawing (#65)', () => {
       expect(attribution, `${width}x${height}`).toBeTruthy()
       expect(MAP_ATTRIBUTION).toContain('© OpenStreetMap contributors')
       expect(MAP_ATTRIBUTION).toContain('OpenFreeMap')
-      expect(texts.some(item => item.text === DISCLAIMER)).toBe(true)
+      expect(texts.some(item => /공식 계획이 아닙니다|거리 비례 아님|환승 정보:|노선 \d+개|역 \d+개/.test(item.text))).toBe(false)
+      expect(texts.some(item => item.text === SITE_URL)).toBe(true)
     }
+  })
+  it('omits the subtitle and reclaims its space while keeping line names above the map', () => {
+    const normal = cardLayout(1200, 675, 1)
+    const without = cardLayout(1200, 675, 1, false)
+    expect(without.map.y).toBeLessThan(normal.map.y)
+    expect(without.map.height).toBeGreaterThan(normal.map.height)
+    expect(without.bottom).toEqual(normal.bottom)
+    const { ctx, texts } = recorder()
+    drawRouteCard(ctx, without, { ...info, scenarioName: null, routeCount: 2 }, 'light', null, { legend: [{ id: 'line', name: '실제 사용자 노선명', color: '#123456', x: 0, row: 0, width: 200 }] })
+    expect(texts.map(item => item.text)).not.toContain('')
+    expect(texts.map(item => item.text).some(text => /노선 \d+개|역 \d+개|약 .*km|시나리오 /.test(text))).toBe(false)
+    expect(texts.find(item => item.text === '실제 사용자 노선명')!.y).toBeLessThan(without.map.y)
   })
   it('shortens very long route names with an ellipsis instead of overflowing', () => {
     const { ctx, texts } = recorder()

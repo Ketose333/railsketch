@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('schematic PNG export (#75)', () => {
   it('creates PNG without map fetch and counts only on-line stations', async () => {
     const fetcher = vi.spyOn(globalThis, 'fetch').mockRejectedValue(Error('타일 요청 금지'))
-    const ctx = { font: '', measureText: (text: string) => ({ width: [...text].length * 12 }) }
+    const ctx = { font: '', setTransform: vi.fn(), drawImage: vi.fn(), measureText: (text: string) => ({ width: [...text].length * 12 }) }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['PNG'], { type: 'image/png' })))
     const request: ExportRequest = { mode: 'schematic', preset: 'x', viewport: { width: 1366, height: 768 }, includeBaseline: false, includeScenarioName: true, soloLineId: 'hidden', theme: 'light', visible: { operating: false, construction: false, approved: false, basic_plan: false, network_plan: false, concept: false }, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null }, scenario: { schemaVersion: 1, id: 's', name: '시나리오', updatedAt: '', dataVersion: '', routes: [{ id: 'r', name: '시험', geometry: { type: 'LineString', coordinates: [[127, 37], [128, 38]] }, stations: [
