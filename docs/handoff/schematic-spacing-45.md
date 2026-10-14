@@ -26,3 +26,10 @@
 - UI1920×1080·390×844 형식/저장 확인, 모바일dialog366.6px·가로 넘침 없음. 콘솔 오류0. 기존wood-pattern 경고1과 임시 지도 캡처 때 외부 배경 스타일의 highway-shield/road_shield filter가 null을 숫자로 비교하는 경고3을 확인했다. 지도 PNG는 정상 저장·검수했으며 이번 여백 변경과 관련된 경고는 없다.
 - 검수 SVG 계측 첫 시도에서 XML document의 createElement가 SVG namespace를 사용해 canvas를 만들지 못했고, HTML namespace canvas로 계측을 보완했다. 앱 오류가 아니다. 작업 브라우저·Vite5173/검수5174 종료, 리스너 없음. 생성한 예시/JSON/캡처는 저장소 외부 작업 폴더에 보존했다.
 - CI·G6·병합·배포 결과는 완료 후 기록한다.
+
+## 병합·배포 완료
+
+- 구현 `4a6db5a2bff10e2ae6a5a73e428950c4501a2e76`, PR #46 squash `6d3c4bef170ad3e7ba8b88be379d0554c97b20ac`. 구현 HEAD에서 GitHub verify SUCCESS(1m49s). G6 PASS: 최신 main·깨끗한 트리·자체/독립 P1=0·기준망/운영 설정 불변·실제 출력 회귀/검사 확인. staged/commit 시크릿 스캔 PASS·발견0·Co-Authored-By 없음. 병합 main과 검수 커밋의 전체 파일 내용 일치 확인, 이슈 #45 트러블슈팅 기록.
+- Cloudflare Pages main 배포14,443파일(신규2/재사용14,441), [버전 주소](https://8b689fe9.railsketch.pages.dev), [안정 주소](https://railsketch.pages.dev). 두 주소의 대문/편집기/출처·JS/CSS·폰트·worker·기준망/라우팅 JSON40응답 HTTP200·MIME·검수 dist 바이트 일치.
+- 안정 편집기에서 도심 전체망 SVG/PNG 직접 저장 성공. SVG351,651bytes·SHA256 9afe6d344102e6767829c32b25f2a7ba8ba2d9f09164db2918dc3868e4344556가 6역 간격을 측정한 검수본과 완전 일치. PNG1200×675의 글자·여백·기호·선형을 눈으로 검수했다. 프로덕션 콘솔 오류0·기존wood-pattern1 경고. 검수는 Chromium 범위.
+- 프로덕션 검수 브라우저도 종료했다. 예시 `railsketch-45-production.svg`·`railsketch-45-production.png`, 단일/공유/접힌/지도/모바일 캡처와 기존 백업을 저장소 밖에 보존한다. 원격 작업 브랜치는 보존하고 병합된 로컬 작업 브랜치만 안전하게 정리한다.
