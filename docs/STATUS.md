@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `b834aee7`(2026-10-14), 14,443파일(신규7/재사용14,436), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://0b3dd4d9.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `02d23042`(2026-10-14), 14,443파일(신규2/재사용14,441), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://98cdea9d.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,308, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
@@ -17,6 +17,7 @@
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
+- #42 노선도 선·역 원 중심 정렬 (Closes #41). 전역 차선 오프셋이 단독 구간까지 이동시키던 원인을 제거하고 실제로 겹친 직선 부분만 색상 차선으로 분리했다. 역 원 바깥까지 직선 중심 접속 후 합류하며 부분 공유·반대 방향·동일 노선 재통과/회차·0/45/90도·역/역명/배지/경계 회피를 유지한다. 기존 배치·명시 환승·원본·색상·AA·PNG 규격은 보존했다. 끝점-only 검사에서 놓친 수직 hook을 실제 렌더 경로와 원 바깥 가시 접근 검사로 보강했다. 자체 테스트 좌표열 보완 후 메인 Vitest67파일840 PASS·1skip, 독립4파일31 PASS·보완 후1파일8 PASS 및 소규모 임의망100사례·3색/반대 방향/45도 공유 검증 PASS. 독립 P1/P2/P3 잔존0. Python136·TypeScript·기준망·라우팅·빌드·릴리스14,443파일·GitHub verify PASS, G1/G3.5/G6·커밋/푸시 전 시크릿 스캔 PASS. 실제 전체/단일/공유/세로/라이트/흰색 PNG4종을 검수했으며, 도심 단독 수평 접근5곳의 픽셀 중심 차이는 최대3.325px→0.094px로 감소했다. 콘솔 오류0, 기존wood-pattern경고1, 검수 서버·브라우저 종료. 구현 `74517606`, squash `02d23042`. Cloudflare 신규2/재사용14,441파일: [버전 배포](https://98cdea9d.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소 대문·편집기·출처·JS/CSS·폰트·worker·기준망/라우팅 JSON 총40응답 HTTP200·MIME·검수 빌드 바이트 일치 확인. 새 worktree·pokemon-trades 변경·백업 삭제·TaeyulBot 연동 없음.
 - #40 PNG 안내 축약과 안티에일리어싱 개선 (Closes #39). 거리 비례·환승 자료 설명·노선/역 수·연장 등 통계와 중복 가상노선 고지를 제거했다. 사용자 이름은 접두어 없이 선택적으로 표시하고 빈 부제 공간은 지도에 돌려준다. 필수 저작자·역/환승 기호·노선색은 유지한다. 선·기호·글자와 지도를 내부 긴 변4096px 이내 최대3배 정수 배율로 렌더하고 고품질 보간으로 한 번 축소하며 최종 PNG 규격·지도 CSS 범위·선 두께·역명 좌표를 보존한다. 성공·실패·취소의 캔버스 해제와 늦은 인코딩 결과 무시를 회귀 검사에 고정했다. 독립 P3 1건(계약 문서 충돌) 수정·재검토 후 잔존 P1/P2/P3 0. Vitest67파일836 PASS·1skip, 독립 변경 검사59 PASS, Python136 PASS, TypeScript·기준망·라우팅·빌드·릴리스14,443파일·GitHub verify PASS. G1/G3.5/G6와 커밋/푸시 전 시크릿 스캔 PASS. 화면에서 전체망 지도/노선도1200×675, 이름 없는 단일노선도1200×675·단일지도3840×1920 PNG4종의 문구·기호·가장자리·치수를 확인했고 콘솔 오류0, 기존 wood-pattern 경고1. 검수 서버와 브라우저 종료. 구현 `4908e888`, squash `b834aee7`. Cloudflare 신규7/재사용14,436파일: [버전 배포](https://0b3dd4d9.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소의 대문·편집기·출처·JS/CSS·폰트·worker·기준망/라우팅 JSON 총40응답에서 HTTP200·MIME·검수 빌드 바이트 일치를 확인했다. 새 worktree·pokemon-trades 변경·백업 삭제·TaeyulBot 연동 없음.
 - #38 앵커·환승 편집과 전체 노선망 내보내기 개선 (Closes #37). 선 중간 앵커 삽입 시 Bezier·도로 선형을 보존하고, 앵커 근처 역 배치·드래그와 두 제어점의 S자 곡선을 제공한다. 가상 노선 사이의 명시 환승역을 설정·해제하며 공동 이름·접속 앵커 이동, 역·노선 삭제의 연결 정리와 묶음 undo를 지원한다. 전체 가상망 지도·노선도 PNG, 노선색 범례와 공유역 중복 제거를 추가했다. 공식 TfL 자료를 웹 조사해 짧은 단일노선 한 줄, 전체망 직선·45°·90° 우선 연결과 우회, 일반역/환승역 기호·역명·범례·대비 외곽을 개선했다. 기존 schemaVersion1 자료와 기준망 ID/좌표/출처, 완료 PR의 UI를 보존한다. 독립 P2 3건·P3 총2건, 추가 자체 P2 1건 수정·재검토 후 잔존 P1/P2/P3 0. Vitest65파일820 PASS·1skip, 독립 양식59 PASS, Python136 PASS, TypeScript·빌드·기준망·라우팅·릴리스14,443파일·GitHub verify PASS. G1/G3.5/G6와 커밋/푸시 전 시크릿 스캔 PASS. 화면에서 서울 도심 두 노선 작성, 앵커·S자·환승 공동 이동/undo·저장/열기·JSON 왕복·역/노선 삭제 복원·모바일390px·선택/전체 PNG를 확인했다. 구현 `cbe71522`, squash `3584dc8f`. Cloudflare 프로덕션 신규3/재사용14,440파일: [버전 배포](https://a8abdfd9.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소의 대문·편집기·출처·JS/CSS·폰트·worker·기준망/라우팅 JSON 총38응답에서 HTTP200·MIME·검수 빌드 바이트 일치를 확인했다. 새 worktree·pokemon-trades 변경·백업 삭제·TaeyulBot 연동 없음.
 - #36 경고 그룹 불필요 안내 제거 (Closes #35). 위치가 있는 경고 그룹의 “첫 위치로 이동합니다. 목록을 펼쳐 다른 위치도 선택하세요.”를 제거하고 첫 위치 이동과 위치별 펼침 목록은 유지했다. 접근성·기능 회귀 테스트를 추가했다. 독립 리뷰 P1/P2/P3 잔존0. 대상 테스트23 PASS, Vitest60파일775 PASS·1skip, 빌드·릴리스 검증(14,443파일)·GitHub `verify` PASS. G1/G3.5/G6와 시크릿 스캔 PASS. Squash `4065a40f`. [버전 배포](https://f116ac4b.railsketch.pages.dev)와 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev)에서 대문·편집기·출처 HTTP200 및 HTML 빌드 바이트 일치, 편집기 스크립트 HTTP200·빌드 바이트 일치와 제거 문구 미포함을 확인했다.
@@ -36,7 +37,7 @@
 
 ## 원격 재구성 이전 기록
 
-- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #40이다.
+- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #42이다.
 
 ## 남은 작업
 - [ ] P1: 대표 실제 제안의 공식 CAD/GIS 선형·개정판·좌표계·이용 조건 확보 및 입력. 공개 지도 그림으로 임의 선형을 만들지 않음. 확보 경로는 docs/audit/proposal-planning-sources.md.
