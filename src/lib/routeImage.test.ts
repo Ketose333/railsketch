@@ -38,6 +38,18 @@ describe('route image presets', () => {
 })
 
 describe('card layout math', () => {
+  it.each([[1200, 675], [1080, 1350], [1080, 1080], [4096, 2048]])('uses shared gaps and matching outer whitespace in %ix%i', (width, height) => {
+    for (const subtitle of [false, true]) {
+      const card = cardLayout(width, height, 2, subtitle)
+      expect(card.title.y).toBe(card.pad)
+      expect(card.map.y - card.routeLegend.y - card.routeLegend.height).toBe(card.sectionGap)
+      expect(card.footer.y - card.map.y - card.map.height).toBe(card.sectionGap)
+      expect(card.attribution.y - card.footer.y - card.footer.height).toBe(card.gap)
+      expect(height - card.attribution.y - card.attribution.height).toBe(card.pad)
+      expect(card.routeLegend.y - card.title.y - card.title.height).toBe(card.gap)
+      expect(card).toEqual(cardLayout(width, height, 2))
+    }
+  })
   it.each([[1200, 675], [1080, 1350], [1080, 1080], [2732, 1536]])('stacks top band, map and bottom band exactly inside %ix%i', (width, height) => {
     const layout = cardLayout(width, height)
     expect(layout.top.y).toBe(0)
@@ -68,6 +80,8 @@ describe('route numbers and names', () => {
   })
   it('builds a safe file name with the route and size', () => {
     expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 })).toBe('railsketch-가상-1호선-1200x675.png')
+    expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 }, 'svg')).toBe('railsketch-가상-1호선-1200x675.svg')
+    expect(() => routeImageFilename('노선', { width: 1200, height: 675 }, 'html' as never)).toThrow('지원하지 않는 이미지 파일 형식')
     expect(routeImageFilename('a/b:c*?"<>|', { width: 1080, height: 1080 })).toBe('railsketch-a-b-c-1080x1080.png')
     expect(routeImageFilename('   ', { width: 1080, height: 1350 })).toBe('railsketch-route-1080x1350.png')
     expect(routeImageFilename('가'.repeat(80), { width: 1, height: 1 })).toBe(`railsketch-${'가'.repeat(40)}-1x1.png`)
@@ -92,15 +106,22 @@ describe('route numbers and names', () => {
 })
 
 describe('card drawing', () => {
+  it('draws route names, map image, site and full attribution without generated commentary', () => {
     const { ctx, texts, images } = recorder()
     const layout = cardLayout(1200, 675)
     drawRouteCard(ctx, layout, info, 'dark', {} as CanvasImageSource)
     const all = texts.map(item => item.text)
+    expect(all).toEqual(['가상 1호선', SITE_NAME, SITE_URL, MAP_ATTRIBUTION])
+    expect(texts[2].x).toBeGreaterThan(texts[1].x)
     expect(texts[0].font).toMatch(/^800 \d+px 'Seoul Namsan'/)
     expect(texts[1].font).toMatch(/'Pretendard Variable'/)
+    expect(texts[3].align).toBe('left')
     expect(images).toEqual([[layout.map.x, layout.map.y, layout.map.width, layout.map.height]])
+    for (const item of texts.slice(1)) expect(item.y).toBeGreaterThan(layout.bottom.y)
+    for (const item of texts.slice(1)) expect(item.y).toBeLessThan(layout.height)
     // 카드 문구에는 가운뎃점이나 대시를 쓰지 않는다.
     for (const text of all.slice(1)) expect(text).not.toMatch(/[·—–]/)
+    for (const item of texts.slice(0, 1)) expect(item.y).toBeLessThan(layout.map.y)
   })
   it('always draws the full map attribution, even on narrow cards and without a map image', () => {
     for (const [width, height] of [[1200, 675], [1080, 1350], [480, 960]]) {
@@ -114,10 +135,16 @@ describe('card drawing', () => {
       expect(texts.some(item => item.text === SITE_URL)).toBe(true)
     }
   })
+  it('ignores legacy subtitle options without reserving space and keeps line names above the map', () => {
     const normal = cardLayout(1200, 675, 1)
     const without = cardLayout(1200, 675, 1, false)
+    expect(without).toEqual(normal)
+    expect(cardLayout(1200, 675, 1, true)).toEqual(normal)
+    expect(normal.routeLegend.y).toBe(normal.title.y + normal.title.height + normal.gap)
     const { ctx, texts } = recorder()
+    drawRouteCard(ctx, without, { ...info, routeCount: 2 }, 'light', null, { legend: [{ id: 'line', name: '실제 사용자 노선명', color: '#123456', x: 0, row: 0, width: 200 }] })
     expect(texts.map(item => item.text)).not.toContain('')
+    expect(texts.map(item => item.text)).not.toContain(info.scenarioName)
     expect(texts.map(item => item.text).some(text => /노선 \d+개|역 \d+개|약 .*km|시나리오 /.test(text))).toBe(false)
     expect(texts.find(item => item.text === '실제 사용자 노선명')!.y).toBeLessThan(without.map.y)
   })

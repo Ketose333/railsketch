@@ -19,6 +19,8 @@ vi.mock('maplibre-gl', () => ({ Map: class {
 vi.mock('./theme', async original => ({ ...await original<typeof import('./theme')>(), fetchMapStyle: async () => ({ version: 8, sources: {}, layers: [{ id: 'road-names', type: 'symbol', source: 'x', layout: { 'text-field': '{name}', 'icon-image': 'road' } }] }) }))
 vi.mock('./routeImage', async original => ({ ...await original<typeof import('./routeImage')>(), drawRouteCard: vi.fn() }))
 vi.mock('./schematicImage', async original => ({ ...await original<typeof import('./schematicImage')>(), drawSchematicCard: vi.fn() }))
+vi.mock('./svgFonts', () => ({ embedSvgFonts: vi.fn(async () => []) }))
+vi.mock('./svgRaster', () => ({ drawSvgRaster: vi.fn(async () => {}) }))
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks() })
 const request = (): ExportRequest => {
   const scenario = blankScenario('fixture'); scenario.routes[0].geometry.coordinates = [[127, 37], [128, 38]]

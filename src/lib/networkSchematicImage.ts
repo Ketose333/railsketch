@@ -15,6 +15,7 @@ import type { Theme } from './theme'
     ctx.stroke()
   }
   ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
   }
   ctx.restore()
 }

@@ -1,12 +1,16 @@
 import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
+import { cardLayout, cardLegendLayout, CARD_FONTS, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { textFreeStyle, type StationNameMode } from './editorView'
 import { routeColor } from './scenario'
 import type { Coordinate, Scenario } from '../types'
 import { cardRasterMapSettings, cardRasterPoint, createCardRaster, downsampleCardRaster, releaseCardCanvas, smoothCardContext, type CardRaster } from './cardRaster'
+import { SvgScene } from './svgScene'
+import { embedSvgFonts } from './svgFonts'
+import { drawSvgRaster } from './svgRaster'
 
 /**
  * 노선 이미지 내보내기의 브라우저 부분: 화면 밖에 카드 지도 칸 크기의 임시 지도를 만들어 그 지도만
@@ -193,6 +197,7 @@ export function mapPointToImage(point: { x: number; y: number }, css: Size, imag
 /** 카드 글자에 쓰는 웹폰트(남산체 제목·Pretendard 본문)의 필요한 글자 조각을 받아 둔다. */
 export async function loadCardFonts(info: CardInfo, sizes: { title: number; body: number; label: number }, stationNames: string[] = []) {
   if (typeof document === 'undefined' || !document.fonts) return
+  const body = [SITE_NAME, SITE_URL, MAP_ATTRIBUTION, ...stationNames].join(' ')
   await Promise.allSettled([
     document.fonts.load(`800 ${sizes.title}px ${CARD_FONTS.display}`, info.routeName),
     ...[500, 600, 700].map(weight => document.fonts.load(`${weight} ${sizes.body}px ${CARD_FONTS.body}`, `${info.routeName} ${body}`)),
@@ -201,7 +206,10 @@ export async function loadCardFonts(info: CardInfo, sizes: { title: number; body
 }
 
 export type ExportRequest = {
+  /** @deprecated 기존 호출 호환용. 시나리오 이름은 이미지에 출력하지 않는다. */
+  includeScenarioName?: boolean
   scenario: Scenario; baseline: Baseline; visible: Visibility; soloLineId: string | null; theme: Theme
+  preset: PresetId; viewport: Size; includeBaseline: boolean; mode?: ExportMode; format?: ExportFormat; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
 }
 export type ExportResult = { blob: Blob; filename: string; size: Size }
 
@@ -219,20 +227,28 @@ async function rasterPng(raster: CardRaster, signal?: AbortSignal): Promise<Blob
 }
 
 /**
+ * 지도 PNG 또는 같은 벡터 장면의 노선도 SVG·PNG를 만든다. 실패하면 부분 이미지를 내지 않고 오류를 던진다.
  * signal 이 끊기면(취소·마감) 기다리던 단계에서 바로 멈추고 임시 지도를 정리한다.
  */
 export async function exportRouteImage(request: ExportRequest, signal?: AbortSignal): Promise<ExportResult> {
+  if (signal?.aborted) throw abortError(signal)
+  const format = request.format ?? 'png'
+  if (format !== 'png' && format !== 'svg') throw Error('지원하지 않는 이미지 형식입니다.')
+  if (format === 'svg' && request.mode !== 'schematic') throw Error('SVG는 노선도에서만 저장할 수 있습니다. 지도는 PNG를 선택해 주세요.')
   const scope = request.scope ?? 'route'
   let routes = exportScopeRoutes(request.scenario, scope)
   const route = routes[0]
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
+  let layout = cardLayout(size.width, size.height)
   const allStations = routes.flatMap(item => item.stations)
   const stationData = request.mode === 'schematic' ? null : cardMapStationData(request.scenario, scope, request.selectedStationIndex ?? null)
   const stationCount = stationData?.stations.length ?? allStations.length
   const prepareLegend = (ctx: CanvasRenderingContext2D): PlacedLegend[] => {
     const fontSize = Math.max(12, Math.round(layout.metaSize * .85))
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+    const legend = cardLegendLayout(routes.map(item => ({ id: item.id, name: item.name.trim() || '이름 없는 노선', color: routeColor(item) })), size.width - layout.pad * 2, fontSize, text => ctx.measureText(text).width, { markerSpace: layout.textX - layout.pad, itemGap: layout.sectionGap })
+    layout = cardLayout(size.width, size.height, legend.rows)
     if (layout.map.height < layout.labelSize * 6) throw Error('노선 범례가 많아 이 이미지 크기에 담을 수 없습니다. 고해상도 또는 세로 이미지 크기를 선택해 주세요.')
     return legend.items
   }
@@ -247,11 +263,22 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     } else info.stationCount = schematicStations(route).length
     const stops = routes.flatMap(item => schematicStations(item))
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
+    const measurement = document.createElement('canvas')
+    let raster: CardRaster | null = null
     try {
+      const native = measurement.getContext('2d')
+      if (!native) throw Error('이미지 캔버스를 만들지 못했습니다.')
+      const scene = new SvgScene(size, native), ctx = scene.context
       const legend = prepareLegend(ctx)
         return ctx.measureText(text).width
       }
+      const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
+      const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
+      releaseCardCanvas(measurement)
+      raster = createCardRaster(size)
+      await abortable(drawSvgRaster(svg, raster, signal), signal)
       const blob = await rasterPng(raster, signal)
+    } finally { releaseCardCanvas(measurement); releaseCardCanvas(raster?.canvas) }
   }
   const bounds = exportScopeBounds(request.scenario, scope)!
   const fetcher: typeof fetch = (input, init) => fetch(input, { ...init, signal })
