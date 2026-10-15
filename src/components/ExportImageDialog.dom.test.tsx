@@ -26,8 +26,9 @@ describe('export image dialog (#65)', () => {
     expect(presets).toEqual(['X(트위터)16:91200×675', '인스타그램 세로4:51080×1350', '정사각1:11080×1080', '고해상도현재 비율 2배2732×1536'])
     expect((host.querySelector('input[value="x"]') as HTMLInputElement).checked).toBe(true)
     const boxes = [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
-    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(흐리게)', true], ['시나리오 이름 표시', true]])
+    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(흐리게)', true]])
     expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true')
+    expect(host.textContent).not.toContain('시나리오 이름 표시')
   })
 
   it('sends the chosen preset and options', () => {
@@ -35,7 +36,7 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="instagram"]') as HTMLInputElement).click())
     act(() => (host.querySelectorAll('input[type="checkbox"]')[0] as HTMLInputElement).click())
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, includeScenarioName: true, mode: 'map', scope: 'route', format: 'png' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'instagram', includeBaseline: false, mode: 'map', scope: 'route', format: 'png' })
   })
 
   it('disables saving with the reason for an empty route', () => {
@@ -51,9 +52,12 @@ describe('export image dialog (#65)', () => {
     act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
     expect(host.textContent).toContain('선 밖 역 3개는 제외합니다.')
     expect(host.textContent).not.toContain('기준망 함께 표시')
+    expect(host.textContent).not.toContain('시나리오 이름 표시')
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    expect(host.querySelector('legend.visually-hidden')).toBeNull()
     expect((host.querySelector('input[name="export-format"][value="svg"]') as HTMLInputElement).checked).toBe(true)
     act(() => button('SVG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route', format: 'svg' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'route', format: 'svg' })
   })
 
   it('blocks only the active mode and preserves map defaults when switching back', () => {
@@ -77,7 +81,7 @@ describe('export image dialog (#65)', () => {
     expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
     expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
     act(() => button('SVG 저장').click())
-    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'network', format: 'svg' })
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'network', format: 'svg' })
   })
 
   it('lets the user choose PNG for a schematic and resets map output to PNG', () => {
@@ -87,12 +91,12 @@ describe('export image dialog (#65)', () => {
     expect(host.textContent).toContain('SVG (확대·편집)')
     act(() => (host.querySelector('input[name="export-format"][value="png"]') as HTMLInputElement).click())
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'schematic', scope: 'route', format: 'png' })
+    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'route', format: 'png' })
     act(() => (host.querySelector('input[value="svg"]') as HTMLInputElement).click())
     act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
     expect(host.querySelector('input[name="export-format"]')).toBeNull()
     act(() => button('PNG 저장').click())
-    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, includeScenarioName: true, mode: 'map', scope: 'route', format: 'png' })
+    expect(onExport).toHaveBeenLastCalledWith({ preset: 'x', includeBaseline: true, mode: 'map', scope: 'route', format: 'png' })
   })
 
   it('disables format choices during creation and keeps cancellation available', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardLayout, cardMeta, drawRouteCard, exportBlockReason, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
+import { cardLayout, drawRouteCard, exportBlockReason, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
 import type { Coordinate } from '../types'
 
 /** 2D 캔버스 호출을 기록하는 가짜. 글자 폭은 글자 수 × 글꼴 크기 × 0.6 으로 어림한다. */
@@ -47,11 +47,8 @@ describe('card layout math (#65)', () => {
       expect(card.footer.y - card.map.y - card.map.height).toBe(card.sectionGap)
       expect(card.attribution.y - card.footer.y - card.footer.height).toBe(card.gap)
       expect(height - card.attribution.y - card.attribution.height).toBe(card.pad)
-      if (card.subtitle) {
-        expect(card.subtitle.x).toBe(card.title.x)
-        expect(card.subtitle.y - card.title.y - card.title.height).toBe(card.gap)
-        expect(card.routeLegend.y - card.subtitle.y - card.subtitle.height).toBe(card.gap)
-      } else expect(card.routeLegend.y - card.title.y - card.title.height).toBe(card.gap)
+      expect(card.routeLegend.y - card.title.y - card.title.height).toBe(card.gap)
+      expect(card).toEqual(cardLayout(width, height, 2))
     }
   })
   it.each([[1200, 675], [1080, 1350], [1080, 1080], [2732, 1536]])('stacks top band, map and bottom band exactly inside %ix%i', (width, height) => {
@@ -82,12 +79,6 @@ describe('route numbers and names (#65)', () => {
     expect(formatKm(0.04)).toBe('약 0.0km')
     expect(formatKm(1234.5)).toBe('약 1,235km')
   })
-  it('only shows the optional user scenario name without statistics or explanation prefixes', () => {
-    expect(cardMeta(info)).toBe('강남 순환 구상')
-    expect(cardMeta({ ...info, routeCount: 2, excludedRouteCount: 3, excludedStationCount: 9, scenarioName: '  강남 순환 구상  ' })).toBe('강남 순환 구상')
-    expect(cardMeta({ ...info, scenarioName: null })).toBe('')
-    expect(cardMeta({ ...info, scenarioName: '   ' })).toBe('')
-  })
   it('builds a safe file name with the route and size', () => {
     expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 })).toBe('railsketch-가상-1호선-1200x675.png')
     expect(routeImageFilename('가상 1호선', { width: 1200, height: 675 }, 'svg')).toBe('railsketch-가상-1호선-1200x675.svg')
@@ -116,22 +107,22 @@ describe('route numbers and names (#65)', () => {
 })
 
 describe('card drawing (#65)', () => {
-  it('draws user names, map image, site and full attribution without generated commentary', () => {
+  it('draws route names, map image, site and full attribution without generated commentary', () => {
     const { ctx, texts, images } = recorder()
     const layout = cardLayout(1200, 675)
     drawRouteCard(ctx, layout, info, 'dark', {} as CanvasImageSource)
     const all = texts.map(item => item.text)
-    expect(all).toEqual(['가상 1호선', '강남 순환 구상', SITE_NAME, SITE_URL, MAP_ATTRIBUTION])
-    expect(texts[3].x).toBeGreaterThan(texts[2].x)
+    expect(all).toEqual(['가상 1호선', SITE_NAME, SITE_URL, MAP_ATTRIBUTION])
+    expect(texts[2].x).toBeGreaterThan(texts[1].x)
     expect(texts[0].font).toMatch(/^800 \d+px 'Seoul Namsan'/)
     expect(texts[1].font).toMatch(/'Pretendard Variable'/)
-    expect(texts[4].align).toBe('left')
+    expect(texts[3].align).toBe('left')
     expect(images).toEqual([[layout.map.x, layout.map.y, layout.map.width, layout.map.height]])
-    for (const item of texts.slice(2)) expect(item.y).toBeGreaterThan(layout.bottom.y)
-    for (const item of texts.slice(2)) expect(item.y).toBeLessThan(layout.height)
+    for (const item of texts.slice(1)) expect(item.y).toBeGreaterThan(layout.bottom.y)
+    for (const item of texts.slice(1)) expect(item.y).toBeLessThan(layout.height)
     // 카드 문구에는 가운뎃점이나 대시를 쓰지 않는다.
     for (const text of all.slice(1)) expect(text).not.toMatch(/[·—–]/)
-    for (const item of texts.slice(0, 2)) expect(item.y).toBeLessThan(layout.map.y)
+    for (const item of texts.slice(0, 1)) expect(item.y).toBeLessThan(layout.map.y)
   })
   it('always draws the full map attribution, even on narrow cards and without a map image', () => {
     for (const [width, height] of [[1200, 675], [1080, 1350], [480, 960]]) {
@@ -145,15 +136,16 @@ describe('card drawing (#65)', () => {
       expect(texts.some(item => item.text === SITE_URL)).toBe(true)
     }
   })
-  it('omits the subtitle and reclaims its space while keeping line names above the map', () => {
+  it('ignores legacy subtitle options without reserving space and keeps line names above the map', () => {
     const normal = cardLayout(1200, 675, 1)
     const without = cardLayout(1200, 675, 1, false)
-    expect(without.map.y).toBeLessThan(normal.map.y)
-    expect(without.map.height).toBeGreaterThan(normal.map.height)
-    expect(without.bottom).toEqual(normal.bottom)
+    expect(without).toEqual(normal)
+    expect(cardLayout(1200, 675, 1, true)).toEqual(normal)
+    expect(normal.routeLegend.y).toBe(normal.title.y + normal.title.height + normal.gap)
     const { ctx, texts } = recorder()
-    drawRouteCard(ctx, without, { ...info, scenarioName: null, routeCount: 2 }, 'light', null, { legend: [{ id: 'line', name: '실제 사용자 노선명', color: '#123456', x: 0, row: 0, width: 200 }] })
+    drawRouteCard(ctx, without, { ...info, routeCount: 2 }, 'light', null, { legend: [{ id: 'line', name: '실제 사용자 노선명', color: '#123456', x: 0, row: 0, width: 200 }] })
     expect(texts.map(item => item.text)).not.toContain('')
+    expect(texts.map(item => item.text)).not.toContain(info.scenarioName)
     expect(texts.map(item => item.text).some(text => /노선 \d+개|역 \d+개|약 .*km|시나리오 /.test(text))).toBe(false)
     expect(texts.find(item => item.text === '실제 사용자 노선명')!.y).toBeLessThan(without.map.y)
   })

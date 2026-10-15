@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImageDown, LoaderCircle, X } from 'lucide-react'
 import { PRESETS, presetNote, presetSize, type ExportFormat, type ExportMode, type ExportScope, type PresetId, type Size } from '../lib/routeImage'
 
-export type ExportImageOptions = { preset: PresetId; includeBaseline: boolean; includeScenarioName: boolean; mode: ExportMode; scope?: ExportScope; format?: ExportFormat }
+export type ExportImageOptions = { preset: PresetId; includeBaseline: boolean; mode: ExportMode; scope?: ExportScope; format?: ExportFormat }
 type Props = {
   /** 이미지를 만들 수 없는 이유(빈 노선 등). 있으면 저장 버튼을 막고 이유를 보여 준다. */
   blockReason: string | null
@@ -20,14 +20,13 @@ type Props = {
   onClose: () => void
 }
 
-/** 노선 이미지 내보내기 대화상자(#65): 크기 프리셋과 기준망·시나리오 이름 표시 여부를 고른다. */
+/** 노선 이미지 내보내기 대화상자(#65): 범위·방식·크기와 기준망 표시 여부를 고른다. */
 export default function ExportImageDialog({ blockReason, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, routeCount = 1, viewport, busy, error, onExport, onClose }: Props) {
   const [scope, setScope] = useState<ExportScope>('route')
   const [mode, setMode] = useState<ExportMode>('map')
   const [format, setFormat] = useState<ExportFormat>('png')
   const [preset, setPreset] = useState<PresetId>('x')
   const [includeBaseline, setIncludeBaseline] = useState(true)
-  const [includeScenarioName, setIncludeScenarioName] = useState(true)
   const first = useRef<HTMLInputElement>(null)
   const activeBlockReason = scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicBlockReason)
   const excluded = scope === 'network' ? networkExcludedStationCount : excludedStationCount
@@ -69,16 +68,15 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
           </label>
         })}
       </fieldset>
-      <fieldset className="export-options" disabled={busy}>
+      {mode === 'map' && <fieldset className="export-options" disabled={busy}>
         <legend className="visually-hidden">표시 항목</legend>
-        {mode === 'map' && <label><input type="checkbox" checked={includeBaseline} onChange={event => setIncludeBaseline(event.target.checked)}/>기준망 함께 표시(흐리게)</label>}
-        <label><input type="checkbox" checked={includeScenarioName} onChange={event => setIncludeScenarioName(event.target.checked)}/>시나리오 이름 표시</label>
-      </fieldset>
+        <label><input type="checkbox" checked={includeBaseline} onChange={event => setIncludeBaseline(event.target.checked)}/>기준망 함께 표시(흐리게)</label>
+      </fieldset>}
       {activeBlockReason && <p className="export-note" role="status">{activeBlockReason}</p>}
       {error && <p className="export-error" role="alert">{error}</p>}
       <div className="export-actions">
         <button className="export-cancel" onClick={onClose}>{busy ? '만들기 취소' : '취소'}</button>
-        <button className="export-save" onClick={() => onExport({ preset, includeBaseline, includeScenarioName, mode, scope, format })} disabled={busy || !!activeBlockReason}>
+        <button className="export-save" onClick={() => onExport({ preset, includeBaseline, mode, scope, format })} disabled={busy || !!activeBlockReason}>
           {busy ? <LoaderCircle className="spin" size={15} aria-hidden="true"/> : <ImageDown size={15} aria-hidden="true"/>}{busy ? '만드는 중…' : `${format.toUpperCase()} 저장`}
         </button>
       </div>

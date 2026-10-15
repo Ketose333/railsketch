@@ -49,6 +49,22 @@ describe('canonical SVG export', () => {
     expect(JSON.stringify(input)).toBe(before)
     expect(canvases.every(canvas => !canvas.width && !canvas.height)).toBe(true)
   })
+  it.each(['route', 'network'] as const)('omits the scenario name and its row for every legacy flag in %s scope', async scope => {
+    const input = { ...request(), scope, includeScenarioName: true }
+    input.scenario.name = '서울 도심 환승망 검수'
+    const source = JSON.stringify(input.scenario)
+    const enabled = await read((await exportRouteImage(input)).blob)
+    const disabled = await read((await exportRouteImage({ ...input, includeScenarioName: false })).blob)
+    const { includeScenarioName: _legacy, ...withoutFlag } = input
+    expect(await read((await exportRouteImage(withoutFlag)).blob)).toBe(enabled)
+    expect(enabled).toBe(disabled)
+    expect(enabled).not.toContain(input.scenario.name)
+    const doc = new DOMParser().parseFromString(enabled, 'image/svg+xml')
+    expect(doc.querySelector('text')!.textContent).toBe(scope === 'network' ? '전체 가상망' : '시청 & <환승>')
+    expect(doc.documentElement.textContent).toContain('© OpenStreetMap contributors')
+    expect(JSON.stringify(input.scenario)).toBe(source)
+    expect(canvases.every(canvas => !canvas.width && !canvas.height)).toBe(true)
+  })
   it('rejects SVG map and unsupported formats before allocating any image resources', async () => {
     await expect(exportRouteImage({ ...request(), mode: 'map' })).rejects.toThrow('SVG는 노선도에서만')
     await expect(exportRouteImage({ ...request(), format: 'html' as 'svg' })).rejects.toThrow('지원하지 않는 이미지 형식')

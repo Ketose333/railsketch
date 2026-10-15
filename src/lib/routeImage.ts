@@ -50,15 +50,14 @@ export type CardLayout = {
   width: number; height: number; unit: number; pad: number; radius: number
   top: Rect; map: Rect; bottom: Rect
   titleSize: number; metaSize: number; footerSize: number; attributionSize: number; labelSize: number
-  hasSubtitle: boolean
   gap: number; sectionGap: number; textX: number; legendRowHeight: number
-  title: Rect; subtitle: Rect | null; routeLegend: Rect; footer: Rect; attribution: Rect
+  title: Rect; routeLegend: Rect; footer: Rect; attribution: Rect
   /** 지도 캡처 해상도(CSS px 당 화면 px). 선 굵기·역명 크기가 카드 크기에 비례해 읽히게 한다. */
   pixelRatio: number
 }
 
-/** 카드 배치: 위 띠(노선명·색·선택한 부제) / 지도 / 아래 띠(사이트·지도 출처). 모든 값은 정수 px. */
-export function cardLayout(width: number, height: number, legendRows = 0, hasSubtitle = true): CardLayout {
+/** 카드 배치: 위 띠(노선명·색·범례) / 지도 / 아래 띠(사이트·지도 출처). 모든 값은 정수 px. */
+export function cardLayout(width: number, height: number, legendRows = 0, _legacyHasSubtitle?: boolean): CardLayout {
   const unit = Math.sqrt(width * height) / 1000
   const r = (value: number) => Math.round(value * unit)
   const pad = r(40)
@@ -69,8 +68,7 @@ export function cardLayout(width: number, height: number, legendRows = 0, hasSub
   const gap = Math.max(4, r(8)), sectionGap = gap * 2
   const textX = pad + Math.max(6, r(12)) + sectionGap
   const title = { x: textX, y: pad, width: width - textX - pad, height: Math.ceil(titleSize * 1.25) }
-  const subtitle = hasSubtitle ? { x: textX, y: title.y + title.height + gap, width: title.width, height: Math.ceil(metaSize * 1.25) } : null
-  const headerEnd = subtitle ? subtitle.y + subtitle.height : title.y + title.height
+  const headerEnd = title.y + title.height
   const legendRowHeight = Math.ceil(Math.max(12, Math.round(metaSize * .85)) * 1.25)
   const routeLegend = { x: pad, y: headerEnd + (legendRows ? gap : 0), width: width - pad * 2, height: legendRows * legendRowHeight }
   const topHeight = routeLegend.y + routeLegend.height + sectionGap
@@ -83,8 +81,8 @@ export function cardLayout(width: number, height: number, legendRows = 0, hasSub
     top: { x: 0, y: 0, width, height: topHeight },
     map,
     bottom: { x: 0, y: map.y + map.height, width, height: height - map.y - map.height },
-    titleSize, metaSize, footerSize, attributionSize, hasSubtitle, labelSize: Math.max(12, r(19)),
-    gap, sectionGap, textX, legendRowHeight, title, subtitle, routeLegend, footer, attribution,
+    titleSize, metaSize, footerSize, attributionSize, labelSize: Math.max(12, r(19)),
+    gap, sectionGap, textX, legendRowHeight, title, routeLegend, footer, attribution,
     pixelRatio: Math.min(4, Math.max(1, Math.round(unit * 2 * 100) / 100)),
   }
 }
@@ -170,18 +168,13 @@ export const CARD_THEME = {
 
 export type CardInfo = { routeName: string; color: string; stationCount: number; lengthKm: number; scenarioName?: string | null; routeCount?: number; excludedStationCount?: number; excludedRouteCount?: number }
 
-/** 부제에는 사용자가 선택한 시나리오 이름만 표시한다. 통계·기술 안내는 출력하지 않는다. */
-export function cardMeta(info: CardInfo): string {
-  return info.scenarioName?.trim() ?? ''
-}
-
 /** 2D 캔버스에서 쓰는 메서드만 모은 형(테스트에서는 기록용 가짜를 넣는다). */
 export type CardContext = Pick<CanvasRenderingContext2D, 'fillRect' | 'fillText' | 'strokeText' | 'measureText' | 'save' | 'restore' | 'beginPath' | 'clip' | 'drawImage' | 'stroke' | 'fill' | 'roundRect'> & {
   fillStyle: CanvasRenderingContext2D['fillStyle']; strokeStyle: CanvasRenderingContext2D['strokeStyle']; font: string
   textBaseline: CanvasTextBaseline; textAlign: CanvasTextAlign; lineWidth: number; lineJoin: CanvasLineJoin
 }
 
-/** 주어진 폭에 맞게 끝을 '…'로 줄인다(아주 긴 노선명·시나리오 이름). */
+/** 주어진 폭에 맞게 끝을 '…'로 줄인다(아주 긴 노선명). */
 export function fitText(ctx: Pick<CardContext, 'measureText'>, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text
   const chars = [...text]
@@ -260,7 +253,7 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
 
-  // 위 띠: 노선색 막대 + 노선명(남산체) / 선택한 시나리오 이름(Pretendard)
+  // 위 띠: 노선색 막대 + 노선명(남산체)
   const chipWidth = Math.max(6, Math.round(12 * unit))
   ctx.fillStyle = info.color
   ctx.beginPath()
@@ -272,13 +265,6 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
   const title = fitText(ctx, info.routeName.trim() || '이름 없는 노선', textWidth)
   const titlePosition = textBoxPosition(ctx, title, layout.title, layout.titleSize)
   ctx.fillText(title, titlePosition.x, titlePosition.y)
-  if (layout.subtitle && cardMeta(info)) {
-    ctx.fillStyle = colors.muted
-    ctx.font = `600 ${layout.metaSize}px ${CARD_FONTS.body}`
-    const subtitle = fitText(ctx, cardMeta(info), textWidth), position = textBoxPosition(ctx, subtitle, layout.subtitle, layout.metaSize)
-    ctx.fillText(subtitle, position.x, position.y)
-  }
-
   if (extras.legend?.length) {
     const legendSize = Math.max(12, Math.round(layout.metaSize * .85))
     ctx.font = `700 ${legendSize}px ${CARD_FONTS.body}`

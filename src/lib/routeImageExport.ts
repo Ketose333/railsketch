@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
 import { baselineLineFeatures, baselinePointFeatures, scenarioLineFeatures, scenarioPointFeatures, type Visibility } from './mapFeatures'
-import { cardLayout, cardLegendLayout, CARD_FONTS, cardMeta, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
+import { cardLayout, cardLegendLayout, CARD_FONTS, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
 import { schematicLayout, schematicStations, transferBadges } from './schematicLayout'
 import { drawSchematicCard, SCHEMATIC_ATTRIBUTION, SCHEMATIC_LEGEND_TEXTS } from './schematicImage'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
@@ -216,7 +216,7 @@ export function mapPointToImage(point: { x: number; y: number }, css: Size, imag
 /** 카드 글자에 쓰는 웹폰트(남산체 제목·Pretendard 본문)의 필요한 글자 조각을 받아 둔다. */
 export async function loadCardFonts(info: CardInfo, sizes: { title: number; body: number; label: number }, stationNames: string[] = []) {
   if (typeof document === 'undefined' || !document.fonts) return
-  const body = [cardMeta(info), SITE_NAME, SITE_URL, MAP_ATTRIBUTION, ...stationNames].join(' ')
+  const body = [SITE_NAME, SITE_URL, MAP_ATTRIBUTION, ...stationNames].join(' ')
   await Promise.allSettled([
     document.fonts.load(`800 ${sizes.title}px ${CARD_FONTS.display}`, info.routeName),
     ...[500, 600, 700].map(weight => document.fonts.load(`${weight} ${sizes.body}px ${CARD_FONTS.body}`, `${info.routeName} ${body}`)),
@@ -226,8 +226,10 @@ export async function loadCardFonts(info: CardInfo, sizes: { title: number; body
 }
 
 export type ExportRequest = {
+  /** @deprecated 기존 호출 호환용. 시나리오 이름은 이미지에 출력하지 않는다. */
+  includeScenarioName?: boolean
   scenario: Scenario; baseline: Baseline; visible: Visibility; soloLineId: string | null; theme: Theme
-  preset: PresetId; viewport: Size; includeBaseline: boolean; includeScenarioName: boolean; mode?: ExportMode; format?: ExportFormat; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
+  preset: PresetId; viewport: Size; includeBaseline: boolean; mode?: ExportMode; format?: ExportFormat; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
 }
 export type ExportResult = { blob: Blob; filename: string; size: Size }
 
@@ -259,19 +261,18 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   const blocked = exportScopeBlockReason(request.scenario, scope, request.mode)
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
-  const hasSubtitle = request.includeScenarioName && !!request.scenario.name.trim()
-  let layout = cardLayout(size.width, size.height, 0, hasSubtitle)
+  let layout = cardLayout(size.width, size.height)
   const network = scope === 'network'
   const allStations = routes.flatMap(item => item.stations)
   const stationData = request.mode === 'schematic' ? null : cardMapStationData(request.scenario, scope, request.selectedStationIndex ?? null)
   const stationCount = stationData?.stations.length ?? allStations.length
-  const info: CardInfo = { routeName: network ? '전체 가상망' : route.name, color: routeColor(route), stationCount, lengthKm: routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0), scenarioName: request.includeScenarioName ? request.scenario.name : null, ...(network ? { routeCount: routes.length } : {}) }
+  const info: CardInfo = { routeName: network ? '전체 가상망' : route.name, color: routeColor(route), stationCount, lengthKm: routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0), ...(network ? { routeCount: routes.length } : {}) }
   const prepareLegend = (ctx: CanvasRenderingContext2D): PlacedLegend[] => {
     if (!network) return []
     const fontSize = Math.max(12, Math.round(layout.metaSize * .85))
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
     const legend = cardLegendLayout(routes.map(item => ({ id: item.id, name: item.name.trim() || '이름 없는 노선', color: routeColor(item) })), size.width - layout.pad * 2, fontSize, text => ctx.measureText(text).width, { markerSpace: layout.textX - layout.pad, itemGap: layout.sectionGap })
-    layout = cardLayout(size.width, size.height, legend.rows, hasSubtitle)
+    layout = cardLayout(size.width, size.height, legend.rows)
     if (layout.map.height < layout.labelSize * 6) throw Error('노선 범례가 많아 이 이미지 크기에 담을 수 없습니다. 고해상도 또는 세로 이미지 크기를 선택해 주세요.')
     return legend.items
   }

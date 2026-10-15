@@ -116,6 +116,19 @@ describe('supersampled PNG export', () => {
     expectReleased()
   })
 
+  it.each([true, false, undefined])('never sends a scenario subtitle or reserves its row in map PNG (legacy %s)', async includeScenarioName => {
+    const input = { ...request(), mode: 'map' as const, includeScenarioName }, before = JSON.stringify(input.scenario)
+    await exportRouteImage(input)
+    const [, layout, info] = vi.mocked(drawRouteCard).mock.calls[0]
+    expect(layout).toEqual(cardLayout(1200, 675))
+    expect(layout.map.y).toBe(layout.title.y + layout.title.height + layout.sectionGap)
+    expect(info.scenarioName).toBeUndefined()
+    expect(info.routeName).toBe(input.scenario.routes[0].name)
+    expect(JSON.stringify(input.scenario)).toBe(before)
+    expect(lastMap.remove).toHaveBeenCalledOnce()
+    expectReleased()
+  })
+
   it('releases raster and output canvases immediately when encoding is cancelled and ignores a late blob', async () => {
     let late: BlobCallback | undefined
     vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(callback => { late = callback })
