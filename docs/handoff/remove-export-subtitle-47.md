@@ -24,3 +24,10 @@
 - Playwright: 도심2노선/6역을 가져와 라이트 SVG/PNG·다크 SVG/PNG·전체망 지도PNG 실제 저장 성공. 부제 미포함, 제목·노선명·6역·필수 출처 유지. 1200×675 네트워크 지도 영역 y163→131, 하단 유지. SVG14개 text 확인, 다크·라이트 PNG 시각 확인.
 - 390px 대화상자 가로 넘침0(scroll/client365px), 시나리오 옵션·빈 fieldset0. editor/map 콘솔 오류0, 기존 지도 wood-pattern/road-shield 경고4. 최초 개발 서버 응답 지연 뒤 정상 로드·실제 저장 완료.
 - 이미지 정리는 안정 배포 실검수 뒤 수행하며 원본 첨부·JSON3개의 SHA256을 별도 기록했다.
+
+## G6·병합·배포·정리 완료
+- TypeScript/build·릴리스14,443파일(초기 JSON11,159,949bytes) PASS. GitHub verify2m16s PASS(Python136 포함), 정확한 HEAD1e676755·원격 main 조상·자체/독립 P1=0 확인 후 G6 PASS.
+- PR #48 squash28dbc70f, 병합 트리와 검수 브랜치 파일 일치. 이슈 #47 트러블슈팅 기록.
+- Cloudflare Pages 신규2/재사용14,441, 버전 https://03944afb.railsketch.pages.dev · 안정 https://railsketch.pages.dev. 두 주소40응답 HTTP200/MIME/검수 빌드 바이트 일치.
+- 안정 사이트에서 도심 전체망 SVG351,083bytes·PNG1200×675 저장 성공. SVG 바이트 및 PNG 픽셀 검수본 완전 일치, 부제 미포함·필수 표기 유지. 콘솔 오류0·기존 wood-pattern경고1.
+- 개발 서버와 검수 브라우저 종료. 사용자 요청 생성 임시 이미지50개(13,765,162bytes) 삭제, 잔여0. 정확한 파일 경로·SHA256·검증 결과는 비이미지 임시 JSON에 기록. 원본 첨부·저장 JSON3개 해시 일치. 실제 자산·백업·디렉터리·다른 체크아웃 보존.
