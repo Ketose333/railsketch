@@ -447,7 +447,13 @@ function App() {
       return
     }
     const target = selected
-    if (editRoute(route => target.kind === 'vertex' ? removeAnchor(route, target.index) : target.kind === 'control' ? setSegmentCurved(route, target.index, false) : { ...route, stations: route.stations.filter((_station, index) => index !== target.index) })) setSelected(null)
+    if (editRoute(route => target.kind === 'vertex' ? removeAnchor(route, target.index) : target.kind === 'control' ? setSegmentCurved(route, target.index, false) : { ...route, stations: route.stations.filter((_station, index) => index !== target.index) })) {
+      setSelected(null)
+      if (target.kind === 'station') {
+        setMode('select')
+        setMessage('역을 삭제했습니다.')
+      }
+    }
   }
 
   useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })

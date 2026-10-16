@@ -5,6 +5,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Coordinate } from '../types'
 import { blankScenario } from '../lib/scenario'
+import { ANCHOR_MARKER_ID, anchorMarkerImage } from '../lib/anchorMarker'
+import { setSegmentShape } from '../lib/alignment'
+import { reconcileInterchanges } from '../lib/interchanges'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean; routeId?: string; stationId?: string; handle?: number }; geometry: { type: string; coordinates: Coordinate } }
@@ -13,7 +16,10 @@ let instance: FakeMap
 class FakeMap {
   handlers = new Map<string, (event: Mouse) => void>()
   sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>()
-  layers = new Map<string, { paint?: Record<string, unknown> }>()
+  layers = new Map<string, { id: string; type?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown>; filter?: unknown }>()
+  images = new Map<string, ReturnType<typeof anchorMarkerImage>>()
+  addImage = vi.fn((id: string, image: ReturnType<typeof anchorMarkerImage>, _options: { pixelRatio: number }) => { this.images.set(id, image) })
+  updateImage = vi.fn((id: string, image: ReturnType<typeof anchorMarkerImage>) => { this.images.set(id, image) })
   points: Hit[] = []
   hasLine = true
   lineId: string | null = null
@@ -30,7 +36,8 @@ class FakeMap {
   addControl(control: unknown, position: string) { this.controls.push({ control, position }) }
   getSource(id: string) { return this.sources.get(id) }
   addSource(id: string) { this.sources.set(id, { setData: vi.fn() }) }
-  addLayer(layer: { id: string; paint?: Record<string, unknown> }) { this.layers.set(layer.id, layer) }
+  addLayer(layer: { id: string; type?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown>; filter?: unknown }) { this.layers.set(layer.id, layer) }
+  hasImage(id: string) { return this.images.has(id) }
   getLayer() { return {} }
   project(coordinate: Coordinate) { return { x: coordinate[0], y: coordinate[1] } }
   queryRenderedFeatures(_point: unknown, { layers }: { layers: string[] }) {
@@ -117,6 +124,75 @@ it('노선색 변경 시 연결역·선 밖 역을 포함한 지도 정차역 �
   }
   expect(instance.layers.has('virtual-station-casing')).toBe(false)
   expect(instance.layers.get('virtual-stations')!.paint).toMatchObject({ 'circle-radius': instance.layers.get('existing-stations')!.paint!['circle-radius'], 'circle-stroke-width': instance.layers.get('existing-stations')!.paint!['circle-stroke-width'] })
+})
+
+it('역 삭제를 source에 반영하고 선형·사각 앵커·곡선 제어점·상대 노선 역을 보존한다', async () => {
+  const coordinate: Coordinate = [127, 37.5]
+  const scenario = structuredClone(props.scenario)
+  scenario.routes[0] = setSegmentShape({ ...scenario.routes[0], stations: [{ id: 'removed-stop', name: '환승역', coordinate, along: { segment: 0, t: 0 }, interchangeId: 'hub' }] }, 0, 's')
+  scenario.routes.push({ id: 'peer-route', name: '상대 노선', color: '#D9485F', geometry: { type: 'LineString', coordinates: [coordinate, [127, 37.51]] }, stations: [{ id: 'peer-stop', name: '환승역', coordinate, along: { segment: 0, t: 0 }, interchangeId: 'hub' }] })
+  await act(async () => root.render(<MapCanvas {...props} scenario={scenario} mode="station" selected={{ kind: 'station', index: 0 }}/>))
+  await emit('style.load', event(0))
+  const data = (source: string) => instance.sources.get(source)!.setData.mock.lastCall![0] as GeoJSON.FeatureCollection
+  const geometry = structuredClone(data('scenario-lines'))
+  const beforePoints = data('scenario-points').features
+  expect(beforePoints.filter(point => point.properties?.kind === 'station')).toHaveLength(2)
+  expect(beforePoints.filter(point => point.properties?.kind === 'control')).toHaveLength(2)
+  const atAnchor = { ...event(0), point: { x: coordinate[0], y: coordinate[1] }, lngLat: { lng: coordinate[0], lat: coordinate[1] } }
+  await emit('mousemove', atAnchor)
+  expect(data('edit-preview').features).toHaveLength(1)
+  const after = reconcileInterchanges(scenario, { ...scenario, routes: [{ ...scenario.routes[0], stations: [] }, scenario.routes[1]] }, scenario.routes[0].id)
+  await act(async () => root.render(<MapCanvas {...props} scenario={after} mode="select" selected={null}/>))
+  const remaining = data('scenario-points').features
+  expect(remaining.some(point => point.properties?.stationId === 'removed-stop')).toBe(false)
+  expect(remaining.filter(point => point.properties?.kind === 'vertex').map(point => point.geometry)).toEqual(beforePoints.filter(point => point.properties?.kind === 'vertex').map(point => point.geometry))
+  expect(remaining.filter(point => point.properties?.kind === 'control')).toEqual(beforePoints.filter(point => point.properties?.kind === 'control'))
+  expect(remaining.filter(point => point.properties?.kind === 'station').map(point => point.properties)).toMatchObject([{ stationId: 'peer-stop', routeId: 'peer-route', inactive: true, interchange: false }])
+  expect(data('scenario-lines')).toEqual(geometry)
+  expect(data('edit-preview').features).toHaveLength(0)
+  expect(instance.layers.get('vertices')).toMatchObject({ type: 'symbol', layout: { 'icon-image': ANCHOR_MARKER_ID } })
+  expect(instance.layers.get('virtual-stations')!.type).toBe('circle')
+  expect(instance.setFilter).toHaveBeenLastCalledWith('existing-station-labels', expect.any(Array))
+  await emit('mousemove', atAnchor)
+  await emit('click', atAnchor)
+  expect(data('edit-preview').features).toHaveLength(0)
+  expect(props.onAddStation).not.toHaveBeenCalled()
+})
+
+it('활성 노선과 색을 바꿀 때 고정 사각 아이콘만 갱신하고 스타일 재로드 후 복구한다', async () => {
+  await emit('style.load', event(0))
+  expect(instance.images.size).toBe(1)
+  expect(instance.addImage).toHaveBeenCalledTimes(1)
+  expect(instance.addImage).toHaveBeenCalledWith(ANCHOR_MARKER_ID, expect.any(Object), { pixelRatio: 2 })
+  const firstId = props.scenario.routes[0].id
+  const next = structuredClone(props.scenario)
+  next.routes.push({ id: 'red-route', name: '빨강 노선', color: '#D9485F', geometry: { type: 'LineString', coordinates: [[127, 37.5], [127.01, 37.51]] }, stations: [] })
+  await act(async () => root.render(<MapCanvas {...props} scenario={next}/>))
+  expect(instance.updateImage).not.toHaveBeenCalled()
+  const switched = { ...next, routes: next.routes.slice().reverse() }
+  await act(async () => root.render(<MapCanvas {...props} scenario={switched}/>))
+  expect(instance.updateImage).toHaveBeenCalledTimes(1)
+  const pixel = () => {
+    const image = instance.images.get(ANCHOR_MARKER_ID)!, offset = (2 * image.width + 2) * 4
+    return [...image.data.slice(offset, offset + 4)]
+  }
+  expect(pixel()).toEqual([217, 72, 95, 255])
+  const recolored = { ...switched, routes: [{ ...switched.routes[0], color: '#168A68' }, switched.routes[1]] }
+  await act(async () => root.render(<MapCanvas {...props} scenario={recolored}/>))
+  expect(instance.updateImage).toHaveBeenCalledTimes(2)
+  expect(pixel()).toEqual([22, 138, 104, 255])
+  await act(async () => root.render(<MapCanvas {...props} scenario={recolored} selected={{ kind: 'vertex', index: 0 }}/>))
+  expect(instance.updateImage).toHaveBeenCalledTimes(2)
+  expect(instance.images.size).toBe(1)
+  instance.sources.clear(); instance.layers.clear(); instance.images.clear()
+  await emit('style.load', event(0))
+  expect(instance.addImage).toHaveBeenCalledTimes(2)
+  expect(instance.images.size).toBe(1)
+  expect(pixel()).toEqual([22, 138, 104, 255])
+  expect(instance.layers.get('vertices')).toMatchObject({ type: 'symbol', layout: { 'icon-ignore-placement': true, 'icon-allow-overlap': true } })
+  const points = instance.sources.get('scenario-points')!.setData.mock.lastCall![0] as GeoJSON.FeatureCollection
+  expect(points.features.filter(point => point.properties?.kind === 'vertex').every(point => point.properties?.color === '#168A68')).toBe(true)
+  expect(props.scenario.routes[0].id).toBe(firstId)
 })
 
 it('단독 노선 보기의 기준역 선택 강조점도 단독 노선 선로 범위를 쓴다', async () => {

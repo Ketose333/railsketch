@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Map as MapInstance } from 'maplibre-gl'
 import { addOverlay, pickEditHit } from './MapCanvas'
 import { editHandlePaint, lineWidth, RAIL_LINE_LAYOUT, STATION_STROKE_WIDTH, stationCirclePaint, stationLabelLayout, stationLabelPaint, THEME_PAINT, virtualLineWidth, virtualStationCirclePaint } from '../lib/theme'
+import { ANCHOR_MARKER_ID } from '../lib/anchorMarker'
 
 type Layer = { id: string; type: string; source: string; paint?: Record<string, unknown>; layout?: Record<string, unknown>; minzoom?: number }
 function overlayLayers(theme: 'dark' | 'light') {
   const layers: Layer[] = []
   const sources = new Set<string>()
-  const map = { getSource: (id: string) => sources.has(id) ? {} : undefined, addSource: (id: string) => { sources.add(id) }, addLayer: (layer: Layer) => { layers.push(layer) } }
+  const map = { hasImage: () => false, addImage: () => {}, updateImage: () => {}, getSource: (id: string) => sources.has(id) ? {} : undefined, addSource: (id: string) => { sources.add(id) }, addLayer: (layer: Layer) => { layers.push(layer) } }
   addOverlay(map as unknown as MapInstance, theme)
   return new Map(layers.map(layer => [layer.id, layer]))
 }
@@ -53,7 +54,10 @@ describe('map overlay style sharing (#59)', () => {
 
     it(`keeps edit handles distinct and colored by the route in ${theme} theme`, () => {
       const layers = overlayLayers(theme)
-      expect(layers.get('vertices')!.paint).toEqual(editHandlePaint('vertex'))
+      expect(layers.get('vertices')!.type).toBe('symbol')
+      expect(layers.get('vertices')!.layout).toMatchObject({ 'icon-image': ANCHOR_MARKER_ID, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' })
+      expect(layers.get('vertices')!.layout).not.toHaveProperty('text-field')
+      expect(layers.get('vertices')!.paint).toBeUndefined()
       expect(layers.get('curve-controls')!.paint).toEqual(editHandlePaint('control'))
       expect(layers.get('vertices')!.paint).not.toEqual(layers.get('virtual-stations')!.paint)
       expect(layers.get('curve-controls')!.paint).not.toEqual(layers.get('virtual-stations')!.paint)

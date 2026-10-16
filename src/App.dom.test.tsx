@@ -28,7 +28,7 @@ vi.mock('./lib/baseline', async original => ({ ...await original<typeof import('
   { id: 'existing-mid', name: '중간 역', coordinate: [127.015, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
   { id: 'existing-limit', name: '한도 경계 역', coordinate: [127.015005, 37.5], lineIds: [], sourceName: '시험 자료', sourceUrl: 'https://example.com/stations', sourceDate: null },
 ] }) }))
-vi.mock('./lib/storage', async original => ({ ...await original<typeof import('./lib/storage')>(), listScenarios: () => Promise.resolve({ items: [], skipped: 0 }), saveScenario: vi.fn(async () => {}) }))
+vi.mock('./lib/storage', async original => ({ ...await original<typeof import('./lib/storage')>(), listScenarios: vi.fn(async () => ({ items: [], skipped: 0 })), saveScenario: vi.fn(async () => {}) }))
 vi.mock('./lib/obstacleTiles', async original => {
   const actual = await original<typeof import('./lib/obstacleTiles')>()
   class QuietStore extends actual.ObstacleTileStore { start() {} request() {} }
@@ -556,4 +556,49 @@ it('연결된 상대 곡선의 범위 제한으로 기존 역 연결이 실패�
   expect(map.scenario).toEqual(before)
   expect(container.querySelector('.status-toast')!.textContent).toContain('구간이 너무 길거나')
   expect(container.querySelector('.status-toast')!.textContent).not.toContain('연결하고 역 이름을 맞췄습니다')
+})
+
+
+describe('정차역 삭제 이후 편집 상태 (#49)', () => {
+  it.each([
+    ['first', 'button'], ['first', 'keyboard'],
+    ['end', 'button'], ['end', 'keyboard'],
+    ['middle', 'button'], ['middle', 'keyboard'],
+  ])('%s 역을 %s로 삭제하면 선형을 보존하고 추가 모드를 끝내며 저장·재열기에 반영한다', async (position, action) => {
+    const { saveScenario, listScenarios } = await import('./lib/storage')
+    await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
+    await run(() => add(A))
+    if (position !== 'first') await run(() => add(B))
+    if (position === 'middle') await run(() => add([127.005, 37.5]))
+    const selectedId = route().stations[map.selected!.index].id
+    const geometry = structuredClone(route().geometry), alignment = structuredClone(route().alignment)
+    const before = structuredClone(map.scenario)
+    if (action === 'button') await run(() => (container.querySelector('[aria-label="선택한 역 삭제"]') as HTMLButtonElement).click())
+    else await run(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })))
+    expect(route().stations.some(station => station.id === selectedId)).toBe(false)
+    expect(route().stations).toHaveLength(before.routes[0].stations.length - 1)
+    expect(route().geometry).toEqual(geometry)
+    expect(route().alignment).toEqual(alignment)
+    expect(map.selected).toBeNull()
+    expect(map.mode).toBe('select')
+    expect(container.querySelector('.status-toast')!.textContent).toBe('역을 삭제했습니다.')
+    expect(container.querySelector('.selected-card')).toBeNull()
+    expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+    const deleted = structuredClone(map.scenario)
+    vi.mocked(saveScenario).mockImplementationOnce(async item => {
+      vi.mocked(listScenarios).mockResolvedValueOnce({ items: [structuredClone(item)], skipped: 0 })
+    })
+    await undo()
+    expect(map.scenario).toEqual(before)
+    await run(() => (container.querySelector('[aria-label="다시 실행"]') as HTMLButtonElement).click())
+    expect(map.scenario).toEqual(deleted)
+    await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
+    const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
+    expect(saved.routes[0].stations.some(station => station.id === selectedId)).toBe(false)
+    await run(() => (container.querySelector('button[title="작업 열기"]') as HTMLButtonElement).click())
+    await run(() => container.querySelector<HTMLButtonElement>('.saved-row button')!.click())
+    expect(map.scenario).toEqual(saved)
+    expect(route().stations.some(station => station.id === selectedId)).toBe(false)
+    expect(route().geometry).toEqual(geometry)
+  })
 })

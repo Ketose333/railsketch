@@ -15,6 +15,9 @@ import { projectToSegments } from '../lib/stationAlong'
 import { routeSegments } from '../lib/alignment'
 import { screenNearTest, type NearTest } from '../lib/stationEditing'
 import type { DragTarget, Selected } from './InspectorPanel'
+import { ANCHOR_MARKER_ID, refreshAnchorMarker } from '../lib/anchorMarker'
+import { routeColor } from '../lib/scenario'
+import { VIRTUAL_LINE_COLOR } from '../config'
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 type Props = {
@@ -37,7 +40,7 @@ const EDIT_LAYERS = ['virtual-station-hit', 'virtual-stations', 'vertices', 'cur
  * 잡을 점이 겹칠 때의 선택(#69). queryRenderedFeatures 는 위에 그려진 레이어부터 돌려줘 역이 항상 앞서므로,
  * 곡선 핸들(곡선 구간마다 표시)이 역과 겹치면 핸들을 잡을 수 없다. 반대로 핸들을 무조건 앞세우면
  * 핸들 반경 안의 역이나 앵커를 잡을 수 없다. 그래서 클릭 화면 좌표에 가장 가까운 점을 고르고,
- * 1px 이내로 같으면 EDIT_PICK_ORDER(핸들, 꼭짓점, 역 순)로 정한다.
+ * 1px 이내로 같으면 역을 먼저 잡고, Shift에서는 곡선 손잡이·앵커를 먼저 잡는다.
  */
 const EDIT_PICK_ORDER = ['virtual-station-hit', 'virtual-stations', 'curve-controls', 'vertices']
 const SHIFT_PICK_ORDER = ['curve-controls', 'vertices', 'virtual-station-hit', 'virtual-stations']
@@ -61,7 +64,8 @@ export function pickEditHit<T extends PickHit>(hits: T[], click: { x: number; y:
  * 노선 폭·테두리·선택 강조·역 표시는 lib/theme 의 공통 스타일을 쓴다(#59).
  * 가상 노선은 기존 노선과 같은 폭·테마 테두리로 그리고, 색만 사용자가 고른 노선색(feature 의 color)을 쓴다.
  */
-export function addOverlay(map: MapInstance, theme: Theme) {
+export function addOverlay(map: MapInstance, theme: Theme, anchorColor = VIRTUAL_LINE_COLOR) {
+  refreshAnchorMarker(map, anchorColor)
   if (map.getSource('baseline-lines')) return
   const paint = THEME_PAINT[theme]
   const color: ExpressionSpecification = ['get', 'color']
@@ -83,7 +87,7 @@ export function addOverlay(map: MapInstance, theme: Theme) {
   map.addLayer({ id: 'selected-existing-station', type: 'circle', source: 'selected-existing-point', filter: is('kind', 'existing'), paint: { 'circle-radius': 9, 'circle-color': color, 'circle-stroke-width': 3, 'circle-stroke-color': '#ffffff' } })
   map.addLayer({ id: 'selected-existing-station-label', type: 'symbol', source: 'selected-existing-point', filter: is('kind', 'existing'), layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: { 'text-color': theme === 'dark' ? '#ffffff' : '#111827', 'text-halo-color': paint.stationFill, 'text-halo-width': 2.5 } })
   map.addLayer({ id: 'curve-guide-lines', type: 'line', source: 'curve-guides', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': .65 } })
-  map.addLayer({ id: 'vertices', type: 'circle', source: 'scenario-points', filter: is('kind', 'vertex'), paint: editHandlePaint('vertex') })
+  map.addLayer({ id: 'vertices', type: 'symbol', source: 'scenario-points', filter: is('kind', 'vertex'), layout: { 'icon-image': ANCHOR_MARKER_ID, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' } })
   map.addLayer({ id: 'curve-controls', type: 'circle', source: 'scenario-points', filter: is('kind', 'control'), paint: editHandlePaint('control') })
   map.addLayer({ id: 'virtual-transfer-ring', type: 'circle', source: 'scenario-points', filter: ['all', is('kind', 'station'), is('interchange', true)], paint: { 'circle-radius': 8, 'circle-color': paint.stationFill, 'circle-stroke-color': theme === 'dark' ? '#ffffff' : '#172033', 'circle-stroke-width': 2 } })
   map.addLayer({ id: 'virtual-stations', type: 'circle', source: 'scenario-points', filter: is('kind', 'station'), paint: virtualStationCirclePaint(theme) })
@@ -147,6 +151,7 @@ export default function MapCanvas(props: Props) {
     for (const [id, text] of backgroundText.current) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', stationNameMode === 'hidden' ? '' : text)
   }
   const refreshScenario = (map: MapInstance) => {
+    refreshAnchorMarker(map, routeColor(latest.current.scenario.routes[0]))
     setData(map, 'proposal-reference', proposalReferenceFeatures(latest.current.scenario))
     setData(map, 'scenario-lines', scenarioLineFeatures(latest.current.scenario))
     setData(map, 'scenario-points', scenarioPointFeatures(latest.current.scenario))
@@ -171,7 +176,7 @@ export default function MapCanvas(props: Props) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>' }), 'bottom-right')
     // 테마를 바꾸면 setStyle 이 사용자 레이어를 지우므로 스타일이 올 때마다 다시 올린다.
-    map.on('style.load', () => { backgroundText.current.clear(); for (const layer of map.getStyle().layers) if (layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined) backgroundText.current.set(layer.id, layer.layout['text-field']); addOverlay(map, latest.current.theme); refreshBaseline(map); applySelection(map); refreshScenario(map); applyView(map) })
+    map.on('style.load', () => { backgroundText.current.clear(); for (const layer of map.getStyle().layers) if (layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined) backgroundText.current.set(layer.id, layer.layout['text-field']); addOverlay(map, latest.current.theme, routeColor(latest.current.scenario.routes[0])); refreshBaseline(map); applySelection(map); refreshScenario(map); applyView(map) })
     loadBackground(map, theme)
     // setStyle ~ style.load 사이에는 사용자 레이어가 없으므로 조회 전에 확인한다.
     const hitEditPoints = (point: maplibregl.PointLike) => EDIT_LAYERS.every(id => map.getLayer(id)) ? map.queryRenderedFeatures(point, { layers: EDIT_LAYERS }).filter(feature => !feature.properties?.inactive) : []
