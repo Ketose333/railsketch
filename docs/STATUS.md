@@ -1,6 +1,6 @@
 # 프로젝트 상태
 
-마지막 갱신일: 2026-10-15
+마지막 갱신일: 2026-10-16
 
 ## 현재 상태
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `28dbc70f`(2026-10-15), 14,443파일(신규2/재사용14,441), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://03944afb.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload, 프로젝트 `railsketch`. 마지막 배포 `d5380ecc`(2026-10-16), 14,443파일(신규2/재사용14,441), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일 포함. [프로덕션 배포](https://728236fd.railsketch.pages.dev), 안정 주소 https://railsketch.pages.dev. 베타 프로젝트는2026-10-02 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,308, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
@@ -17,6 +17,7 @@
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
 
 ## 최근 머지
+- #50 정차역 삭제 혼동 해소와 완료 작업 파일 정리 (Closes #49). 안정 주소에서 역 데이터 삭제 후 원형 앵커가 남고 started/extended 배치의 역 추가 모드·미리보기가 유지되어 재클릭으로 역이 생기는 원지적 P2 2건을 재현했다. 삭제 성공 시 선택 해제·선택 도구 전환·완료 알림을 적용하고, 앵커를 노선색 테두리/흰 속의 사각 로컬 RGBA 아이콘으로 구별했다. 고정 이미지1개를 재사용하며 색/활성 노선/스타일 재로드를 반영하고 선형·상대 역·곡선·Shift 선택·저장 스키마·출력 기호는 보존한다. 메인 Vitest75파일899 PASS·1skip, 독립7파일105 PASS·신규 P1/P2/P3 0, 구현 대상28·TypeScript/build/릴리스14,443파일·GitHub verify(Python136 포함, 2m10s) PASS. G1/G3.5/G6·커밋/푸시 전 시크릿 스캔 PASS. Playwright(브라우저 플러그인 부재)로 실제 dist1920×1080/390×844에서 첫/끝/중간·버튼/Delete·재클릭 생성0·preview0·undo/redo·JSON·공유역·저장/재열기·테마 재로드를 검수했다. 지도 source와 worker 갱신을 기다린 뒤 삭제 위치의 실제 station hit0·vertex hit1을 확인했다. 개발 서버 초기 응답 지연은 종료 후 dist preview로 대체했으며 최종 앱 콘솔 오류0·기존wood-pattern경고1. 구현 `a38a7036`, squash `d5380ecc`. Cloudflare 신규2/재사용14,441파일: [버전 배포](https://728236fd.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소40응답 HTTP200·MIME·검수 dist 바이트 일치. 안정 사이트에서 두 역 작성→Delete로1역 제거→동일 위치 재클릭→저장/재열기 뒤1역 유지·select/preview0·사각 앵커 hit1을 확인했다. 완료 핸드오프6개 제거, 현재 계약/요약은 api-contract·STATUS·GitHub에 유지한다. 캐시 전체 삭제는 자동 검토 거부로 중단했고, 작업별로 확인한 TEMP 로그/초안62개·해시 확인한 검수 JSON3개·브라우저 생성물216개를 삭제했다. 배포를 마친 dist 복사본·Vite/TypeScript/Python 재생성 캐시14,496파일(465,241,917bytes)과 마지막 임시17파일도 제거했다. 완료 핸드오프를 포함해 이번 정리 총14,800파일이며 task TEMP·브라우저 검수 파일·핸드오프 문서 잔여0, 필수 자산5개 해시 불변을 확인했다. 내용 없는 브라우저/핸드오프/배포 도구 폴더 자체는 보존하고 서버·검수 브라우저를 종료했다. 원천/조사 자료·사용자 원본 첨부·실제 자산·의존성·기존 백업·다른 체크아웃은 보존하며 새 worktree·TaeyulBot 연동 없음.
 - #48 내보내기 부제·예약 여백 제거와 임시 이미지 정리 (Closes #47). 지도 PNG·노선도 SVG/PNG의 시나리오 이름 부제 및 해당 행, UI 이름 옵션과 빈 표시 fieldset을 제거했다. 편집기/JSON 이름·노선/전체망 제목·범례·역/환승 기호·글꼴·출처·공통 간격을 유지하며 legacy 플래그 true/false/생략은 같은 출력이다. 자체/독립 P1/P2/P3 0, Vitest74파일889 PASS·1skip·독립11파일86 PASS, TypeScript/build/릴리스14,443파일·GitHub verify(Python136 포함) PASS. G1/G3.5/G6·커밋/푸시 전 시크릿 스캔 PASS. 실제 도심2노선6역 라이트/다크 SVG·PNG4종과 전체망 지도PNG·모바일390px 검수, 부제0·빈 fieldset0·overflow0, 카드 map.y163→131. 구현 `1e676755`, squash `28dbc70f`. Cloudflare 신규2/재사용14,441파일: [버전 배포](https://03944afb.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소40응답 HTTP200·MIME·검수 dist 바이트 일치. 안정 사이트에서 실제 SVG/PNG 저장 성공, SVG351,083bytes·PNG1200×675가 검수본과 완전 일치(픽셀 차이0), 콘솔 오류0·기존wood-pattern경고1. 검수 서버/브라우저 종료. 사용자 요청에 따라 생성 임시 PNG/SVG50개(13,765,162bytes)를 정확한 파일 경로·SHA256 기록 후 삭제, 잔여0. 원본 첨부와 JSON3개는 해시 일치, 실제 자산·디렉터리·다른 체크아웃·백업은 보존했다. 새 worktree·TaeyulBot 연동 없음.
 - #46 노선도 여백과 글자 간격 통일 (Closes #45). 카드 제목·부제·범례·하단에 공통 행/간격과 같은 상하 pad를 적용하고 글자 열을 정렬했다. 단일/전체의 inset·기호/역명/배지 간격을 통일하며 실제 glyph ink를 원 가까운 경계에 맞췄다. 선·원 외곽·역명 예약칸/halo·배지·접힌 단일 turns를 함께 중심 이동하고 노선 흐름·공유/회피·원본·출처·SVG/PNG를 보존했다. 도심6역 실제 원 외곽→글자 간격 모두10px. 자체/독립 P3 fixture 각1건 수정·재검토, 잔존 P1/P2/P3 0·보안 경계 변경 없음. Vitest74파일885 PASS·1skip, 독립93·재검토13 PASS, Python136·TypeScript·build·기준망/라우팅·릴리스14,443파일·GitHub verify PASS. G1/G3.5/G6·시크릿 스캔 PASS. 가로/세로/흰색공유/20역접힌 SVG/PNG4쌍·지도PNG·모바일390px 검수, 콘솔 오류0·기존 배경 지도 경고 확인. 구현 `4a6db5a2`, squash `6d3c4bef`. Cloudflare 신규2/재사용14,441파일: [버전 배포](https://8b689fe9.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소40응답 HTTP200·MIME·검수 dist 바이트 일치. 안정 사이트에서 SVG/PNG 저장 성공, SVG351,651bytes가 검수본과 완전 일치·PNG1200×675와 배치/글자/기호 검수. 서버·브라우저 종료. 새 worktree·다른 체크아웃 변경·백업 삭제·TaeyulBot 연동 없음.
 - #44 SVG 노선도와 노선 흐름 배치 개선 (Closes #43). 실제 path/circle/text를 보존하는 SVG를 기준으로 SVG·PNG 형식을 제공하며 PNG도 같은 장면에서 생성한다. 전체 노선의 방향·정차 순서를 먼저 배치해 시청 예시는5개 연결 모두 직접 연결로 정리했고 복잡한 망은 기존 안전한 회피 배치를 사용한다. 원본·명시 환승·공유 색상 차선·출처·AA·취소와 지도 PNG는 유지한다. 필요한 고정 WOFF2만 내장하고 SVG metadata에 저작자·출처·Pretendard OFL 원문·서울서체 표시/인쇄 조건을 포함한다. 자체 P2 1건(폰트 metadata)·독립 P3 1건(역순 fixture) 수정·재검토, 잔존 P1/P2/P3 0·보안 신규 지적0. 메인 Vitest72파일868 PASS·1skip, 독립48·재검토26 PASS, Python136·기준망/라우팅·TypeScript·build·릴리스14,443파일·GitHub verify PASS. G1/G3.5/G6·커밋/푸시 전 시크릿 스캔 PASS. 실제 전체/단일/흰색·반대 방향 공유망 SVG/PNG3쌍·내장 글꼴7개·UI1920×1080/390×844 검수, editor 오류0·기존wood-pattern경고1. 구현 `5c7f13cb`, squash `558d8e37`. Cloudflare 신규2/재사용14,441파일: [버전 배포](https://183c5d95.railsketch.pages.dev), 안정 주소 [railsketch.pages.dev](https://railsketch.pages.dev). 두 주소40응답 HTTP200·MIME·검수 빌드 바이트 일치. 안정 주소에서 실제 SVG/PNG 저장 성공, SVG는 검수본351,678bytes와 완전 일치했고 PNG는 치수·배치·문구가 같으며 브라우저 재시작의 가장자리 보간 차이만 확인했다(균일3×3영역 차이0, 최대 채널차13). 검수 서버·브라우저 종료. 새 worktree·pokemon-trades 변경·백업 삭제·TaeyulBot 연동 없음.
@@ -40,7 +41,7 @@
 
 ## 원격 재구성 이전 기록
 
-- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #48이다.
+- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 기능 병합은 PR #50이다.
 
 ## 남은 작업
 - [ ] P1: 대표 실제 제안의 공식 CAD/GIS 선형·개정판·좌표계·이용 조건 확보 및 입력. 공개 지도 그림으로 임의 선형을 만들지 않음. 확보 경로는 docs/audit/proposal-planning-sources.md.
@@ -54,6 +55,7 @@
 - [x] P2: 노선 흐름 우선 SVG 노선도·동일 장면 PNG·실제 저장 검수와 안정 주소 배포 완료 (PR #44).
 - [x] P2: 카드/노선도 여백·실제 글자 간격·전체 범위 중심 정렬과 안정 주소 배포 완료 (PR #46).
 - [x] P2: 내보내기 시나리오 부제·예약 여백·옵션 제거, 안정 주소 검수·생성 임시 이미지50개 삭제 완료 (PR #48).
+- [x] P2: 정차역 삭제 후 모드/미리보기 종료·사각 앵커 구분, 완료 핸드오프와 임시 생성물 정리·안정 배포 검수 완료 (PR #50).
 - [ ] P2: 정적 배포 CSP와 보안 헤더의 지도 호환성 검증 (#54)
 - [ ] P2: 신설 가상망의 보행 접근망·O/D·운행 기반 교통 효과 분석 설계 (과거 #14). 직선 역세권 자료 합계를 승객 예측으로 사용하지 않음
 - [ ] P3: App의 색상 세션 reset과 도로 apply 경로 통합 테스트, 25타일 4MiB 상수를 배포 검사와 런타임에 단일 정의
