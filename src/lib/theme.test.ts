@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
+import { featureFilter, type FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
 import { blankStyle, DEFAULT_THEME, fetchMapStyle, loadTheme, MAP_STYLE_URL, saveTheme, THEME_STORAGE_KEY, transformMapStyle } from './theme'
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -43,10 +44,48 @@ const sampleStyle = (): StyleSpecification => ({
     { id: 'place_city', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', layout: { 'text-field': '{name:latin}' }, paint: { 'text-color': 'rgb(101,101,101)' } },
   ],
 })
-type Loose = { paint: Record<string, unknown>; layout: Record<string, unknown> }
+type Loose = { paint: Record<string, unknown>; layout: Record<string, unknown>; filter?: FilterSpecification }
 const layer = (style: StyleSpecification, id: string) => style.layers.find(item => item.id === id) as unknown as Loose
 
 describe('transformMapStyle', () => {
+  it.each(['dark', 'light'] as const)('uses a visible solid forest fill instead of the missing OpenFreeMap sprite in %s', theme => {
+    const input: StyleSpecification = { ...sampleStyle(), sprite: 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm', layers: [
+      { id: 'landcover_wood', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#dce0dc', 'fill-opacity': .4, 'fill-pattern': 'wood-pattern' } },
+      { id: 'other-pattern', type: 'fill', source: 'openmaptiles', paint: { 'fill-pattern': 'available-pattern' } },
+    ] }
+    const before = JSON.stringify(input), style = transformMapStyle(input, theme)
+    expect(layer(style, 'landcover_wood').paint['fill-pattern']).toBeUndefined()
+    expect(layer(style, 'landcover_wood').paint['fill-color']).toBe(theme === 'dark' ? '#141c1f' : '#dce0dc')
+    expect(layer(style, 'landcover_wood').paint['fill-opacity']).toBe(.4)
+    expect(style.layers[0]).toMatchObject({ filter: layer(input, 'landcover_wood').filter, source: 'openmaptiles', 'source-layer': 'landcover' })
+    expect(layer(style, 'other-pattern').paint['fill-pattern']).toBe('available-pattern')
+    expect(style.sprite).toBe(input.sprite)
+    expect(JSON.stringify(input)).toBe(before)
+  })
+
+  it.each(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'])('keeps %s road shields and safely rejects missing or nonnumeric ref lengths', id => {
+    const networks = id === 'highway-shield-non-us' ? ['us-highway', 'us-interstate', 'us-state'] : id === 'highway-shield-us-interstate' ? ['us-interstate'] : ['us-highway', 'us-state']
+    const filter: FilterSpecification = ['all', ['<=', ['get', 'ref_length'], 6], ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false], ['match', ['get', 'network'], networks, id !== 'highway-shield-non-us', id === 'highway-shield-non-us']]
+    const input: StyleSpecification = { ...sampleStyle(), layers: [{ id, type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', filter, layout: { 'text-field': ['to-string', ['get', 'ref']], 'icon-image': ['concat', 'road_', ['get', 'ref_length']] } }] }
+    const before = JSON.stringify(input)
+    for (const theme of ['dark', 'light'] as const) {
+      const style = transformMapStyle(input, theme)
+      const evaluate = featureFilter(layer(style, id).filter, `layers.${id}.filter`).filter
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        const network = id === 'highway-shield-non-us' ? 'kr-national' : networks[0]
+        for (const properties of [{ network }, { network, ref_length: null }, { network, ref_length: '3' }, { network, ref_length: 'invalid' }]) expect(evaluate({ zoom: 13 }, { type: 2, properties }), JSON.stringify(properties)).toBe(false)
+        for (const ref_length of [1, 3, 6]) expect(evaluate({ zoom: 13 }, { type: 2, properties: { network, ref_length, ref: '123' } })).toBe(true)
+        expect(evaluate({ zoom: 13 }, { type: 2, properties: { network, ref_length: 7 } })).toBe(false)
+        expect(evaluate({ zoom: 13 }, { type: 2, properties: { network: id === 'highway-shield-non-us' ? 'us-interstate' : 'kr-national', ref_length: 2 } })).toBe(false)
+        expect(evaluate({ zoom: 13 }, { type: 1, properties: { network, ref_length: 2 } })).toBe(false)
+        expect(warn).not.toHaveBeenCalled()
+        expect(layer(style, id).layout).toEqual(layer(input, id).layout)
+      } finally { warn.mockRestore() }
+    }
+    expect(JSON.stringify(input)).toBe(before)
+  })
+
   it('repaints the neutral dark style with navy-grey tones', () => {
     const style = transformMapStyle(sampleStyle(), 'dark')
     expect(layer(style, 'background').paint['background-color']).toBe('#12151c')

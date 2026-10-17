@@ -36,6 +36,13 @@ describe('multi-page entries (#63)', () => {
     expect(theme.match(/font-display: swap/g)).toHaveLength(2)
     expect(theme).toContain("--font-display: 'Seoul Namsan', var(--font-body)")
   })
+  it('keeps MapLibre as its local native ESM so the page and worker reuse the same shared module', async () => {
+    const { default: config } = await import('../vite.config')
+    const rollup = config.build?.rollupOptions
+    expect(rollup?.external).toContain('maplibre-gl')
+    expect(rollup?.output).toMatchObject({ paths: { 'maplibre-gl': '/maplibre-gl.mjs' } })
+    expect(config.build?.chunkSizeWarningLimit).toBeUndefined()
+  })
   it('sends the 404 page to the landing and the editor', () => {
     const notFound = read('../public/404.html')
     expect(notFound).toContain('href="/"')

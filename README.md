@@ -53,6 +53,8 @@ npm run build
 npm run verify:release
 ```
 
+MapLibre는 설치된 패키지의 공식 main·shared·worker ESM을 빌드 전에 `public/`에 복사합니다. 프로덕션 편집기와 worker는 같은 `maplibre-gl-shared.mjs`를 재사용하며 외부 스크립트 CDN은 추가하지 않습니다. 세 `.mjs` 파일은 생성물로 Git에서 제외하고 배포에 모두 포함해야 합니다. `verify:release`가 누락과 상대 import를 검사하며, 배포 후 HTTP200과 JavaScript MIME을 확인합니다.
+
 ## 사용법
 
 `제안 노선 설계`에서 계획 노선을 고르고, 해당 제안의 WGS84 단일 LineString GeoJSON과 출처를 가져오세요. 현재 계획 원장에는 정확한 선형 좌표가 없어 원천 파일이 필요합니다. 수요 자료는 [JSON 양식](public/data/proposal-demand-template.json)을 참고해 입력합니다. 양식의 빈 값과 예시 좌표는 실측 자료가 아닙니다. 기존 노선의 최소 환승 경로 탐색은 제거했으며, 이전 작업 파일의 선형과 생성 메타데이터는 계속 읽을 수 있습니다.
@@ -122,6 +124,7 @@ python -m unittest discover -s tests
 ## 문서
 
 - [프로젝트 상태](docs/STATUS.md)
+- [수요·경제성 분석의 다음 개발 제안](docs/audit/demand-economics-roadmap.md)
 - [정적 데이터 계약](docs/api-contract.md)
 - [기준망 범위 감사](docs/data-coverage-audit.md)
 - [역 좌표와 선로 표시 대조](docs/audit/station-track-alignment.md)

@@ -8,6 +8,7 @@ test-results/
 !.env.example
 *.local
 *.tsbuildinfo
+public/maplibre-gl.mjs
 public/maplibre-gl-worker.mjs
 public/maplibre-gl-shared.mjs
 __pycache__/

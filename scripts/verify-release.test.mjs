@@ -22,7 +22,8 @@ beforeEach(async () => {
   await file('index.html', '<script type="module" src="/assets/index-a1.js"></script><link href="/assets/index-a1.css"><link href="/favicon.svg"><a href="/editor">편집기</a><a href="/data-sources">출처</a>')
   await file('editor.html', '<script type="module" src="/assets/app-a1.js"></script><link href="/assets/app-a1.css"><link href="/favicon.svg"><a href="/">대문</a>')
   for (const path of ['assets/index-a1.js', 'favicon.svg', 'maplibre-gl-shared.mjs']) await file(path)
-  await file('assets/app-a1.js', 'const map = new maplibregl.Map({})')
+  await file('assets/app-a1.js', 'import * as maplibregl from "/maplibre-gl.mjs"; const map = new maplibregl.Map({})')
+  await file('maplibre-gl.mjs', 'import "./maplibre-gl-shared.mjs"; export class Map {}')
   await file('assets/index-a1.css', '@font-face{src:url(/fonts/SeoulNamsanEB-ksx1001.woff2) format("woff2")}')
   await file('assets/app-a1.css', '.maplibregl-map{}')
   for (const path of FONT_FILES) await file(path, 'wOF2' + 'x'.repeat(100))
@@ -48,9 +49,17 @@ describe('static release bundle gate', () => {
     expect(result.expectedMime['.mjs']).toBe('text/javascript')
     expect(result.limitation).toContain('별도 확인')
   })
-  it.each(['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs', '404.html', 'editor.html', 'data-sources.html', 'assets/app-a1.js', 'assets/sources-a1.css', ...FONT_FILES, 'data/obstacles/waterway/tiles/0_0.json', 'data/routing-network.json'])('rejects missing required or referenced asset %s', async path => {
+  it.each(['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs', '404.html', 'editor.html', 'data-sources.html', 'assets/app-a1.js', 'assets/sources-a1.css', ...FONT_FILES, 'data/obstacles/waterway/tiles/0_0.json', 'data/routing-network.json'])('rejects missing required or referenced asset %s', async path => {
     await unlink(join(dir, path))
     await expect(verifyRelease(dir)).rejects.toThrow('누락')
+  })
+  it('rejects an unresolved relative dependency of the native map module', async () => {
+    await file('maplibre-gl.mjs', 'import "./missing-map-dependency.mjs"; export class Map {}')
+    await expect(verifyRelease(dir)).rejects.toThrow('필수 파일 누락 또는 빈 파일: missing-map-dependency.mjs')
+  })
+  it('does not accept a namespace variable as proof that the editor imports its local map engine', async () => {
+    await file('assets/app-a1.js', 'const maplibregl = {};')
+    await expect(verifyRelease(dir)).rejects.toThrow('편집기 JS 번들에 지도 엔진 누락')
   })
   it('rejects an HTML reference escaping the bundle', async () => {
     await file('data-sources.html', '<a href="../private.json">자료</a>')
