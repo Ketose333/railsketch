@@ -38,6 +38,8 @@ npm run build
 npm run verify:release
 ```
 
+MapLibre는 설치된 패키지의 공식 main·shared·worker ESM을 빌드 전에 `public/`에 복사합니다. 프로덕션 편집기와 worker는 같은 `maplibre-gl-shared.mjs`를 재사용하며 외부 스크립트 CDN은 추가하지 않습니다. 세 `.mjs` 파일은 생성물로 Git에서 제외하고 배포에 모두 포함해야 합니다. `verify:release`가 누락과 상대 import를 검사하며, 배포 후 HTTP200과 JavaScript MIME을 확인합니다.
+
 
 
 1. 편집기를 열고 지도를 이동하거나 확대해 작업 구역을 찾습니다.
@@ -89,6 +91,7 @@ python -m unittest discover -s tests
 ## 문서
 
 - [프로젝트 상태](docs/STATUS.md)
+- [수요·경제성 분석의 다음 개발 제안](docs/audit/demand-economics-roadmap.md)
 - [정적 데이터 계약](docs/api-contract.md)
 - [기준망 범위 감사](docs/data-coverage-audit.md)
 - [역 좌표와 선로 표시 대조](docs/audit/station-track-alignment.md)

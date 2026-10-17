@@ -10,6 +10,7 @@ const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.txt', '.svg', '
 export const EXPECTED_MIME = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' }
 // 대문(index)·편집기(editor → /editor)·출처(data-sources → /data-sources) 멀티 페이지.
 export const HTML_PAGES = ['index.html', 'editor.html', 'data-sources.html']
+const MAP_MODULES = ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs']
 // 서울남산체 부분 집합 WOFF2(docs/audit/fonts.md). 제목용이라 굵기별 상한을 둔다.
 export const FONT_FILES = ['fonts/SeoulNamsanB-ksx1001.woff2', 'fonts/SeoulNamsanEB-ksx1001.woff2']
 const MAX_FONT_BYTES = 256 * 1024
@@ -72,6 +73,7 @@ export async function verifyRelease(directory, limits = {}) {
   function requireFile(name) {
     if (!files.has(name) || files.get(name) === 0) fail(`필수 파일 누락 또는 빈 파일: ${name}`)
   }
+  for (const name of [...HTML_PAGES, '404.html', 'favicon.svg', ...MAP_MODULES, ...FONT_FILES, ...INITIAL_JSON]) requireFile(name)
   for (const name of FONT_FILES) {
     if (files.get(name) > MAX_FONT_BYTES) fail(`글꼴 크기 초과: ${name}`)
     const head = (await readFile(resolve(root, name))).subarray(0, 4).toString('latin1')
@@ -118,10 +120,16 @@ export async function verifyRelease(directory, limits = {}) {
   for (const asset of pageAssets['index.html'] ?? []) {
     if (/maplibregl/i.test(await readFile(resolve(root, asset), 'utf8'))) fail(`대문에 지도 엔진 포함: ${asset}`)
   }
+  // 편집기는 로컬 정적 ESM을 읽고, main과 worker는 같은 shared 모듈을 재사용한다.
   let editorHasMap = false
   for (const asset of (pageAssets['editor.html'] ?? []).filter(name => extname(name) === '.js')) {
+    if (/\bfrom\s*["']\/maplibre-gl\.mjs["']/.test(await readFile(resolve(root, asset), 'utf8'))) { editorHasMap = true; break }
   }
   if (!editorHasMap) fail('편집기 JS 번들에 지도 엔진 누락')
+  for (const name of MAP_MODULES) {
+    const module = await readFile(resolve(root, name), 'utf8')
+    for (const [, ref] of module.matchAll(/(?:from\s*|import\s*)["'](\.[^"']+\.mjs)["']/g)) requireFile(relative(root, resolve(root, dirname(name), ref)).split(sep).join('/'))
+  }
   async function checkTiles(kind, mandatory) {
     const indexName = `data/obstacles/${kind}/index.json`
     const prefix = `data/obstacles/${kind}/`

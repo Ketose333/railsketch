@@ -128,6 +128,17 @@ const DARK_PAINT: [RegExp, Paint][] = [
 ]
 
 const LABEL_FIELD: ExpressionSpecification = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']]
+const ROAD_SHIELD_IDS = new Set(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'])
+
+/** OpenFreeMap's shield filter assumes ref_length exists. A nonnumber must not select a shield. */
+function safeShieldFilter(value: unknown): unknown {
+  if (!Array.isArray(value)) return value
+  const operand = value[1]
+  if (value[0] === '<=' && value[2] === 6 && Array.isArray(operand) && operand.length === 2 && operand[0] === 'get' && operand[1] === 'ref_length') {
+    return ['<=', ['number', operand, 7], 6]
+  }
+  return value.map(safeShieldFilter)
+}
 
 /**
  * 받은 배경 스타일을 테마에 맞게 고친다(원본은 바꾸지 않음).
@@ -139,6 +150,9 @@ export function transformMapStyle(style: StyleSpecification, theme: Theme): Styl
   const layers = style.layers.map(layer => {
     const next = { ...layer } as typeof layer & { paint?: Paint; layout?: Paint }
     const paint: Paint = { ...(next.paint ?? {}) }
+    // The shared ofm_f384 sprite has no wood-pattern. Keep the forest's color, opacity and geometry.
+    if (next.type === 'fill' && next.id === 'landcover_wood' && paint['fill-pattern'] === 'wood-pattern') delete paint['fill-pattern']
+    if ('filter' in next && ROAD_SHIELD_IDS.has(next.id)) next.filter = safeShieldFilter(next.filter) as typeof next.filter
     if (next.type === 'symbol' && /name/.test(JSON.stringify(next.layout?.['text-field'] ?? ''))) next.layout = { ...next.layout, 'text-field': LABEL_FIELD }
     if (theme === 'dark') {
       for (const [pattern, overrides] of DARK_PAINT) if (pattern.test(next.id)) {
