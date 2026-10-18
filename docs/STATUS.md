@@ -8,14 +8,14 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload `railsketch`, 앱 커밋 `176409dd`(2026-10-18), 14,446파일(신규5/재사용14,441), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일과 공식 MapLibre ESM3개 포함. [버전 배포](https://8ccbe672.railsketch.pages.dev) · [안정 주소](https://railsketch.pages.dev). 베타는 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload `railsketch`, 앱 커밋 `d80e1c23`(2026-10-18), 14,446파일(신규8/재사용14,438), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일과 공식 MapLibre ESM3개 포함. [버전 배포](https://82c7cec9.railsketch.pages.dev) · [안정 주소](https://railsketch.pages.dev). 베타는 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,308, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
 | 도로 참고 자료 | 고정 OSM 전국 주요도로1,813타일(41,558,983 bytes), 요청 시에만 로드. 원본·단순화 경로의 원천 경계 검사 |
 | CI | `auto-review.yml`: 기준망 검증과 unittest, `npm run build`, `npm test`, 배포 검사 |
 | 원천 파일 | 저장소 외부의 고정 PBF와 공공데이터 역 파일(해시 검사) |
-| 경고·다음 분석 | PR #54 경고 해결 유지(error0/warn0). PR #56에서 모든 가상 노선의 출처 있는 운행 가정·기준/A/B·명시 OD 시간 분해·편성/계획 수송력·CSV/JSON을 구현했다. 실제 수요·B/C는 미구현이며 다음은 단일 권역 OD/GTFS/관측 승하차 검증. [단계와 검증](audit/demand-economics-roadmap.md) |
+| 경고·다음 분석 | PR #54의 경고 해결을 유지하며 PR #64에서 낮은 줌 지명 점 아이콘 누락도 보정했다(최종 안정 주소 error0/warn0). PR #56에서 모든 가상 노선의 출처 있는 운행 가정·기준/A/B·명시 OD 시간 분해·편성/계획 수송력·CSV/JSON을 구현했다. 실제 수요·B/C는 미구현이며 다음은 단일 권역 OD/GTFS/관측 승하차 검증. [단계와 검증](audit/demand-economics-roadmap.md) |
 
 ## 최근 재검수 (2026-10-17, PR #52 · Closes #51)
 
@@ -26,6 +26,13 @@
 - 검수는 Browser 플러그인 부재로 Playwright를 사용했다. Chromium 이외 브라우저와 모든 사용자 망의 전수 시각 검증은 하지 않았다. 검수용으로 만든 브라우저 저장1건만 제거하고 기존 저장 작업은 보존했으며 테마를 원래 다크로 복원했다. 테스트 서버는 시작하지 않았고 검수 브라우저는 종료했다. 이번 브라우저 임시 파일8개는 경로·SHA256 대조 후 제거했고 검수 증거는 저장소 밖 시각화 폴더에 남겼다. 사용자 원본·백업·다른 체크아웃·TaeyulBot은 변경하지 않았다.
 
 ## 최근 머지
+- #64 다크 배경 지도 지명 점 아이콘 누락 경고 해결 (Closes #63), 병합 `d80e1c23`. PR #62 배포의 마지막 저줌 검수에서 OpenFreeMap `circle-11` 누락 경고1건을 발견했다. 실제 `ofm_f384` sprite의 `circle_11`로 정확한 지명 레이어3개·zoom step 기본값만 복사 보정한다. 줌9 경계·다른 아이콘/스타일·크기/불투명도·한국어 지명·원본·출처를 보존하며 로그 억제나 투명 아이콘은 사용하지 않는다.
+  - TDD `9da3ffe8` 실제 MapLibre 표현식 줌8/9 평가19 PASS·2 FAIL → `ff736d98` GREEN21/21. 메인80파일1041 PASS·Windows 심볼릭 링크 권한1skip, 독립5파일50 PASS·P1/P2/P3 0. build4m15s/경고0·릴리스14,446파일·GitHub verify1m58s/Linux1042·Python136 PASS, G1/G3.5/G6·커밋/푸시 시크릿 스캔 PASS.
+  - 로컬과 최종 안정 주소 Chromium1440px의 저줌 축소/확대·다크/라이트 왕복에서 error0/warn0·지명/지도/필수 출처 정상. 안정 주소390px 가로넘침0·공통 분석 모달X38px/중심0px·Escape도 확인했다. 원래 저장1건 전체 SHA256과 다크 테마를 보존하고 로컬 라이트를 복원했으며 테스트 서버·자동화 브라우저를 종료했다. Browser 플러그인 부재로 Playwright를 사용했으며 Firefox/Safari 실기기는 미검수다.
+  - 최종 Cloudflare 신규8/재사용14,438파일 배포. 안정/버전 주소 각각14응답836,142bytes(3진입 페이지와 공통 테마·앱·분석 JS/CSS)의 HTTP200·MIME·SHA256이 빌드와 일치했다. 검수 증거는 저장소 밖에 보존하고 이번 임시 파일만 경로·해시 대조 후 정리했다.
+- #62 편집 패널 입력·동작 색상과 펼침 표시 통일 (Closes #61), 병합 `5e6f750a`·구현 `b66cdeb1`. 일반 동작은 accent, 삭제·기존 역/가상 환승 해제는 danger로 구분했다. 공사비·후보 입력/주버튼을38px/반경10px·select 우측32px로 맞추고 숫자 우측/tabular·비교표/근거·30px 보조버튼을 정돈했다. 노선·공사비·후보 이력에는 native details를 유지한 우측 chevron을 적용했다. 운영 중 왼쪽 장식·스위치는 추가하지 않았고 계산·callback·저장/JSON·명시 환승·출처/라이선스·의존성은 보존했다.
+  - 메인80파일1035 PASS·Windows권한1skip, 독립8파일132 PASS. 원문P2 1건(주버튼/상태 안내 대비)을 수정·독립 재검토2파일4 PASS, 잔존P1/P2/P3 0. build4m31s/경고0·릴리스14,446파일·GitHub verify2m21s/Linux1036·Python136·G1/G3.5/G6·시크릿 스캔 PASS.
+  - 로컬/안정 주소 각각1440/390/320px×다크/라이트6조합에서 폼·숫자·동작 색·펼침·가로넘침0을 확인했다. 공사비 오류→근거/단가 적용(검수 가정176,291,864~352,583,728원)→undo/redo, 후보1역 생성→이력Space/Enter→undo/redo, 단독/전체 보기·환승 해제/재연결·JSON16600bytes 왕복의 비용 근거/명시 관계/수요 결측/원천 해시를 검수했다. 원래 저장 자료와 테마는 보존했다. 최초 배포는 [9b4c595b](https://9b4c595b.railsketch.pages.dev)(신규4파일), 안정/버전 각각6응답524,409bytes 일치였으며 최종 버전은 위 #64다.
 - #60 전체 모달 형식과 키보드 동작 통일 (Closes #59), 병합 `176409dd`. 저장·이미지·제안·운행과 분석 로딩 화면에 공통 Modal을 적용했다. 제목/설명·X38px·본문 스크롤/선택 footer·폼/버튼·테마·포커스 순환/Escape/호출 버튼 복귀·배경 잠금/해제를 통일했다. disabled fieldset·숨김/inert·접힌 details·라디오 후보를 반영하며 빈 배경만 닫는다. 이미지 생성 중 배경 닫기만 막고 X/Escape/취소·Abort/늦은 결과 폐기는 유지한다. 문맥별 작업 위치와 제안680/분석1060px 폭을 두고 계산/저장/JSON/CSV·원자료·출처/라이선스·의존성은 보존했다.
   - TDD `3ddb70c3` 이미지/제안 포커스 회귀2건 runtime RED·기존15 PASS → `dce8215e` 공통 Modal API RED → `660b407d` GREEN. 메인80파일1035 PASS·Windows 심볼릭 링크 권한1skip, 관련75·독립7파일91 PASS·독립 P1/P2/P3 0. V8 전체 문장90.07%·분기84.83%·함수89.16%·줄94.68%, Modal 문장93.75%·분기92.53%·함수/줄100%. build5m14s 경고0·릴리스14,446파일·GitHub verify2m25s/Linux1036·Python136 PASS, G1/G3.5/G6·커밋/푸시 시크릿 스캔 PASS. 체크포인트와 보장 표는 PR 본문에 보존했다.
   - 로컬과 안정 주소 각각 Chromium4종×1440/390/320px×다크/라이트24조합에서 X38×38·중심0px·폼반경10px·선택우측32px·가로넘침0, Tab/ShiftTab·Escape·복귀·배경 잠금/해제를 확인했다. 로컬 긴 이름 저장/복제/new/open, 제안 오류/정상 적용·수요/JSON 출처/정밀도/결측 보존·PNG59788bytes(1200×675)·지연 분석 로딩 닫기/재열기도 검수했다. 안정 주소 운행23/20.5/19.5분 수정/복원·CSV7142bytes·생성 중 배경 차단/명시 취소/임시 지도 정리·SVG382854bytes(필수 출처/내장 글꼴)·모바일 오류 footer가 정상이며 error0/warn0이다. 원래 저장1건 전체 내용·다크 테마는 보존했고 로컬 검수 저장2건만 제거했다. Browser 플러그인 부재로 Playwright를 사용했으며 Firefox/Safari 실기기는 미검수다.
@@ -66,7 +73,7 @@
 
 ## 원격 재구성 이전 기록
 
-- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 앱 변경 병합은 PR #60이다.
+- 아래 남은 작업과 알려진 이슈에 포함된 기존 PR·이슈 번호는 원격 저장소 재구성 이전의 기록이며, 현재 GitHub 이슈나 PR을 가리키지 않을 수 있다. 현재 원격의 최신 앱 변경 병합은 PR #64다.
 
 ## 남은 작업
 - [ ] P1: 대표 실제 제안의 공식 CAD/GIS 선형·개정판·좌표계·이용 조건 확보 및 입력. 공개 지도 그림으로 임의 선형을 만들지 않음. 확보 경로는 docs/audit/proposal-planning-sources.md.
