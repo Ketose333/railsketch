@@ -41,6 +41,12 @@ describe('공통 Modal', () => {
     try { outside.focus(); key('Tab'); expect(document.activeElement).toBe(close); outside.focus(); key('Tab', true); expect(document.activeElement).toBe(last) } finally { outside.remove() }
   })
 
+  it('keeps a visible radio group reachable when its checked sibling is hidden', () => {
+    render({ children: <><input type="radio" name="modal-choice" hidden defaultChecked/><input type="radio" name="modal-choice" aria-label="보이는 선택"/></> })
+    key('Tab', true)
+    expect(document.activeElement).toBe(host.querySelector('[aria-label="보이는 선택"]'))
+  })
+
   it('uses the latest close callback for Escape without resetting focus on rerender', () => {
     const old = render(), latest = vi.fn()
     const button = host.querySelector<HTMLButtonElement>('.modal-body button')!; button.focus()
