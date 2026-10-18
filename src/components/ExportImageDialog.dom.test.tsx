@@ -20,6 +20,21 @@ function render(props: Partial<Parameters<typeof ExportImageDialog>[0]> = {}) {
 const button = (label: string) => [...host.querySelectorAll('button')].find(item => item.textContent?.includes(label))!
 
 describe('export image dialog (#65)', () => {
+  it('keeps keyboard focus inside the dialog and restores its opener on close', () => {
+    const opener = document.createElement('button'); document.body.append(opener); opener.focus()
+    try {
+      render()
+      const first = host.querySelector<HTMLButtonElement>('[aria-label="닫기"]')!
+      const last = host.querySelector<HTMLButtonElement>('.export-save')!
+      act(() => { last.focus(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })) })
+      expect(document.activeElement).toBe(first)
+      act(() => { first.focus(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })) })
+      expect(document.activeElement).toBe(last)
+      act(() => root.render(null))
+      expect(document.activeElement).toBe(opener)
+    } finally { opener.remove() }
+  })
+
   it('lists the four presets with their pixel sizes and defaults to X with the baseline shown', () => {
     render()
     const presets = [...host.querySelectorAll('.export-preset')].map(item => item.textContent)

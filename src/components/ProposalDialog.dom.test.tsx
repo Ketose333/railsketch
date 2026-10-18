@@ -23,6 +23,22 @@ const clickApply = async () => { await act(async () => [...container.querySelect
 beforeEach(async () => { vi.clearAllMocks(); apply.mockReturnValue(true); scenario = blankScenario('2026-10-05'); container = document.createElement('div'); document.body.append(container); root = createRoot(container); await render() })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
+it('keeps keyboard focus inside, closes on Escape, and restores the opener', async () => {
+  await act(async () => root.render(null))
+  const opener = document.createElement('button'); document.body.append(opener); opener.focus()
+  try {
+    await render()
+    const first = container.querySelector<HTMLButtonElement>('[aria-label="닫기"]')!
+    const last = container.querySelector<HTMLInputElement>('[aria-label="역세권 반경 가정"]')!
+    await act(async () => { last.focus(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })) })
+    expect(document.activeElement).toBe(first)
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })) })
+    expect(close).toHaveBeenCalledOnce()
+    await act(async () => root.render(null))
+    expect(document.activeElement).toBe(opener)
+  } finally { opener.remove() }
+})
+
 it('has proposal inputs and no existing-rail journey search; never fabricates a line from the catalog', async () => {
   expect(container.textContent).not.toContain('최소 환승 경로 찾기')
   expect(container.querySelector('[aria-label="출발역"]')).toBeNull()
