@@ -25,7 +25,7 @@ export default function TransferEditor({ scenario, station, onLink, onUnlink, on
   return <section className="transfer-editor" aria-label="선택한 역 환승 연결">
     <h4>환승 연결</h4>
     {peers.length > 0 && <><div className="transfer-peers">{peers.map(peer => <span key={peer.route.id}><i style={{ background: routeColor(peer.route) }}/>{peer.route.name}</span>)}</div>
-      <button type="button" className="text-button" disabled={!onUnlink} onClick={onUnlink}><Unlink size={13} aria-hidden="true"/>가상 환승 해제</button></>}
+      <button type="button" className="text-button danger" disabled={!onUnlink} onClick={onUnlink}><Unlink size={13} aria-hidden="true"/>가상 환승 해제</button></>}
     <label className="field-label">다른 가상 노선의 역<select aria-label="환승할 가상 역" value={target} disabled={!options.length || !onLink} onChange={event => setTarget(event.target.value)}>
       <option value="">{options.length ? '연결할 역 선택' : peers.length ? '추가로 연결할 역이 없습니다' : '다른 노선에 역을 추가하세요'}</option>
       {options.map(item => <option key={`${item.route.id}:${item.station.id}`} value={item.key}>{item.route.name} · {item.station.name}</option>)}

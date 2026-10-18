@@ -90,7 +90,7 @@ export default function LayerPanel({ baseline, selectedLineId, selectLine, colla
             return <div key={line.id}>
               {(position === 0 || group.lines[position - 1].mode !== line.mode) && <p className="mode-heading">{MODE_LABEL[line.mode]}</p>}
               <details className={active ? 'line-row active-line' : 'line-row'} style={active ? { ['--line-color' as string]: lineColor(line) } : undefined}>
-                <summary><LineChip line={line}/><span className="line-name" title={line.name}>{lineDisplayName(line)}</span>{soloLineId === line.id && <span className="line-solo-tag">단독</span>}</summary>
+                <summary><LineChip line={line}/><span className="line-name" title={line.name}>{lineDisplayName(line)}</span>{soloLineId === line.id && <span className="line-solo-tag">단독</span>}<ChevronDown className="disclosure-chevron" size={14} aria-hidden="true"/></summary>
                 <LineDetail line={line} stations={counts.get(line.id) ?? 0} mappedStations={(located.get(line.id) ?? 0) > 0} active={active} solo={soloLineId === line.id} otherSolo={!!soloLineId && soloLineId !== line.id} selectLine={selectLine} setSoloLine={setSoloLine}/>
               </details>
             </div>
