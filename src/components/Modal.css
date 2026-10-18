@@ -9,8 +9,11 @@ body:has(.modal-backdrop) { overflow: hidden; }
 .modal-header .icon-button { display: grid; place-items: center; flex: none; width: var(--control-height); height: var(--control-height); padding: 0; border: 0; border-radius: var(--control-radius); background: transparent; color: var(--text-muted); }
 .modal-header .icon-button:hover { background: var(--surface-3); color: var(--text); }
 .modal-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.modal-body > p:first-child { margin-top: 0; }
+.modal-body > :last-child { margin-bottom: 0; }
 .modal-footer { flex-shrink: 0; padding: 14px 24px; border-top: 1px solid var(--border-strong); background: var(--surface-solid); }
 .modal-footer > p { margin: 0 0 10px; font-size: 12px; }
+.modal-footer > p:last-child { margin-bottom: 0; }
 .modal [role='alert'] { color: var(--danger); }
 .modal [role='status'] { color: var(--text-muted); }
 .modal label:has(> input:not([type='radio'], [type='checkbox'], [type='color']), > select, > textarea) { display: flex; flex-direction: column; min-width: 0; gap: 6px; color: var(--text-muted); font-size: 12px; }
