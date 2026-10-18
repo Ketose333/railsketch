@@ -160,7 +160,7 @@ select option { color: var(--text); background: var(--surface); }
 /* 기준망 레이어 */
 .coverage-note {
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-  padding: 10px 12px; font-size: 12px; line-height: 1.55; color: var(--text-muted); margin-bottom: 12px;
+  padding: 10px 12px; font-size: 12px; line-height: 1.55; color: var(--text-muted); margin: 0 0 12px;
 }
 .load-error { display: block; margin-top: 6px; color: var(--danger); font-weight: 600; }
 .layer-list { display: flex; flex-direction: column; gap: 2px; }
@@ -366,9 +366,14 @@ select option { color: var(--text); background: var(--surface); }
 .transfer-editor h4 { margin: 0 0 9px; font-size: 12px; }
 .transfer-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .transfer-actions button, .transfer-editor > button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; }
+.transfer-editor > button { margin-bottom: 8px; }
 .transfer-peers { display: flex; flex-wrap: wrap; gap: 5px 12px; }
 .transfer-peers span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .transfer-peers i { width: 13px; height: 4px; border-radius: 3px; }
+.station-attach { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.station-attach > p { margin: 0; }
+.station-attach > button { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; }
+.station-disconnect { display: inline-flex; align-items: center; min-height: 30px; margin-bottom: 8px; }
 .editor-hint { position: absolute; z-index: 2; left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w))); right: calc(var(--gap) * 2 + var(--right-w-eff, var(--right-w)) + 44px); bottom: 72px; margin: 0 auto; width: max-content; max-width: calc(100% - var(--gap) * 4 - var(--left-w-eff, var(--left-w)) - var(--right-w-eff, var(--right-w)) - 44px); padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); text-align: center; font-size: 11px; pointer-events: none; }
 @media (max-width: 750px) { .editor-hint { left: 10px; right: 50px; max-width: calc(100% - 60px); bottom: 64px; } }
 .road-follow { margin-bottom: 9px; }
@@ -427,7 +432,7 @@ select option { color: var(--text); background: var(--surface); }
 .export-options input { margin: 0; accent-color: var(--accent); }
 .modal .export-note { margin: 0 0 10px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 12.5px; }
 .modal .export-error { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 12.5px; font-weight: 600; }
-.export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 480px) { .export-presets { grid-template-columns: 1fr; } }
 
