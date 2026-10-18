@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type { Baseline } from '../lib/baseline'
 import type { Scenario, ScenarioRoute } from '../types'
 import { compareDemand, compareProposal, DEMAND_METRICS } from '../lib/proposalPlanning'
@@ -20,5 +21,6 @@ export default function PlanningReview({ route, scenario, baseline, onSuggestSta
     {study && demand && <><h3>신설 역세권 자료 비교</h3><p className="small-note"><a href={study.dataset.sourceUrl} target="_blank" rel="noopener noreferrer">{study.dataset.sourceName}</a> · {study.dataset.year}년 {DEMAND_METRICS[study.dataset.metric]} · {study.dataset.unit} · 반경 가정 {study.catchmentMetres}m</p>
       <table><thead><tr><th>설계안</th><th>역세권 내 알려진 값의 합</th><th>확인된 역세권 밖 자료 합</th></tr></thead><tbody>{demand.map(row => <tr key={row.routeId}><td>{row.routeName}<small> · 선 위 역 {row.stationCount}개 · {row.complete ? '제공 범위 내' : '부분 자료'}</small></td><td>{row.calculationLimited ? '계산 상한 초과: 자료를 분할해 주세요.' : row.stationCount ? row.coveredPoints ? row.coveredValue.toLocaleString('ko-KR') : '자료 지점 없음' : '역 배치 필요'}{row.unknownPoints > 0 && <small> · 미확인 {row.unknownPoints}점</small>}</td><td>{row.calculationLimited ? '—' : row.stationCount && row.coveredPoints ? row.newlyCoveredValue === null ? '기준망 범위·자료 부족' : row.newlyCoveredValue.toLocaleString('ko-KR') : '—'}</td></tr>)}</tbody></table>
     </>}
+    {!!route.stationProposalRuns?.length && <details className="panel-disclosure"><summary><span>정차역 후보 생성 이력</span><ChevronDown className="disclosure-chevron" size={14} aria-hidden="true"/></summary>{route.stationProposalRuns.map((run, i) => <p className="small-note" key={i}>{run.createdAt} · {run.source.name} {run.source.year}년 · 추가 {run.addedStationIds.length}역 · 반경 {run.settings.catchmentMetres}m · 최소 역간 {run.settings.minSpacingMetres}m</p>)}</details>}
   </section>
 }

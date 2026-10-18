@@ -1,6 +1,22 @@
 .proposal-dialog { --modal-width: 680px; }
+.proposal-dialog .modal-body { display: flex; flex-direction: column; gap: 12px; }
+.proposal-dialog .modal-body > * { margin: 0; flex-shrink: 0; }
+.proposal-dialog .modal-body > button { align-self: flex-start; }
+.proposal-dialog .modal-body > hr { margin-block: 8px; border: 0; border-top: 1px solid var(--border); }
 .proposal-dialog a, .planning-review a { color: var(--accent); overflow-wrap: anywhere; }
+.proposal-source { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--control-radius); }
+.proposal-source > p { margin: 0; }
+.proposal-source > a { align-self: flex-start; }
 .planning-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
+.planning-review table + .small-note { margin-top: 10px; }
 .planning-review th, .planning-review td { text-align: left; padding: 6px 3px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.planning-review th:not(:first-child), .planning-review td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.planning-review dt { color: var(--text-muted); }
+.planning-review dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.planning-review h3 { margin: 12px 0 10px; font-size: 14px; }
 .cost-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
+.cost-review [role='alert'] { color: var(--danger); }
+.cost-review [role='status'] { color: var(--cat-amber-fg); }
 .cost-review a { color: var(--accent); }
+.cost-review .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cost-review .actions button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }

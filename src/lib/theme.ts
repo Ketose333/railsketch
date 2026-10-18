@@ -129,6 +129,8 @@ const DARK_PAINT: [RegExp, Paint][] = [
 
 const LABEL_FIELD: ExpressionSpecification = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']]
 const ROAD_SHIELD_IDS = new Set(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'])
+const OFM_SPRITE = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm'
+const PLACE_MARKER_IDS = new Set(['place_town', 'place_city', 'place_city_large'])
 
 /** OpenFreeMap's shield filter assumes ref_length exists. A nonnumber must not select a shield. */
 function safeShieldFilter(value: unknown): unknown {
@@ -153,6 +155,14 @@ export function transformMapStyle(style: StyleSpecification, theme: Theme): Styl
     // The shared ofm_f384 sprite has no wood-pattern. Keep the forest's color, opacity and geometry.
     if (next.type === 'fill' && next.id === 'landcover_wood' && paint['fill-pattern'] === 'wood-pattern') delete paint['fill-pattern']
     if ('filter' in next && ROAD_SHIELD_IDS.has(next.id)) next.filter = safeShieldFilter(next.filter) as typeof next.filter
+    if (style.sprite === OFM_SPRITE && next.type === 'symbol' && PLACE_MARKER_IDS.has(next.id)) {
+      const image = next.layout?.['icon-image']
+      // This sprite names the low-zoom place marker circle_11; retain every zoom stop and other icon.
+      if (Array.isArray(image) && image[0] === 'step' && Array.isArray(image[1]) && image[1].length === 1 && image[1][0] === 'zoom' && image[2] === 'circle-11') {
+        const adjusted = [...image] as ExpressionSpecification; adjusted[2] = 'circle_11'
+        next.layout = { ...next.layout, 'icon-image': adjusted }
+      }
+    }
     if (next.type === 'symbol' && /name/.test(JSON.stringify(next.layout?.['text-field'] ?? ''))) next.layout = { ...next.layout, 'text-field': LABEL_FIELD }
     if (theme === 'dark') {
       for (const [pattern, overrides] of DARK_PAINT) if (pattern.test(next.id)) {

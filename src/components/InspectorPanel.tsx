@@ -154,6 +154,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
         <label className="field-label">편집할 노선<select aria-label="편집할 가상노선" value={route.id} onChange={event => onSelectRoute(event.target.value)}>{scenario.routes.map((item, index) => <option key={item.id} value={item.id}>{item.name} ({item.proposalReference ? '제안 기반' : `노선 ${index + 1}`})</option>)}</select></label>
         <div className="route-management-actions">
           <button className="text-button" type="button" aria-label="노선 추가" title="새 노선을 추가하고 그리기 도구를 엽니다." disabled={!canAddRoute} onClick={onAddRoute}><Plus size={14} aria-hidden="true"/>노선 추가</button>
+          <button className="text-button danger route-delete-button" type="button" aria-label="선택한 노선 삭제" title={scenario.routes.length > 1 ? '선택한 노선을 삭제합니다. 실행 취소로 되돌릴 수 있습니다.' : '시나리오에는 노선이 하나 이상 필요합니다.'} disabled={scenario.routes.length <= 1} onClick={onDeleteRoute}><Trash2 size={14} aria-hidden="true"/>노선 삭제</button>
         </div>
         {scenario.routes.length <= 1 && <p className="small-note">노선은 하나 이상 남아 있어야 합니다.</p>}
       </section>
