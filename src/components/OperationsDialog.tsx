@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Download, X } from 'lucide-react'
+import { ChevronDown, Download, X } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
 import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, routeBasis, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
 import { parseScenario } from '../lib/scenario'
@@ -187,7 +187,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
             <div className="operations-table-wrap"><table className="operations-table operations-journey"><caption>통행 시간 분해 (분)</caption><thead><tr><th scope="col">항목</th>{results.map((col, i) => <th scope="col" key={i}>{col.label}</th>)}</tr></thead><tbody>{([['접근', 'accessMinutes'], ['대기', 'waitMinutes'], ['차내', 'inVehicleMinutes'], ['환승 보행', 'transferMinutes'], ['이탈', 'egressMinutes'], ['합계', 'totalMinutes']] as const).map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{results.map((col, i) => <td key={i}>{decimal(col.result.journey?.[key] ?? null)}</td>)}</tr>)}</tbody></table></div>
             {results.map((col, i) => col.result.journey ? <p key={i} className="operations-note">{col.label}: {col.result.journey.legs.map(l => `${l.routeName} ${stationName(scenario, col, l.routeId, l.fromStationId)} → ${stationName(scenario, col, l.routeId, l.toStationId)}`).join(' · ')} · 환승 {col.result.journey.transfers}회</p> : origin?.stationId && destination?.stationId ? <p key={i} className="operations-warning">{col.label}: 선택 통행을 계산할 수 없습니다. 역·환승 연결·운행시간을 확인해 주세요.</p> : null)}
           </>}
-          <details className="operations-method"><summary>계산 방법·적용 범위</summary><p>{methodology}</p><p>접근·이탈·환승 보행은 공통 입력값이며 도보망을 탐색하지 않습니다. OD·관측 자료와 검증된 모형이 없어 예상 승객, 혼잡도, 30·60분 기회 접근성 및 B/C는 산출하지 않습니다.</p></details>
+          <details className="operations-method"><summary><span>계산 방법·적용 범위</span><ChevronDown size={15} aria-hidden="true"/></summary><p>{methodology}</p><p>접근·이탈·환승 보행은 공통 입력값이며 도보망을 탐색하지 않습니다. OD·관측 자료와 검증된 모형이 없어 예상 승객, 혼잡도, 30·60분 기회 접근성 및 B/C는 산출하지 않습니다.</p></details>
         </section>
       </div>
       <footer className="operations-footer">{error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply" disabled={!route} onClick={apply}>운행 가정 적용</button></div></footer>
