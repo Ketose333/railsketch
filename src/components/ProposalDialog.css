@@ -1,9 +1,12 @@
 .proposal-dialog { --modal-width: 680px; }
-.proposal-dialog label { display: block; margin: 14px 0; }
-.proposal-dialog label:first-child { margin-top: 0; }
+.proposal-dialog .modal-body { display: flex; flex-direction: column; gap: 12px; }
+.proposal-dialog .modal-body > * { margin: 0; flex-shrink: 0; }
+.proposal-dialog .modal-body > button { align-self: flex-start; }
+.proposal-dialog .modal-body > hr { margin-block: 8px; border: 0; border-top: 1px solid var(--border); }
 .proposal-dialog a, .planning-review a { color: var(--accent); overflow-wrap: anywhere; }
-.proposal-source { padding: 12px; border: 1px solid var(--border); border-radius: var(--control-radius); }
-.proposal-dialog hr { margin: 20px 0; border: 0; border-top: 1px solid var(--border); }
+.proposal-source { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--control-radius); }
+.proposal-source > p { margin: 0; }
+.proposal-source > a { align-self: flex-start; }
 .virtual-route-picker { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 260px; padding: 5px; color: inherit; background: var(--surface); }
 .planning-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
 .planning-review table { width: 100%; font-size: 12px; border-collapse: collapse; }
