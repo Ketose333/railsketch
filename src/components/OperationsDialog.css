@@ -1,0 +1,36 @@
+.operations-section { padding: 20px 0; border-bottom: 1px solid var(--border); }
+.operations-section:last-child { border: 0; }
+.operations-section h3 { margin: 0 0 14px; font-size: 16px; }
+.operations-section h4 { margin: 18px 0 12px; font-size: 14px; }
+.operations-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.operations-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.operations-wide { grid-column: 1 / -1; }
+.operations-warning p { margin: 0 0 8px; }
+.operations-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 16px; }
+.operations-table caption { text-align: left; color: var(--text-muted); margin-bottom: 8px; }
+.operations-table th, .operations-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.operations-table th { font-weight: 500; }
+.operations-table th:first-child { width: 42%; }
+.operations-table input { min-width: 76px; }
+.operations-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.operations-snapshot button { flex: none; }
+.operations-comparisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.operations-result { border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; min-width: 0; }
+.operations-result h4 { margin: 0 0 10px; }
+.operations-result ul { padding-left: 18px; }
+.operations-route-result + .operations-route-result { border-top: 1px solid var(--border); padding-top: 10px; }
+.operations-route-result h5 { margin: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.operations-route-result dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 4px 0; }
+.operations-route-result dt { color: var(--text-muted); }
+.operations-route-result dd { margin: 0; font-variant-numeric: tabular-nums; }
+.operations-od { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.operations-od-stop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.operations-journey { table-layout: fixed; }
+.operations-journey th:first-child { width: 25%; }
+@media (max-width: 600px) {
+  .operations-section { padding: 16px 0; }
+  .operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .operations-evidence { grid-template-columns: 1fr; }
+  .operations-od { grid-template-columns: 1fr; gap: 12px; }
+  .operations-table th, .operations-table td { padding: 6px 4px; }
+}

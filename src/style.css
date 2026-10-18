@@ -61,9 +61,18 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .theme-toggle { margin-left: 2px; border: 1px solid var(--border); }
 
 /* 도구 막대: 두 패널 사이 가운데 */
+.editor-controls {
   left: calc(var(--gap) * 2 + var(--left-w));
   right: calc(var(--gap) * 2 + var(--right-w));
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
 }
+.editor-controls > * { pointer-events: auto; }
+.toolbar {
+  width: max-content; max-width: 100%;
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 5px;
+  border-radius: var(--chrome-radius);
+}
+.toolbar-tools, .toolbar-history { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px; width: max-content; max-width: 100%; }
 .tool {
   border: 0; border-radius: var(--control-radius); background: transparent; color: var(--text-muted);
 }
@@ -119,6 +128,8 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .load-error { display: block; margin-top: 6px; color: var(--danger); font-weight: 600; }
 .layer-list { display: flex; flex-direction: column; gap: 2px; }
+.layer-toggle { display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer; padding: 9px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: left; }
+.layer-toggle > svg { flex: none; color: var(--text-muted); }
 .layer-toggle:hover { background: var(--surface-2); }
 .layer-toggle strong { font-size: 14px; font-weight: 700; flex: 1; letter-spacing: -0.02em; }
 .layer-detail { padding: 2px 0 6px 6px; display: flex; flex-direction: column; gap: 1px; }
@@ -211,6 +222,9 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .saved-row strong { font-size: 14px; }
 
 /* ───────── 반응형 ───────── */
+@media (max-width: 1600px) {
+  .toolbar-key-hint { display: none; }
+}
 @media (max-width: 1280px) {
   :root { --left-w: 280px; --right-w: 312px; }
   .tool-label { display: none; }
@@ -223,6 +237,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .action:not(.primary) span { display: none; }
 }
 @media (max-width: 750px) {
+  .editor-controls { top: 10px; left: 10px; right: 10px; }
   .toolbar-key-hint { display: none; }
   .maplibregl-ctrl-bottom-right { right: 0; bottom: 50px; }
   .maplibregl-ctrl-bottom-left { left: 0; bottom: 0; }
@@ -235,6 +250,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .line-search .icon-button { width: 26px; height: 26px; }
 .layer-head { display: flex; align-items: center; gap: 2px; }
 .layer-head .layer-toggle { flex: 1; min-width: 0; }
+.group-fold:disabled { cursor: default; }
 
 .brand-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding-left: 11px; border-left: 1px solid var(--border-strong); }
 
@@ -280,8 +296,11 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* 이 노선만 보기 칩: 지도 안내 문구 자리(도구 막대 아래 가운데)에 대신 놓인다. */
 .solo-chip {
+  width: max-content; max-width: 100%;
+  margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 13px; border-radius: 999px;
 }
 .solo-chip > .lucide { color: var(--accent-text); }
+.solo-chip > span { min-width: 0; overflow-wrap: anywhere; }
 .solo-chip strong { font-weight: 800; }
 .solo-chip button:hover { background: var(--accent-hover); }
 

@@ -30,6 +30,7 @@ export default function CostReview({ route, selectedSegment, onApply }: Props) {
     // Geometry edits must not reset in-progress source or rate entries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.id, savedKey])
+  if (!count) return null
   const estimate = saved ? estimateProposalCost(route, saved) : null
   const selected = selectedSegment !== null && selectedSegment >= 0 && selectedSegment < count ? selectedSegment : null
   const apply = () => {
@@ -61,4 +62,5 @@ export default function CostReview({ route, selectedSegment, onApply }: Props) {
       {error && <p role="alert">{error}</p>}
     </>}
     <p>토지·차량·구조물 상세 비용은 포함하지 않습니다. 입력 단가를 곱한 비교값이며 투자 판단이나 공인 공사비 산정 결과가 아닙니다.</p>
+  </details>
 }

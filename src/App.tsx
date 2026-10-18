@@ -4,6 +4,8 @@ import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
 import ProposalDialog from './components/ProposalDialog'
 import { suggestDemandStations } from './lib/demandStationProposal'
 import { parseStationProposalRuns } from './lib/proposalPlanning'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { parseOperationsStudy, type OperationsStudy } from './lib/operationsAnalysis'
 import type { Map as MapInstance } from 'maplibre-gl'
 import { linkInterchange, unlinkInterchange, moveInterchangeStation, reconcileInterchanges } from './lib/interchanges'
 import { pointAtRatio } from './lib/stationAlong'
@@ -34,6 +36,7 @@ import { exportBlockReason, exportScopeBlockReason, type Size } from './lib/rout
 import type { Coordinate, NetworkStatus, Scenario, ScenarioRoute, Warning } from './types'
 
 const INITIAL_VISIBILITY = Object.fromEntries(STATUS.map(item => [item.key, true])) as Record<NetworkStatus, boolean>
+const OperationsDialog = lazy(() => import('./components/OperationsDialog'))
 const EMPTY_BASELINE: Baseline = { coverage: null, lines: [], stations: [], tracks: [], error: null }
 function updateRoute(scenario: Scenario, fn: (draft: Scenario) => void): Scenario {
   const next = cloneScenario(scenario)
@@ -72,6 +75,7 @@ function App() {
   const [mode, setMode] = useState<Mode>('select')
   const [selected, setSelected] = useState<Selected>(null)
   const [selectedExistingStationId, setSelectedExistingStationId] = useState<string | null>(null)
+  const visible = INITIAL_VISIBILITY
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null)
   // '이 노선만 보기': 화면 상태일 뿐 시나리오(저장·JSON)에는 들어가지 않는다.
   const [soloLineId, setSoloLineId] = useState<string | null>(null)
@@ -97,6 +101,13 @@ function App() {
     resetColorSession()
     setHistory(prev => pushHistory(prev, fn(prev.current)))
   }, [resetColorSession])
+  const applyOperations = useCallback((study: OperationsStudy) => {
+    const parsed = parseOperationsStudy(study)
+    // 모달이 적용 성공을 표시하기 전에 파일 상한과 기존 저장 계약도 확인한다.
+    parseScenario({ ...historyRef.current.current, operationalStudy: parsed })
+    commit(current => updateRoute(current, draft => { draft.operationalStudy = parsed }))
+    setMessage('운행 가정과 대안 비교를 적용했습니다.')
+  }, [commit])
   const undo = () => { resetColorSession(); setSelected(null); setHistory(undoHistory) }
   const redo = () => { resetColorSession(); setSelected(null); setHistory(redoHistory) }
 
@@ -431,15 +442,20 @@ function App() {
     <header className="topbar">
       <div className="brand"><BrandHeader/></div>
       <div className="top-actions">
+        <button className="action" onClick={() => setShowOperations(true)} title="운행·대안 분석" aria-label="운행·대안 분석"><ChartNoAxesCombined size={16} aria-hidden="true"/><span>운행·대안 분석</span></button>
         <button className="action primary" onClick={handleSave} disabled={busy} title="저장"><Save size={16} aria-hidden="true"/><span>저장</span></button>
         <button className="icon-button theme-toggle" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'} title={theme === 'dark' ? '라이트 모드' : '다크 모드'}>{theme === 'dark' ? <Sun size={17} aria-hidden="true"/> : <Moon size={17} aria-hidden="true"/>}</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void handleImport(file) }} />
       </div>
     </header>
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
+      <div className="editor-controls">
       <EditorToolbar viewing={viewing} canConnect={selected?.kind === 'station'} mode={mode} setMode={setMode} canUndo={!!history.past.length} canRedo={!!history.future.length} undo={undo} redo={redo}/>
+      {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
+      </div>
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
+    <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
   </div>
 }

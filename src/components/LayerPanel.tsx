@@ -58,6 +58,7 @@ export function LineDetail({ line, stations, mappedStations, active, solo, other
   </div>
 }
 
+export default function LayerPanel({ baseline, selectedLineId, selectLine, collapsed, onToggleCollapsed, virtualLineColor = VIRTUAL_LINE_COLOR, soloLineId = null, setSoloLine }: Props) {
   const [query, setQuery] = useState('')
   const counts = useMemo(() => stationCounts(baseline), [baseline])
   const listedLines = useMemo(() => baseline.lines.filter(line => (counts.get(line.id) ?? 0) > 0), [baseline.lines, counts])
@@ -79,7 +80,10 @@ export function LineDetail({ line, stations, mappedStations, active, solo, other
       {searching && <p className="search-summary" role="status">{matches ? `검색 결과 ${matches}개` : '검색 결과가 없습니다.'}</p>}
       <div className="layer-list">{groups.map(group => {
         if (!group.total || (searching && !group.lines.length)) return null
+        const open = searching || !closed[group.status]
+        return <div className="layer-item" key={group.status}>
           <div className="layer-head">
+            <button type="button" className="layer-toggle group-fold" onClick={() => setClosed(prev => ({ ...prev, [group.status]: !prev[group.status] }))} disabled={searching} aria-expanded={open} aria-label={`${group.label} 노선 ${open ? '접기' : '펼치기'}`} title={open ? '접기' : '펼치기'}>{open ? <ChevronDown size={15} aria-hidden="true"/> : <ChevronRight size={15} aria-hidden="true"/>}<strong>{group.label}</strong><em>{searching ? `${group.lines.length}/${group.total}` : group.total}</em></button>
           </div>
           {open && <div className="layer-detail">{group.lines.length ? group.lines.map((line, position) => {
             const active = selectedLineId === line.id
