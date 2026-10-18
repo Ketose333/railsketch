@@ -19,6 +19,16 @@ beforeEach(async () => {
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
+it('exposes the existing cost assumptions for a freehand route without a proposal reference', async () => {
+  delete route.proposalReference
+  await render()
+  expect(container.querySelector('[aria-label="공사비 비교"]')).not.toBeNull()
+  expect(container.querySelector('summary')?.textContent).toContain('공사비 범위 비교')
+  await click('전 구간 신설'); await input('자료 기준연도', '2026'); await input('단가 출처', '자유 노선 검토 가정'); await input('신설 하한', '100'); await input('신설 상한', '200')
+  await click('공사비 가정 적용')
+  expect(apply.mock.calls[0][0]).toMatchObject({ sourceName: '자유 노선 검토 가정', newUnitCost: { low: 100, high: 200 } })
+})
+
 it('does not invent unit prices and requires explicit provenance before applying', async () => {
   expect([...container.querySelectorAll('input')].every(i => i.value === '')).toBe(true)
   await click('공사비 가정 적용'); expect(apply).not.toHaveBeenCalled(); expect(container.querySelector('[role="alert"]')).not.toBeNull()

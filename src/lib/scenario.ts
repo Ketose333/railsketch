@@ -1,4 +1,5 @@
 import { parseRouteCostStudy } from './proposalCosts'
+import { parseOperationsStudy } from './operationsAnalysis'
 import { parseGeneratedReference } from './legacyRouteReference'
 import { parseDemandStudy, parseProposalReference, parseStationProposalRuns } from './proposalPlanning'
 import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sampleAlignment, sampleAlignmentSegments } from './alignment'
@@ -68,7 +69,7 @@ export function parseScenario(value: unknown): Scenario {
     if (stations.some(station => station.along)) checkStationsAlong(stations, sampleAlignmentSegments(alignment ?? routeAlignment(route as ScenarioRoute)))
     return { id: route.id, name: route.name, geometry: { type: 'LineString', coordinates: route.geometry.coordinates.map((point: Coordinate): Coordinate => [point[0], point[1]]) }, stations, ...(alignment && { alignment }), ...(route.color !== undefined && { color: route.color }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }), ...(route.proposalReference !== undefined && { proposalReference: parseProposalReference(route.proposalReference) }), ...(route.stationProposalRuns !== undefined && { stationProposalRuns: parseStationProposalRuns(route.stationProposalRuns) }), ...(route.costStudy !== undefined && { costStudy: parseRouteCostStudy(route.costStudy) }) }
   })
-  const scenario: Scenario = { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }) }
+  const scenario: Scenario = { schemaVersion: 1, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }), ...(data.operationalStudy !== undefined && { operationalStudy: parseOperationsStudy(data.operationalStudy) }) }
   validateInterchanges(scenario)
   return scenario
 }

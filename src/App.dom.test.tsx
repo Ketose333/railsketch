@@ -18,6 +18,8 @@ import type { Map as MapInstance } from 'maplibre-gl'
 type MapProps = { scenario: Scenario; selected: Selected; mode: string; soloLineId: string | null; mapRef: { current: MapInstance | null }; onSelectExistingStation: (id: string | null) => void; onAddVertex: (point: Coordinate) => void; onInsertAnchor: (index: number, point: Coordinate) => void; onConnectVirtual: (routeId: string, stationId: string) => void; onSelectVirtualStation: (routeId: string, stationId: string) => void; onAddStation: (point: Coordinate, isNear: (coordinate: Coordinate) => boolean | null) => void; onSelect: (selection: Selected) => void; onConnect: (id: string, name: string) => void; onDragStart: () => void; onDrag: (target: DragTarget, point: Coordinate, near?: (coordinate: Coordinate) => boolean | null) => void; onDragEnd: () => void }
 let generator: ComponentProps<typeof import('./components/ProposalDialog').default>
 vi.mock('./components/ProposalDialog', () => ({ default: (props: typeof generator) => { generator = props; return null } }))
+let operations: ComponentProps<typeof import('./components/OperationsDialog').default>
+vi.mock('./components/OperationsDialog', () => ({ default: (props: typeof operations) => { operations = props; return null } }))
 let map: MapProps
 let mapCanvasMountCount = 0
 let roadRequest: { signal: AbortSignal; resolve: (path: Coordinate[]) => void } | null = null
@@ -55,6 +57,24 @@ const undo = async () => run(() => (container.querySelector('button[title="실�
 const A: Coordinate = [127, 37.5], B: Coordinate = [127.01, 37.5]
 it('mounts one map canvas for the editor', () => {
   expect(mapCanvasMountCount).toBe(1)
+})
+
+it('opens operations for freehand routes and applies one undoable, exportable analysis edit', async () => {
+  const open = [...container.querySelectorAll('button')].find(button => button.textContent === '운행·대안 분석')
+  expect(open, '분석 진입 버튼').toBeDefined()
+  await run(() => open!.click())
+  expect(operations.scenario.id).toBe(map.scenario.id)
+  const evidence = { sourceName: '공통 검토 가정', sourceUrl: null, baseYear: 2026, note: '' }
+  const study = { schemaVersion: 1 as const, conditions: { serviceDate: '2026-10-19', periodStartMinutes: 420, periodEndMinutes: 540, accessMinutes: 5, egressMinutes: 5, transferWalkMinutes: 3, evidence }, profiles: [], snapshots: [] }
+  await run(() => operations.onApply(study))
+  expect(map.scenario).toHaveProperty('operationalStudy', study)
+  expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+  await undo()
+  expect(map.scenario).not.toHaveProperty('operationalStudy')
+  await run(() => container.querySelector<HTMLButtonElement>('button[title="다시 실행"]')!.click())
+  expect(map.scenario).toHaveProperty('operationalStudy', study)
+  await run(() => operations.onClose())
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
 })
 
 it('creates, draws, edits, deletes, and restores a practical route from the route list', async () => {

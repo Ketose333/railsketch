@@ -13,9 +13,12 @@ const TOOLS: { mode: Mode; icon: LucideIcon; label: string; compactLabel: string
 
 export default function EditorToolbar({ viewing = false, canConnect = true, mode, setMode, canUndo, canRedo, undo, redo }: Props) {
   return <div className="toolbar" role="toolbar" aria-label="지도 편집 도구">
-    {TOOLS.map(tool => <button key={tool.mode} disabled={viewing || (tool.mode === 'connect' && !canConnect)} className={mode === tool.mode ? 'tool active' : 'tool'} aria-label={tool.label} aria-pressed={mode === tool.mode} aria-keyshortcuts={tool.keys.replaceAll(' / ', ' ')} title={tool.mode === 'connect' && !canConnect ? '연결할 가상 역을 먼저 선택하세요.' : `${tool.label} (${tool.keys})`} onClick={() => setMode(tool.mode)}><tool.icon size={16} aria-hidden="true"/><span className="tool-label">{tool.label}</span><span className="tool-label-compact" aria-hidden="true">{tool.compactLabel}</span><kbd className="toolbar-key-hint">{tool.keys}</kbd></button>)}
-    <span className="toolbar-divider"/>
-    <button className="tool" disabled={viewing || !canUndo} onClick={undo} title="실행 취소" aria-label="실행 취소" aria-keyshortcuts="Control+Z Meta+Z"><Undo2 size={16} aria-hidden="true"/><span className="tool-label">실행 취소</span><span className="tool-label-compact" aria-hidden="true">취소</span></button>
-    <button className="tool" disabled={viewing || !canRedo} onClick={redo} title="다시 실행" aria-label="다시 실행" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><Redo2 size={16} aria-hidden="true"/><span className="tool-label">다시 실행</span><span className="tool-label-compact" aria-hidden="true">다시</span></button>
+    <div className="toolbar-tools" role="group" aria-label="편집 모드">
+      {TOOLS.map(tool => <button key={tool.mode} disabled={viewing || (tool.mode === 'connect' && !canConnect)} className={mode === tool.mode ? 'tool active' : 'tool'} aria-label={tool.label} aria-pressed={mode === tool.mode} aria-keyshortcuts={tool.keys.replaceAll(' / ', ' ')} title={tool.mode === 'connect' && !canConnect ? '연결할 가상 역을 먼저 선택하세요.' : `${tool.label} (${tool.keys})`} onClick={() => setMode(tool.mode)}><tool.icon size={16} aria-hidden="true"/><span className="tool-label">{tool.label}</span><span className="tool-label-compact" aria-hidden="true">{tool.compactLabel}</span><kbd className="toolbar-key-hint">{tool.keys}</kbd></button>)}
+    </div>
+    <div className="toolbar-history" role="group" aria-label="편집 기록">
+      <button className="tool" disabled={viewing || !canUndo} onClick={undo} title="실행 취소" aria-label="실행 취소" aria-keyshortcuts="Control+Z Meta+Z"><Undo2 size={16} aria-hidden="true"/><span className="tool-label">실행 취소</span><span className="tool-label-compact" aria-hidden="true">취소</span></button>
+      <button className="tool" disabled={viewing || !canRedo} onClick={redo} title="다시 실행" aria-label="다시 실행" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><Redo2 size={16} aria-hidden="true"/><span className="tool-label">다시 실행</span><span className="tool-label-compact" aria-hidden="true">다시</span></button>
+    </div>
   </div>
 }

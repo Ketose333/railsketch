@@ -80,17 +80,21 @@ select option { color: var(--text); background: var(--surface); }
 .theme-toggle { margin-left: 2px; border: 1px solid var(--border); }
 
 /* 도구 막대: 두 패널 사이 가운데 */
-.toolbar {
+.editor-controls {
   position: absolute; z-index: 3; top: calc(var(--gap) + 64px);
   left: calc(var(--gap) * 2 + var(--left-w));
   right: calc(var(--gap) * 2 + var(--right-w));
-  width: max-content; max-width: calc(100% - var(--gap) * 4 - var(--left-w) - var(--right-w));
-  margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 5px;
-  border-radius: var(--chrome-radius); overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
 }
-.toolbar::-webkit-scrollbar { display: none; }
+.editor-controls > * { pointer-events: auto; }
+.toolbar {
+  width: max-content; max-width: 100%;
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 5px;
+  border-radius: var(--chrome-radius);
+}
+.toolbar-tools, .toolbar-history { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px; width: max-content; max-width: 100%; }
 .tool {
-  display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px;
+  display: inline-flex; flex: none; align-items: center; gap: 7px; height: 38px; padding: 0 12px;
   border: 0; border-radius: var(--control-radius); background: transparent; color: var(--text-muted);
   font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s, color 0.15s;
 }
@@ -99,7 +103,6 @@ select option { color: var(--text); background: var(--surface); }
 .toolbar-key-hint { flex: none; padding: 2px 4px; border: 1px solid currentColor; border-radius: 5px; font: 600 9px/1.35 var(--font-body); opacity: .72; }
 .tool.active .toolbar-key-hint { color: #fff; opacity: .82; }
 .tool-label-compact { display: none; }
-.toolbar-divider { width: 1px; height: 22px; background: var(--border-strong); margin: 0 5px; flex: none; }
 
 .status-toast {
   position: absolute; z-index: 4; left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w)));
@@ -162,23 +165,11 @@ select option { color: var(--text); background: var(--surface); }
 .load-error { display: block; margin-top: 6px; color: var(--danger); font-weight: 600; }
 .layer-list { display: flex; flex-direction: column; gap: 2px; }
 .layer-item { border-radius: 12px; padding: 4px 0; }
-.layer-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 7px 6px; border-radius: 10px; }
+.layer-toggle { display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer; padding: 9px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: left; }
+.layer-toggle > svg { flex: none; color: var(--text-muted); }
 .layer-toggle:hover { background: var(--surface-2); }
 .layer-toggle strong { font-size: 14px; font-weight: 700; flex: 1; letter-spacing: -0.02em; }
 .layer-toggle em { font-size: 11px; font-style: normal; font-weight: 700; color: var(--text-muted); background: var(--surface-3); border-radius: 999px; padding: 2px 8px; min-width: 24px; text-align: center; }
-.layer-item.off strong { color: var(--text-faint); }
-.status-glyph { width: 18px; height: 0; border-top: 3px solid var(--text-muted); border-radius: 2px; flex: none; }
-.status-glyph.dashed { border-top-style: dashed; border-top-width: 2px; }
-.switch {
-  appearance: none; -webkit-appearance: none; width: 30px; height: 18px; margin: 0; flex: none; cursor: pointer;
-  border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); position: relative; transition: background 0.15s;
-}
-.switch::after {
-  content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--text-muted); transition: transform 0.15s, background 0.15s;
-}
-.switch:checked { background: var(--accent); border-color: var(--accent); }
-.switch:checked::after { transform: translateX(12px); background: #fff; }
 .layer-detail { padding: 2px 0 6px 6px; display: flex; flex-direction: column; gap: 1px; }
 .layer-empty { font-size: 12px; color: var(--text-faint); padding: 2px 8px 4px 40px; }
 .line-row { border-radius: 10px; }
@@ -317,16 +308,15 @@ select option { color: var(--text); background: var(--surface); }
 .saved-row button:hover { background: var(--surface-3); }
 
 /* ───────── 반응형 ───────── */
+@media (max-width: 1600px) {
+  .toolbar-key-hint { display: none; }
+}
 @media (max-width: 1280px) {
   :root { --left-w: 280px; --right-w: 312px; }
   .tool-label { display: none; }
   .tool-label-compact { display: inline; }
   .toolbar-key-hint { display: none; }
   .tool { gap: 4px; padding: 0 5px; font-size: 11px; }
-  .toolbar { scrollbar-width: thin; }
-  .toolbar::-webkit-scrollbar { display: block; height: 4px; }
-  .toolbar::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--border-strong); }
-  .toolbar::-webkit-scrollbar-track { background: var(--surface-2); }
 }
 @media (max-width: 1000px) {
   :root { --left-w: 250px; --right-w: 280px; }
@@ -341,7 +331,7 @@ select option { color: var(--text); background: var(--surface); }
   .brand { width: auto; height: 46px; }
   .top-actions { height: 46px; overflow-x: auto; }
   .map-stage { position: relative; inset: auto; height: 62vh; min-height: 400px; margin: 0 10px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
-  .toolbar { top: 10px; left: 10px; right: 10px; max-width: calc(100% - 20px); }
+  .editor-controls { top: 10px; left: 10px; right: 10px; }
   .toolbar-key-hint { display: none; }
   .maplibregl-ctrl-bottom-right { right: 0; bottom: 50px; }
   .maplibregl-ctrl-bottom-left { left: 0; bottom: 0; }
@@ -359,8 +349,7 @@ select option { color: var(--text); background: var(--surface); }
 .search-summary { margin: 0 0 8px; font-size: 12px; color: var(--text-muted); }
 .layer-head { display: flex; align-items: center; gap: 2px; }
 .layer-head .layer-toggle { flex: 1; min-width: 0; }
-.group-fold { width: 28px; height: 28px; }
-.group-fold:disabled { opacity: 0.35; }
+.group-fold:disabled { cursor: default; }
 .mode-heading { margin: 6px 8px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-faint); }
 
 .brand-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding-left: 11px; border-left: 1px solid var(--border-strong); }
@@ -415,20 +404,17 @@ select option { color: var(--text); background: var(--surface); }
 
 /* 이 노선만 보기 칩(#65): 지도 안내 문구 자리(도구 막대 아래 가운데)에 대신 놓인다. */
 .solo-chip {
-  position: absolute; z-index: 3; top: calc(var(--gap) + 116px);
-  left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w)));
-  right: calc(var(--gap) * 2 + var(--right-w-eff, var(--right-w)));
-  width: max-content; max-width: calc(100% - var(--gap) * 4 - var(--left-w-eff, var(--left-w)) - var(--right-w-eff, var(--right-w)));
-  margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 13px; border-radius: 999px;
+  width: max-content; max-width: 100%;
+  margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 13px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(1.2);
   color: var(--text); font-size: 12.5px; font-weight: 500;
 }
 .solo-chip > .lucide { color: var(--accent-text); }
+.solo-chip > span { min-width: 0; overflow-wrap: anywhere; }
 .solo-chip strong { font-weight: 800; }
 .solo-chip small { color: var(--text-muted); font-size: 11.5px; }
 .solo-chip button { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 0; border-radius: 999px; padding: 5px 11px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; }
 .solo-chip button:hover { background: var(--accent-hover); }
-@media (max-width: 750px) { .solo-chip { top: 62px; left: 10px; right: 10px; max-width: calc(100% - 20px); } }
 
 /* 이미지로 내보내기 대화상자(#65) */
 .export-dialog fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
@@ -456,12 +442,9 @@ select option { color: var(--text); background: var(--surface); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 480px) { .export-presets { grid-template-columns: 1fr; } }
 
-.map-view-controls { position: absolute; z-index: 3; top: calc(var(--gap) + 118px); left: calc(var(--gap) * 2 + var(--left-w-eff, var(--left-w))); right: calc(var(--gap) * 2 + var(--right-w-eff, var(--right-w))); width: max-content; max-width: calc(100% - var(--gap) * 4 - var(--left-w-eff, var(--left-w)) - var(--right-w-eff, var(--right-w))); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 5px 9px; border-radius: var(--chrome-radius); background: var(--surface); border: 1px solid var(--border); }
+.map-view-controls { width: max-content; max-width: 100%; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 5px 9px; border-radius: var(--chrome-radius); background: var(--surface); border: 1px solid var(--border); }
 .map-view-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; max-width: 100%; white-space: nowrap; }
 .map-view-controls select { width: auto; min-width: 0; }
 .map-view-controls .tool { max-width: 100%; height: auto; min-height: 38px; white-space: normal; }
 .key-hint { font-size: 11px; color: var(--text-muted); }
-.solo-chip { top: calc(var(--gap) + 171px); }
 @media (max-width: 1280px) { .key-hint { display: none; } }
-@media (min-width: 751px) and (max-width: 900px) { .solo-chip { top: 240px; } }
-@media (max-width: 750px) { .map-view-controls { top: 62px; left: 10px; right: 10px; max-width: calc(100% - 20px); } .solo-chip { top: 118px; } }

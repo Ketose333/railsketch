@@ -30,7 +30,7 @@ export default function CostReview({ route, selectedSegment, onApply }: Props) {
     // Geometry edits must not reset in-progress source or rate entries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.id, savedKey])
-  if (!route.proposalReference) return null
+  if (!count) return null
   const estimate = saved ? estimateProposalCost(route, saved) : null
   const selected = selectedSegment !== null && selectedSegment >= 0 && selectedSegment < count ? selectedSegment : null
   const apply = () => {
@@ -41,8 +41,8 @@ export default function CostReview({ route, selectedSegment, onApply }: Props) {
       onApply?.(study); setError('')
     } catch (e) { setError(e instanceof Error ? e.message : '공사비 가정을 확인해 주세요.') }
   }
-  return <section className="cost-review" aria-label="공사비 비교">
-    <h3>공사비 범위 비교</h3>
+  return <details className="cost-review" aria-label="공사비 비교">
+    <summary>공사비 범위 비교</summary>
     <p>신설·기존선 활용 구간을 직접 지정하고 출처 단가 또는 사용자 가정을 입력하세요. 단위는 원/km입니다.</p>
     {estimate && <>
       <p>신설 {km(estimate.newMetres)} · 기존선 활용 {km(estimate.reuseMetres)} · 미분류 {km(estimate.unknownMetres)}</p>
@@ -73,5 +73,5 @@ export default function CostReview({ route, selectedSegment, onApply }: Props) {
       <button onClick={apply}>공사비 가정 적용</button>
     </>}
     <p>토지·차량·구조물 상세 비용은 포함하지 않습니다. 입력 단가를 곱한 비교값이며 투자 판단이나 공인 공사비 산정 결과가 아닙니다.</p>
-  </section>
+  </details>
 }
