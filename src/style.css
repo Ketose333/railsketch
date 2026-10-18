@@ -216,6 +216,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .warning.review .warning-icon { background: var(--review); color: #fff; }
 .warning.unknown .warning-icon { background: var(--unknown); color: #fff; }
+/* ───────── 저장된 작업 목록(공통 모달은 components/Modal.css) ───────── */
 .saved-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding: 12px 0; }
 .saved-row span { flex: 1; min-width: 0; }
 .saved-row strong, .saved-row small { display: block; }

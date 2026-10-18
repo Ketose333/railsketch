@@ -32,6 +32,7 @@ import InspectorPanel, { type DragTarget, type Selected } from './components/Ins
 import MapCanvas from './components/MapCanvas'
 import SoloChip from './components/SoloChip'
 import ExportImageDialog, { type ExportImageOptions } from './components/ExportImageDialog'
+import Modal from './components/Modal'
 import { exportBlockReason, exportScopeBlockReason, type Size } from './lib/routeImage'
 import type { Coordinate, NetworkStatus, Scenario, ScenarioRoute, Warning } from './types'
 
@@ -439,6 +440,7 @@ function App() {
   useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })
 
   return <div className={shellClass}>
+    {showOperations && <Suspense fallback={<Modal title="운행·대안 분석" closeLabel="분석 닫기" onClose={() => setShowOperations(false)}><p role="status">분석 화면을 여는 중입니다.</p></Modal>}><OperationsDialog scenario={storedHistory.current} onApply={applyOperations} onClose={() => setShowOperations(false)}/></Suspense>}
     <header className="topbar">
       <div className="brand"><BrandHeader/></div>
       <div className="top-actions">
@@ -457,6 +459,8 @@ function App() {
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
+    {showSaved && <Modal title="저장된 작업" description="이 브라우저에 저장된 시나리오입니다. 다른 기기에서는 JSON 파일을 가져오세요." onClose={() => setShowSaved(false)}>
+    </Modal>}
   </div>
 }
 

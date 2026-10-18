@@ -1,4 +1,7 @@
+import { useMemo, useState, type ChangeEvent } from 'react'
+import { ChevronDown, Download } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
+import Modal from './Modal'
 import './OperationsDialog.css'
 
 type Props = { scenario: Scenario; onApply: (study: OperationsStudy) => void; onClose: () => void }
@@ -118,6 +121,9 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const odSelect = (label: string, value: Stop | null, setValue: (value: Stop | null) => void) => <div className="operations-od-stop"><label>{label} 노선<select aria-label={`${label} 노선`} value={value?.routeId ?? ''} onChange={e => setValue(e.target.value ? { routeId: e.target.value, stationId: '' } : null)}><option value="">노선 선택</option>{scenario.routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label><label>{label}역<select aria-label={`${label}역`} value={value?.stationId ?? ''} disabled={!value?.routeId} onChange={e => value && setValue({ ...value, stationId: e.target.value })}><option value="">역 선택</option>{scenario.routes.find(r => r.id === value?.routeId)?.stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>
   const currentResult = results.at(-1)?.result
   const canCapture = !!applied && !dirty && !!currentResult && !currentResult.issues.length && currentResult.routes.length > 0 && currentResult.routes.every(r => r.valid) && applied.snapshots.length < 2
+  return <Modal className="operations-dialog" title="운행·대안 분석" titleId="operations-title" description="직접 입력한 운행 계획을 같은 조건에서 비교합니다." closeLabel="분석 닫기" onClose={onClose} footer={<>
+    {error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply modal-primary" disabled={!route} onClick={apply}>운행 가정 적용</button></div>
+  </>}>
         <section className="operations-section" aria-labelledby="operations-common-title"><h3 id="operations-common-title">공통 평가 조건</h3>
           <div className="operations-grid"><label>평가일<input type="date" aria-label="평가일" value={common.serviceDate} onChange={e => changeCommon({ ...common, serviceDate: e.target.value })}/></label><ClockField label="평가 시작" value={common.periodStart} onChange={periodStart => changeCommon({ ...common, periodStart })}/><ClockField label="평가 종료" value={common.periodEnd} onChange={periodEnd => changeCommon({ ...common, periodEnd })}/><NumberField label="접근 시간 (분)" value={common.access} onChange={access => changeCommon({ ...common, access })}/><NumberField label="이탈 시간 (분)" value={common.egress} onChange={egress => changeCommon({ ...common, egress })}/><NumberField label="환승 보행 (분/회)" value={common.transfer} onChange={transfer => changeCommon({ ...common, transfer })}/></div>
           <p className="operations-note">평가일은 사용자가 정한 대표일입니다. 모든 대안에 같은 조건을 적용하며 24시 이후는 25:00처럼 입력합니다. 평가 종료시각의 출발은 제외합니다.</p>
@@ -141,5 +147,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
             <p className="operations-note">가상망의 명시적 환승 연결만 사용합니다. 기존 기준망의 실제 운행표는 포함하지 않습니다.</p>
             <div className="operations-table-wrap"><table className="operations-table operations-journey"><caption>통행 시간 분해 (분)</caption><thead><tr><th scope="col">항목</th>{results.map((col, i) => <th scope="col" key={i}>{col.label}</th>)}</tr></thead><tbody>{([['접근', 'accessMinutes'], ['대기', 'waitMinutes'], ['차내', 'inVehicleMinutes'], ['환승 보행', 'transferMinutes'], ['이탈', 'egressMinutes'], ['합계', 'totalMinutes']] as const).map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{results.map((col, i) => <td key={i}>{decimal(col.result.journey?.[key] ?? null)}</td>)}</tr>)}</tbody></table></div>
           </>}
+          <details className="operations-method"><summary><span>계산 방법·적용 범위</span><ChevronDown size={15} aria-hidden="true"/></summary><p>{methodology}</p><p>접근·이탈·환승 보행은 공통 입력값이며 도보망을 탐색하지 않습니다. OD·관측 자료와 검증된 모형이 없어 예상 승객, 혼잡도, 30·60분 기회 접근성 및 B/C는 산출하지 않습니다.</p></details>
         </section>
+  </Modal>
 }

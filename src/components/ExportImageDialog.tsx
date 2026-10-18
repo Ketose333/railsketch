@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import { PRESETS, presetNote, presetSize, type ExportFormat, type ExportMode, type ExportScope, type PresetId, type Size } from '../lib/routeImage'
 
 type Props = {
@@ -22,6 +23,13 @@ type Props = {
   const [format, setFormat] = useState<ExportFormat>('png')
   const [preset, setPreset] = useState<PresetId>('x')
   const [includeBaseline, setIncludeBaseline] = useState(true)
+  return <Modal className="export-dialog" title="이미지로 내보내기" titleId="export-image-title" description="노선과 역을 이미지로 저장합니다." onClose={onClose} closeOnBackdrop={!busy} footer={<>
+    <div className="export-actions">
+      <button type="button" className="export-cancel" onClick={onClose}>{busy ? '만들기 취소' : '취소'}</button>
+        {busy ? <LoaderCircle className="spin" size={15} aria-hidden="true"/> : <ImageDown size={15} aria-hidden="true"/>}{busy ? '만드는 중…' : `${format.toUpperCase()} 저장`}
+      </button>
+    </div>
+  </>}>
       <fieldset className="export-options" disabled={busy}>
         <legend>범위</legend>
         <label><input type="radio" name="export-scope" value="route" checked={scope === 'route'} onChange={() => setScope('route')}/>선택 노선</label>
@@ -38,8 +46,10 @@ type Props = {
       </fieldset>}
       <fieldset className="export-presets" disabled={busy}>
         <legend>크기</legend>
+        {PRESETS.map(item => {
           const size = presetSize(item.id, viewport)
           return <label key={item.id} className={preset === item.id ? 'export-preset selected' : 'export-preset'}>
+            <input type="radio" name="export-preset" value={item.id} checked={preset === item.id} onChange={() => setPreset(item.id)}/>
             <span className="export-preset-name">{item.label}<small>{presetNote(item.id, viewport)}</small></span>
             <span className="export-preset-size">{size.width}×{size.height}</span>
           </label>
@@ -49,4 +59,5 @@ type Props = {
         <legend className="visually-hidden">표시 항목</legend>
       </fieldset>}
       {activeBlockReason && <p className="export-note" role="status">{activeBlockReason}</p>}
+  </Modal>
 }

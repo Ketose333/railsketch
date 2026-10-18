@@ -3,6 +3,7 @@ import type { Baseline } from '../lib/baseline'
 import type { LineGeometry, Scenario } from '../types'
 import { appendProposal, DEMAND_METRICS, parseDemandDataset, parseDemandStudy, parseProposalGeometry, readPlanningFile, referenceForLine, type DemandDataset, type ProposalReference } from '../lib/proposalPlanning'
 import { parseScenario } from '../lib/scenario'
+import Modal from './Modal'
 import './ProposalDialog.css'
 
 type Props = { baseline: Baseline; scenario: Scenario; apply: (next: Scenario, base: Scenario) => boolean; onClose: () => void }
@@ -52,9 +53,12 @@ export default function ProposalDialog({ baseline, scenario, apply, onClose }: P
     <label>선형 품질<select aria-label="선형 품질" value={quality} onChange={e => setQuality(e.target.value as typeof quality)}><option value="schematic">개략·분석용</option><option value="digitized">원 자료에서 좌표화</option><option value="surveyed">측량·설계 좌표</option></select></label>
     <label>원천 정밀도 (m, 미확인 시 비움)<input aria-label="원천 정밀도" type="number" min="0.001" max="100000" value={accuracy} onChange={e => setAccuracy(e.target.value)}/></label>
     <label>자료 이용 조건 또는 사용 승인 근거<input aria-label="자료 이용 조건" maxLength={1000} value={usageTerms} onChange={e => setUsageTerms(e.target.value)}/></label>
+    <button type="button" className="modal-primary" disabled={!geometryFile || !line || busy} onClick={applyFile}>제안 선형으로 설계안 추가</button>
     <hr/>
     <p><a href="/data/proposal-demand-template.json" download>수요 자료 JSON 양식 받기</a></p>
     <label>수요 자료 JSON<input type="file" accept=".json,application/json" aria-label="수요 자료 JSON" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void readFile(file, 'demand') }}/></label>
     <label>역세권 반경 가정 (m)<input type="number" aria-label="역세권 반경 가정" min="100" max="3000" value={radius} onChange={e => setRadius(e.target.value)}/></label>
     {demandFile && <p>{demandFile.dataset.year}년 {DEMAND_METRICS[demandFile.dataset.metric]} · {demandFile.dataset.unit} · {demandFile.dataset.points.length}개 지점</p>}
+    <button type="button" className="modal-primary" disabled={!demandFile || busy} onClick={applyDemand}>수요 비교 자료 적용</button>
+  </Modal>
 }
