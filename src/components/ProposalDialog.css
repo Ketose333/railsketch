@@ -1,9 +1,9 @@
-.proposal-dialog { max-width: 680px; max-height: 85vh; overflow-y: auto; }
+.proposal-dialog { --modal-width: 680px; }
 .proposal-dialog label { display: block; margin: 14px 0; }
-.proposal-dialog input, .proposal-dialog select { display: block; width: 100%; max-width: 100%; margin-top: 6px; padding: 8px; background: var(--surface); color: inherit; border: 1px solid var(--border); box-sizing: border-box; }
+.proposal-dialog label:first-child { margin-top: 0; }
 .proposal-dialog a, .planning-review a { color: var(--accent); overflow-wrap: anywhere; }
-.proposal-source { padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
-.proposal-dialog button { min-height: 32px; }
+.proposal-source { padding: 12px; border: 1px solid var(--border); border-radius: var(--control-radius); }
+.proposal-dialog hr { margin: 20px 0; border: 0; border-top: 1px solid var(--border); }
 .virtual-route-picker { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 260px; padding: 5px; color: inherit; background: var(--surface); }
 .planning-review { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 12px; }
 .planning-review table { width: 100%; font-size: 12px; border-collapse: collapse; }

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ChevronDown, Download, X } from 'lucide-react'
+import { useMemo, useState, type ChangeEvent } from 'react'
+import { ChevronDown, Download } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
 import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, routeBasis, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
 import { parseScenario } from '../lib/scenario'
+import Modal from './Modal'
 import './OperationsDialog.css'
 
 type Props = { scenario: Scenario; onApply: (study: OperationsStudy) => void; onClose: () => void }
@@ -88,8 +89,6 @@ function NumberField({ label, value, onChange, min = 0, step = 'any' }: { label:
 function ClockField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label>{label}<input aria-label={label} inputMode="numeric" placeholder="HH:MM" maxLength={5} value={value} onChange={e => onChange(e.target.value)}/></label> }
 
 export default function OperationsDialog({ scenario, onApply, onClose }: Props) {
-  const modal = useRef<HTMLElement>(null)
-  const closeRef = useRef(onClose); closeRef.current = onClose
   const [applied, setApplied] = useState<OperationsStudy | null>(() => scenario.operationalStudy ? structuredClone(scenario.operationalStudy) : null)
   const [common, setCommon] = useState(() => conditionsDraft(scenario.operationalStudy?.conditions))
   const [drafts, setDrafts] = useState<Record<string, ProfileDraft>>(() => Object.fromEntries(scenario.routes.map(r => [r.id, profileDraft(r, scenario.operationalStudy?.profiles.find(p => p.routeId === r.id))])))
@@ -99,20 +98,6 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const route = scenario.routes.find(r => r.id === routeId), draft = drafts[routeId]
   const stale = !!route && !!draft && profileIsStale({ routeId, basis: draft.basis } as OperationProfile, route)
   const results = useMemo(() => applied && !dirty ? comparisons(scenario, applied, origin, destination) : [], [scenario, applied, dirty, origin, destination])
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    modal.current?.querySelector<HTMLButtonElement>('button')?.focus()
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeRef.current(); return }
-      if (event.key !== 'Tab') return
-      const nodes = [...(modal.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, a[href]') ?? [])].filter(n => !n.hidden && !(n.closest('details:not([open])') && n.tagName !== 'SUMMARY'))
-      const first = nodes[0], last = nodes.at(-1)
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-    }
-    window.addEventListener('keydown', key, true)
-    return () => { window.removeEventListener('keydown', key, true); if (opener?.isConnected) opener.focus() }
-  }, [])
   const changed = () => { setDirty(true); setError(''); setNotice('') }
   const changeCommon = (next: ConditionsDraft) => { setCommon(next); changed() }
   const changeProfile = (next: ProfileDraft) => { setDrafts(previous => ({ ...previous, [routeId]: next })); changed() }
@@ -155,10 +140,9 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const odSelect = (label: string, value: Stop | null, setValue: (value: Stop | null) => void) => <div className="operations-od-stop"><label>{label} 노선<select aria-label={`${label} 노선`} value={value?.routeId ?? ''} onChange={e => setValue(e.target.value ? { routeId: e.target.value, stationId: '' } : null)}><option value="">노선 선택</option>{scenario.routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label><label>{label}역<select aria-label={`${label}역`} value={value?.stationId ?? ''} disabled={!value?.routeId} onChange={e => value && setValue({ ...value, stationId: e.target.value })}><option value="">역 선택</option>{scenario.routes.find(r => r.id === value?.routeId)?.stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>
   const currentResult = results.at(-1)?.result
   const canCapture = !!applied && !dirty && !!currentResult && !currentResult.issues.length && currentResult.routes.length > 0 && currentResult.routes.every(r => r.valid) && applied.snapshots.length < 2
-  return <div className="modal-backdrop operations-backdrop" onMouseDown={onClose}>
-    <section ref={modal} className="modal operations-dialog" role="dialog" aria-modal="true" aria-labelledby="operations-title" onMouseDown={e => e.stopPropagation()}>
-      <header className="operations-header"><div><h2 id="operations-title">운행·대안 분석</h2><p>직접 입력한 운행 계획을 같은 조건에서 비교합니다.</p></div><button className="icon-button" type="button" aria-label="분석 닫기" onClick={onClose}><X size={18} aria-hidden="true"/></button></header>
-      <div className="operations-body">
+  return <Modal className="operations-dialog" title="운행·대안 분석" titleId="operations-title" description="직접 입력한 운행 계획을 같은 조건에서 비교합니다." closeLabel="분석 닫기" onClose={onClose} footer={<>
+    {error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply modal-primary" disabled={!route} onClick={apply}>운행 가정 적용</button></div>
+  </>}>
         <section className="operations-section" aria-labelledby="operations-common-title"><h3 id="operations-common-title">공통 평가 조건</h3>
           <div className="operations-grid"><label>평가일<input type="date" aria-label="평가일" value={common.serviceDate} onChange={e => changeCommon({ ...common, serviceDate: e.target.value })}/></label><ClockField label="평가 시작" value={common.periodStart} onChange={periodStart => changeCommon({ ...common, periodStart })}/><ClockField label="평가 종료" value={common.periodEnd} onChange={periodEnd => changeCommon({ ...common, periodEnd })}/><NumberField label="접근 시간 (분)" value={common.access} onChange={access => changeCommon({ ...common, access })}/><NumberField label="이탈 시간 (분)" value={common.egress} onChange={egress => changeCommon({ ...common, egress })}/><NumberField label="환승 보행 (분/회)" value={common.transfer} onChange={transfer => changeCommon({ ...common, transfer })}/></div>
           <p className="operations-note">평가일은 사용자가 정한 대표일입니다. 모든 대안에 같은 조건을 적용하며 24시 이후는 25:00처럼 입력합니다. 평가 종료시각의 출발은 제외합니다.</p>
@@ -189,8 +173,5 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
           </>}
           <details className="operations-method"><summary><span>계산 방법·적용 범위</span><ChevronDown size={15} aria-hidden="true"/></summary><p>{methodology}</p><p>접근·이탈·환승 보행은 공통 입력값이며 도보망을 탐색하지 않습니다. OD·관측 자료와 검증된 모형이 없어 예상 승객, 혼잡도, 30·60분 기회 접근성 및 B/C는 산출하지 않습니다.</p></details>
         </section>
-      </div>
-      <footer className="operations-footer">{error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply" disabled={!route} onClick={apply}>운행 가정 적용</button></div></footer>
-    </section>
-  </div>
+  </Modal>
 }

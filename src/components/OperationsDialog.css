@@ -1,30 +1,10 @@
-body:has(.operations-backdrop) { overflow: hidden; }
-.operations-backdrop { z-index: 20; padding: 20px; }
-.modal.operations-dialog { width: min(1060px, 100%); max-width: 1060px; max-height: calc(100dvh - 40px); padding: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-solid); }
-.operations-header { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--border); }
-.operations-header .icon-button { padding: 0; }
-.operations-header h2 { margin: 0; font-size: 21px; }
-.operations-header p { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
-.operations-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px; }
-.operations-body, .operations-table-wrap { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.operations-dialog { --modal-width: 1060px; }
+.operations-dialog .modal-body { padding-top: 0; padding-bottom: 0; }
+.operations-table-wrap { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .operations-section { padding: 20px 0; border-bottom: 1px solid var(--border); }
 .operations-section:last-child { border: 0; }
 .operations-section h3 { margin: 0 0 14px; font-size: 16px; }
 .operations-section h4 { margin: 18px 0 12px; font-size: 14px; }
-.operations-dialog label { display: flex; flex-direction: column; min-width: 0; gap: 6px; font-size: 12px; color: var(--text-muted); }
-.operations-dialog input, .operations-dialog select, .operations-dialog textarea { width: 100%; min-width: 0; min-height: var(--control-height); box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--control-radius); background-color: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; line-height: 1.4; padding: 8px 11px; transition: border-color .15s, background-color .15s; }
-.operations-dialog input, .operations-dialog select { height: var(--control-height); }
-.operations-dialog select { padding: 0 32px 0 11px; }
-.operations-dialog input:hover:not(:disabled), .operations-dialog select:hover:not(:disabled), .operations-dialog textarea:hover:not(:disabled) { border-color: var(--accent); }
-.operations-dialog input:focus-visible, .operations-dialog select:focus-visible, .operations-dialog textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
-.operations-dialog input:disabled, .operations-dialog select:disabled, .operations-dialog textarea:disabled { opacity: .45; cursor: not-allowed; }
-.operations-dialog input[type='number'], .operations-dialog input[inputmode='numeric'] { text-align: right; font-variant-numeric: tabular-nums; }
-.operations-dialog input[type='date'] { font-variant-numeric: tabular-nums; }
-.operations-dialog textarea { resize: vertical; }
-.operations-dialog button:not(.icon-button) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-height); border: 1px solid var(--border-strong); border-radius: var(--control-radius); background: var(--surface-2); color: var(--text); padding: 8px 12px; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; transition: border-color .15s, background-color .15s, color .15s; }
-.operations-dialog button:not(.icon-button):hover:not(:disabled) { background: var(--surface-3); border-color: var(--accent); }
-.operations-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.operations-dialog button:disabled { opacity: .45; cursor: not-allowed; }
 .operations-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .operations-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .operations-wide { grid-column: 1 / -1; }
@@ -68,31 +48,18 @@ body:has(.operations-backdrop) { overflow: hidden; }
 .operations-method[open] > summary { border-bottom: 1px solid var(--border); border-radius: var(--control-radius) var(--control-radius) 0 0; }
 .operations-method[open] > summary .lucide { transform: rotate(180deg); }
 .operations-method p { margin: 10px 12px; }
-.operations-footer { flex-shrink: 0; padding: 14px 24px; border-top: 1px solid var(--border-strong); background: var(--surface-solid); }
-.operations-footer > p { margin: 0 0 10px; font-size: 12px; overflow-wrap: anywhere; }
-.operations-footer [role='alert'] { color: var(--danger); }
-.operations-footer [role='status'] { color: var(--text-muted); }
-.operations-footer .operations-actions { justify-content: flex-end; }
-.operations-footer .operations-download { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
-.operations-footer button.operations-apply { background: var(--accent); color: #fff; border-color: var(--accent); }
-.operations-footer button.operations-apply:hover:not(:disabled) { background: var(--accent-hover); }
+.operations-dialog .modal-footer .operations-actions { justify-content: flex-end; }
+.operations-dialog .modal-footer .operations-download { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) {
   .operations-method summary .lucide { transition: none; }
 }
 @media (max-width: 600px) {
-  .operations-backdrop { padding: 8px; }
-  .modal.operations-dialog { max-height: calc(100dvh - 16px); border-radius: 12px; }
-  .operations-header { padding: 14px 14px 12px; }
-  .operations-header h2 { font-size: 18px; }
-  .operations-header p { font-size: 12px; }
-  .operations-body { padding: 0 14px; }
   .operations-section { padding: 16px 0; }
   .operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .operations-evidence { grid-template-columns: 1fr; }
   .operations-od { grid-template-columns: 1fr; gap: 12px; }
   .operations-table th, .operations-table td { padding: 6px 4px; }
-  .operations-footer { padding: 10px 14px; }
-  .operations-footer .operations-actions { gap: 6px; }
-  .operations-footer .operations-download { width: 100%; margin-right: 0; justify-content: center; }
-  .operations-footer button:not(.operations-download) { flex: 1; }
+  .operations-dialog .modal-footer .operations-actions { gap: 6px; }
+  .operations-dialog .modal-footer .operations-download { width: 100%; margin-right: 0; }
+  .operations-dialog .modal-footer button:not(.operations-download) { flex: 1; }
 }
