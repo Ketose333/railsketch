@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
-import { featureFilter, type FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
+import { createExpression, featureFilter, type FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
 import { blankStyle, DEFAULT_THEME, fetchMapStyle, loadTheme, MAP_STYLE_URL, saveTheme, THEME_STORAGE_KEY, transformMapStyle } from './theme'
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -47,7 +47,70 @@ const sampleStyle = (): StyleSpecification => ({
 type Loose = { paint: Record<string, unknown>; layout: Record<string, unknown>; filter?: FilterSpecification }
 const layer = (style: StyleSpecification, id: string) => style.layers.find(item => item.id === id) as unknown as Loose
 
+const OFM_SPRITE = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm'
+const PLACE_IDS = ['place_town', 'place_city', 'place_city_large'] as const
+// Relevant entry verified from https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json (2026-10-18).
+const OFM_PLACE_IMAGES = { circle_11: { height: 15, pixelRatio: 1, width: 15, x: 327, y: 169 } }
+const placeStyle = (): StyleSpecification => ({
+  version: 8, sprite: OFM_SPRITE, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: { openmaptiles: { type: 'vector', tiles: ['https://example.com/{z}/{x}/{y}.pbf'], attribution: '© OpenStreetMap contributors' } },
+  layers: PLACE_IDS.map(id => ({ id, type: 'symbol', source: 'openmaptiles', 'source-layer': 'place',
+    layout: { 'icon-image': ['step', ['zoom'], 'circle-11', 9, ''], 'icon-size': .4, 'icon-allow-overlap': true, 'text-field': ['get', 'name'], 'text-size': 12 },
+    paint: { 'icon-opacity': .8, 'text-opacity': .9 },
+  })),
+})
+function evaluateIcon(expression: unknown, zoom: number): string {
+  const parsed = createExpression(expression, 'layout.icon-image')
+  expect(parsed.result).toBe('success')
+  if (parsed.result !== 'success') throw Error('테스트 아이콘 표현식을 평가할 수 없습니다.')
+  return parsed.value.evaluate({ zoom }) as string
+}
+
 describe('transformMapStyle', () => {
+  it.each(['dark', 'light'] as const)('uses the catalogued low-zoom place marker and keeps its zoom cutoff in %s', theme => {
+    const input = placeStyle(), before = JSON.stringify(input)
+    const style = transformMapStyle(input, theme)
+    for (const id of PLACE_IDS) {
+      const current = layer(style, id), original = layer(input, id)
+      const lowZoomIcon = evaluateIcon(current.layout['icon-image'], 8)
+      expect(lowZoomIcon).toBe('circle_11')
+      expect(OFM_PLACE_IMAGES).toHaveProperty(lowZoomIcon)
+      expect(evaluateIcon(current.layout['icon-image'], 9)).toBe('')
+      expect(current.layout).toEqual({ ...original.layout, 'icon-image': ['step', ['zoom'], 'circle_11', 9, ''], 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']] })
+      expect(current.paint['icon-opacity']).toBe(.8)
+      expect(current.paint['text-opacity']).toBe(.9)
+    }
+    expect(style.sprite).toBe(input.sprite)
+    expect(style.sources).toEqual(input.sources)
+    expect(style.glyphs).toBe(input.glyphs)
+    expect(JSON.stringify(input)).toBe(before)
+  })
+
+  it.each([{ sprite: undefined }, { sprite: 'https://example.com/other-sprite' }, { sprite: [{ id: 'other', url: OFM_SPRITE }] }])('keeps place icons for a different sprite definition: $sprite', ({ sprite }) => {
+    const input = { ...placeStyle(), sprite } as StyleSpecification
+    for (const theme of ['dark', 'light'] as const) {
+      const style = transformMapStyle(input, theme)
+      for (const id of PLACE_IDS) expect(layer(style, id).layout['icon-image']).toEqual(layer(input, id).layout['icon-image'])
+      expect(style.sprite).toEqual(sprite)
+    }
+  })
+
+  it('preserves other layer icons, already valid place markers and styles without place markers', () => {
+    const input = placeStyle()
+    input.layers.push({ id: 'poi-marker', type: 'symbol', source: 'openmaptiles', layout: { 'icon-image': ['step', ['zoom'], 'circle-11', 9, ''] } })
+    layer(input, 'place_town').layout['icon-image'] = 'hospital_11'
+    layer(input, 'place_city').layout['icon-image'] = ['step', ['zoom'], 'circle_11', 9, '']
+    delete layer(input, 'place_city_large').layout['icon-image']
+    const before = JSON.stringify(input)
+    for (const theme of ['dark', 'light'] as const) {
+      const style = transformMapStyle(input, theme)
+      for (const id of [...PLACE_IDS, 'poi-marker']) expect(layer(style, id).layout['icon-image']).toEqual(layer(input, id).layout['icon-image'])
+      const positron = { ...sampleStyle(), sprite: OFM_SPRITE }
+      expect(layer(transformMapStyle(positron, theme), 'place_city').layout['icon-image']).toBeUndefined()
+    }
+    expect(JSON.stringify(input)).toBe(before)
+  })
+
   it.each(['dark', 'light'] as const)('uses a visible solid forest fill instead of the missing OpenFreeMap sprite in %s', theme => {
     const input: StyleSpecification = { ...sampleStyle(), sprite: 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm', layers: [
       { id: 'landcover_wood', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#dce0dc', 'fill-opacity': .4, 'fill-pattern': 'wood-pattern' } },
