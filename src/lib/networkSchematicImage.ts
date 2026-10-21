@@ -4,6 +4,7 @@ import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, 
 import { badgeTextPosition, drawSchematicLegend, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
 import type { Theme } from './theme'
 import { stationTextPosition } from './textLayout'
+import { networkCorners, traceNetworkEdge } from './networkSchematicCurves'
 
 /** 하나의 공유 환승 노드에 모든 소속 경로를 연결한다. 겹치는 선은 나란히 그리며 교차점에 역을 만들지 않는다. */
 export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: NetworkSchematicLayout, legend: PlacedLegend[]) {
@@ -16,21 +17,18 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
   ctx.clip()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
+  const corners = networkCorners(diagram)
   // 사용자가 고른 밝거나 어두운 색을 그대로 남기고 얇은 외곽만 보호한다.
-  for (const edge of edges) {
+  for (const [index, edge] of edges.entries()) {
     ctx.strokeStyle = schematicRouteCasing(theme)
     ctx.lineWidth = edge.lineWidth + 1.5
-    ctx.beginPath()
-    ctx.moveTo(edge.points[0].x, edge.points[0].y)
-    edge.points.slice(1).forEach(point => ctx.lineTo(point.x, point.y))
+    traceNetworkEdge(ctx, edge, corners[index])
     ctx.stroke()
   }
-  for (const edge of edges) {
+  for (const [index, edge] of edges.entries()) {
     ctx.strokeStyle = edge.color
     ctx.lineWidth = edge.lineWidth
-    ctx.beginPath()
-    ctx.moveTo(edge.points[0].x, edge.points[0].y)
-    edge.points.slice(1).forEach(point => ctx.lineTo(point.x, point.y))
+    traceNetworkEdge(ctx, edge, corners[index])
     ctx.stroke()
   }
   for (const node of nodes) {
