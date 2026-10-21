@@ -34,7 +34,7 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
   for (const node of nodes) {
     const linked = node.routeIds.length > 1 || node.stations.some(station => station.connectsToStationId)
     const symbolRadius = linked ? radius : normalRadius
-    drawSchematicStation(ctx, node, symbolRadius, paths.find(path => path.id === node.routeIds[0])!.color, linked)
+    drawSchematicStation(ctx, node, symbolRadius, paths.find(path => path.id === node.routeIds[0])!.color, linked, theme)
     if (node.routeIds.length > 1) {
       node.routeIds.forEach((id, index) => {
         ctx.beginPath()

@@ -15,15 +15,37 @@ const DARK_EXPRESS: Record<string, string> = { '#ff0000': '#ff4d4d', '#ff7a00': 
 export const schematicExpressColor = (theme: Theme, color: string = EXPRESS_COLOR) => theme === 'dark' ? DARK_EXPRESS[color] ?? color : color
 
 /** 일반역은 흰 원에 노선색 테, 환승역은 흰 원에 검은 테. 흰 노선의 일반역만 얇은 보호선으로 소실을 막는다. */
-export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: number; y: number }, radius: number, color: string, linked: boolean) {
+const DARK_CARD = '#12151c'
+/** 어두운 카드에서 대비 3 미만인 환승 노선색은 흰색 쪽으로 섞어 막대와 이름을 읽히게 한다. 밝은 테마는 원래 색 그대로다. */
+export function schematicMarkColor(theme: Theme, color: string): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)
+  if (theme !== 'dark' || !hex || contrastRatio(color, DARK_CARD) >= 3) return color
+  const rgb = [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16))
+  for (let t = .1; t <= 1; t += .1) {
+    const mixed = '#' + rgb.map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('')
+    if (contrastRatio(mixed, DARK_CARD) >= 3) return mixed
+  }
+  return '#ffffff'
+}
+
+export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: number; y: number }, radius: number, color: string, linked: boolean, theme: Theme = 'light') {
   ctx.beginPath()
   ctx.arc(point.x, point.y, radius, 0, Math.PI * 2)
   ctx.fillStyle = '#ffffff'
   ctx.fill()
   if (linked) {
+    const ring = Math.max(3, radius * .47)
     ctx.strokeStyle = '#000000'
-    ctx.lineWidth = Math.max(3, radius * .47)
+    ctx.lineWidth = ring
     ctx.stroke()
+    // 어두운 배경에서는 검은 테가 배경에 묻히지 않도록 바깥에 얇은 흰 테를 더한다.
+    if (theme === 'dark') {
+      ctx.beginPath()
+      ctx.arc(point.x, point.y, radius + ring / 2 + .75, 0, Math.PI * 2)
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+    }
     return
   }
   const stroke = Math.max(1.5, radius * .4)
@@ -90,7 +112,7 @@ export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, t
       ctx.lineCap = 'round'
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + symbol, y); ctx.stroke()
       drawExpressStop(ctx, { x: x + symbol / 2, y }, Math.max(3, size * .2), Math.max(1.5, size * .1), red)
-    } else drawSchematicStation(ctx, { x: x + transferRadius, y }, item.kind === 'linked' ? transferRadius : normalRadius, color, item.kind === 'linked')
+    } else drawSchematicStation(ctx, { x: x + transferRadius, y }, item.kind === 'linked' ? transferRadius : normalRadius, color, item.kind === 'linked', theme)
     ctx.font = `${item.kind === 'linked' ? 700 : 500} ${size}px ${CARD_FONTS.body}`
     ctx.fillStyle = item.kind === 'express' ? schematicExpressColor(theme) : SCHEMATIC_LABEL[theme]
     const width = ctx.measureText(item.text).width
@@ -158,7 +180,7 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
   for (const stop of stops) for (const mark of stop.marks) {
     ctx.save()
     ctx.setLineDash(mark.dashed ? [markWidth * 1.6, markWidth * 1.2] : [])
-    ctx.strokeStyle = mark.color
+    ctx.strokeStyle = schematicMarkColor(theme, mark.color)
     ctx.lineWidth = markWidth
     ctx.lineCap = mark.dashed ? 'butt' : 'round'
     ctx.beginPath()
@@ -167,7 +189,7 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
     ctx.stroke()
     ctx.restore()
   }
-  for (const stop of stops) drawSchematicStation(ctx, stop, stop.linked ? transferRadius : radius, info.color, stop.linked)
+  for (const stop of stops) drawSchematicStation(ctx, stop, stop.linked ? transferRadius : radius, info.color, stop.linked, theme)
   for (const line of diagram.express) for (const point of line.stops) drawExpressStop(ctx, point, diagram.expressRadius, diagram.expressWidth, schematicExpressColor(theme, line.color))
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
@@ -187,7 +209,7 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
       ctx.font = `700 ${row[0].size}px ${CARD_FONTS.body}`
       const baseline = textBoxPosition(ctx, row.map(text => text.text).join(''), row[0].box, row[0].size, { horizontal: 'left' }).y
       for (const text of row) {
-        ctx.fillStyle = text.color
+        ctx.fillStyle = schematicMarkColor(theme, text.color)
         ctx.fillText(text.text, textBoxPosition(ctx, text.text, text.box, text.size, { horizontal: 'left' }).x, baseline)
       }
     }

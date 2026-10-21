@@ -232,8 +232,11 @@ describe('schematic layout (#75)', () => {
     expect(diagram.stops[0].markLabels.map(text => text.text)).toEqual(['경의중앙', '공항'])
     expect(diagram.stops[0].marks).toHaveLength(2)
     expect(transferBadges(input.stations[0], data)).toHaveLength(3)
-    // 이 노선 자신(종점 배지와 같은 표기)은 환승 표식에서 빼되 연결 자료는 그대로 둔다.
-    expect(schematicLayout({ ...input, name: '경의중앙선' }, data, { x: 0, y: 0, width: 900, height: 600 }, 16, measure).stops[0].markLabels.map(text => text.text)).toEqual(['공항'])
+    // 같은 이름의 새 노선이 한 역에서만 이어지면 실제 환승이므로 그대로 표시한다.
+    expect(schematicLayout({ ...input, name: '경의중앙선' }, data, { x: 0, y: 0, width: 900, height: 600 }, 16, measure).stops[0].markLabels.map(text => text.text)).toEqual(['경의중앙', '공항'])
+    // 기존 노선을 옮긴 노선(연결한 모든 역에 같은 계통)은 자기 노선 표식을 빼되 연결 자료는 그대로 둔다.
+    const copied = { ...input, name: '경의중앙선', stations: input.stations.map(stop => ({ ...stop, connectsToStationId: 'seoul' })) }
+    expect(schematicLayout(copied, data, { x: 0, y: 0, width: 900, height: 600 }, 16, measure).stops.map(stop => stop.markLabels.map(text => text.text))).toEqual([['공항'], ['공항']])
     expect(input.stations[0].connectsToStationId).toBe('seoul')
   })
   it('wraps only names of seven or more characters at a meaningful boundary, like the reference diagrams', () => {
@@ -264,6 +267,18 @@ describe('schematic layout (#75)', () => {
     expect(rapid.entry).toBeUndefined(); expect(rapid.stops).toHaveLength(3)
     // 모든 역에 서는 계통은 일반과 같으므로 급행선으로 그리지 않는다.
     expect(schematicLayout(input, baseline, { x: 0, y: 0, width: 900, height: 900 }, 16, measure, [{ name: '급행', stopStationIds: input.stations.map(stop => stop.id) }]).express).toEqual([])
+  })
+  it('draws at most four express services and keeps stacked notes clear of the next station label', () => {
+    const input = route(12)
+    const skip = (offset: number) => input.stations.filter((_, index) => index === 0 || index === 11 || index % 4 === offset).map(stop => stop.id)
+    const services = [0, 1, 2, 3, 0].map((offset, k) => ({ name: `급행${k}`, stopStationIds: skip(offset) }))
+    const diagram = schematicLayout(input, baseline, { x: 0, y: 0, width: 1200, height: 900 }, 16, measure, services)
+    expect(diagram.express.map(line => line.name)).toEqual(['급행0', '급행1', '급행2', '급행3'])
+    // 같은 종점 역에 쌓인 운행 구간 표시가 다음 역 이름과 겹치지 않는다.
+    const labels = diagram.express.flatMap(line => line.labels.map(label => label.box))
+    const names = diagram.stops.map(stop => stop.label)
+    for (const box of labels) for (const name of names) if (name !== diagram.stops[0].label && name !== diagram.stops[11].label) expect(overlaps(box, name)).toBe(false)
+    for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) expect(overlaps(labels[i], labels[j])).toBe(false)
   })
   it('blocks fewer than two stops and oversized inputs with explicit guidance', () => {
     expect(exportBlockReason([], 'schematic', route(1).stations)).toContain('2개 이상')

@@ -162,7 +162,8 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const from = head >= 2 ? head : 0, to = stops.length - 1 - tail >= 2 ? tail : stops.length - 1
     return { name: service.name.trim() || '급행', stops, from, to }
   }).filter(service => service.stops.length >= 2 && service.stops.at(-1)! - service.stops[0] + 1 > service.stops.length && service.from < service.to)
-  if (services.length > 4) throw Error('급행 계통이 많아 노선도에 모두 표시할 수 없습니다. 4개 이하로 줄여 주세요.')
+  // 노선도에는 입력 순서대로 최대 4개 계통만 그린다. 나머지 운행 가정은 저장 자료에 그대로 남는다.
+  services.splice(4)
   const m = schematicMetrics(fontSize, services.length), F = fontSize, outer = m.expressOffsets.at(-1) ?? 0
   const exportedLineIds = new Set(stations.flatMap(station => {
     const connected = baseline.stations.find(item => item.id === station.connectsToStationId)
@@ -180,12 +181,15 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     if (joinStart) note(first, k, EXPRESS_LOCAL_TEXT)
     if (joinEnd) note(final, k, EXPRESS_LOCAL_TEXT)
   })
+  // 기존 노선을 그대로 옮긴 노선(같은 이름의 계통이 연결한 모든 역에 있음)은 자기 노선 표식을 뺀다. 일부 역만 이어진 같은 이름 노선은 실제 환승이므로 남긴다.
+  const linkedStations = stations.filter(station => station.connectsToStationId || station.interchangeId)
+  const ownFamily = linkedStations.length >= 2 && linkedStations.every(station => transferBadges(station, baseline, exportedServices).some(badge => diagramLineName(badge) === ownName))
   const prepared = stations.map((station, index) => {
     const linked = !!station.connectsToStationId || !!station.interchangeId
     // 같은 계통 약칭이 한 역에 겹치면(예: 경의중앙선·경의선 서울역 지선) 막대와 이름을 하나만 그린다.
     const family = (badge: TransferBadge) => DIAGRAM_LINE_NAMES[badge.lineId] ?? badge.lineId
     // 연결한 기존 역이 이 노선 자신(종점 배지와 같은 표기)을 포함하면 환승 표식에서는 뺀다. 연결 자료는 그대로 둔다.
-    const badges = transferBadges(station, baseline, exportedServices).filter((badge, index, all) => diagramLineName(badge) !== ownName && all.findIndex(item => family(item) === family(badge)) === index)
+    const badges = transferBadges(station, baseline, exportedServices).filter((badge, index, all) => !(ownFamily && diagramLineName(badge) === ownName) && all.findIndex(item => family(item) === family(badge)) === index)
     const marks = badges.map((badge, k) => {
       const shift = (k - (badges.length - 1) / 2) * m.markSpacing
       const base = { x: shift * DIAGONAL, y: shift * DIAGONAL }
@@ -212,7 +216,8 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const markBlockLeft = (stop: Prepared) => markRight(stop) - stop.rows.reduce((width, row) => Math.max(width, row.items.reduce((sum, item) => sum + item.width, 0) + (row.items.length - 1) * F * .22), 0)
   // 레퍼런스처럼 노선 번호·이름 묶음의 아래 끝을 막대 아래쪽 끝 바로 밑에 맞춘다. 묶음은 위로 쌓인다.
   const blockBottom = (stop: Prepared) => markBottom(stop) + F * 1.05
-  const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => Math.max(stop.blockHeight, stop.lines.length > 1 ? wrappedHeight : 0) + F * .25))
+  const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => Math.max(stop.blockHeight, stop.lines.length > 1 ? wrappedHeight : 0) + F * .25),
+    ...prepared.map(stop => stop.notes.length ? (stop.lines.length > 1 ? wrappedHeight : m.labelHeight) / 2 + stop.notes.length * m.expressLabelSize * 1.25 + m.labelHeight / 2 + F * .2 : 0))
 
   const build = (columns: number, step: number): SchematicLayout => {
     const rows = Math.ceil(prepared.length / columns), down = (column: number) => column % 2 === 0

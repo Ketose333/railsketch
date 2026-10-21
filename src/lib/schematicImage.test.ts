@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { badgeTextPosition, drawSchematicCard, drawSchematicLegend, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { badgeTextPosition, drawSchematicCard, drawSchematicLegend, SCHEMATIC_ATTRIBUTION, schematicMarkColor } from './schematicImage'
+import { contrastRatio } from './colorContrast'
 import { schematicLayout } from './schematicLayout'
 import { cardLayout } from './routeImage'
 import type { RailLine, ScenarioRoute } from '../types'
@@ -51,6 +52,13 @@ describe('schematic rendering (#75)', () => {
     expect(five.x).toBeGreaterThan(two.x)
     expect(two.fill).toBe(diagram.stops[0].marks[0].color)
   })
+  it('lightens low-contrast transfer line colours only on the dark card', () => {
+    for (const color of ['#004A85', '#7C4932', '#000000']) {
+      expect(schematicMarkColor('light', color)).toBe(color)
+      expect(contrastRatio(schematicMarkColor('dark', color), '#12151c')).toBeGreaterThanOrEqual(3)
+    }
+    expect(schematicMarkColor('dark', '#ffcd12')).toBe('#ffcd12')
+  })
   for (const theme of ['dark', 'light'] as const) {
     for (const color of ['#0054A6', '#ffffff', '#12151c', '#e11d48']) {
       it(`draws a black ring for interchanges and a route-colour ring for ordinary stops (${theme}, ${color})`, () => {
@@ -70,9 +78,10 @@ describe('schematic rendering (#75)', () => {
         const card = cardLayout(1200, 675)
         const diagram = schematicLayout(route, { lines: [], stations: [{ id: 'existing', name: '기존역', lineIds: [], coordinate: [127, 37], sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }] }, card.map, card.labelSize, text => text.length * 10)
         drawSchematicCard(fake as unknown as CanvasRenderingContext2D, card, { routeName: route.name, color, stationCount: 2, lengthKm: 1 }, theme, diagram)
-        const protectedWhite = color === '#ffffff', stationStrokes = strokes.slice(protectedWhite ? -3 : -2)
-        expect(stationStrokes.map(item => item.color)).toEqual(['#000000', ...(protectedWhite ? ['#111827', color] : [color])])
-        if (protectedWhite) expect(stationStrokes[1].width).toBeGreaterThan(stationStrokes[2].width)
+        const protectedWhite = color === '#ffffff', stationStrokes = strokes.slice(-((protectedWhite ? 3 : 2) + (theme === 'dark' ? 1 : 0)))
+        // 어두운 배경에서는 검은 환승 테 바깥에 흰 테를 더해 배경과 구분한다.
+        expect(stationStrokes.map(item => item.color)).toEqual(['#000000', ...(theme === 'dark' ? ['#ffffff'] : []), ...(protectedWhite ? ['#111827', color] : [color])])
+        if (protectedWhite) expect(stationStrokes.at(-2)!.width).toBeGreaterThan(stationStrokes.at(-1)!.width)
         expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
       })
     }
