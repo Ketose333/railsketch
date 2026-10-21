@@ -260,7 +260,8 @@ function shortestJourney(profiles: OperationProfile[], names: Map<string, string
     })
   }
   const start = physical.get(key(origin.routeId, origin.stationId)), finish = physical.get(key(destination.routeId, destination.stationId))
-  if (!start || !finish) return null
+  // A station passed by every service on its route is neither a trip origin nor an interchange endpoint.
+  if (!start || !finish || !stops.has(key(origin.routeId, origin.stationId)) || !stops.has(key(destination.routeId, destination.stationId))) return null
   const source = node(), target = node(), walk = conditions.transferWalkMinutes * 60
   for (const stop of stops.get(key(origin.routeId, origin.stationId)) ?? []) {
     edge(source, stop.node + 1, stop.profile.headwaySeconds / 2, { kind: 'wait' })
