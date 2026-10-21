@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ScenarioRoute } from '../types'
-import { networkSchematicLayout, type NetworkSchematicLayout } from './networkSchematic'
+import type { RailLine, ScenarioRoute } from '../types'
+import { networkSchematicLayout, networkTopology, type NetworkSchematicLayout } from './networkSchematic'
 import { networkEdgeAvoidsStops, networkSegmentIntersectsRect } from './networkSchematicRouting'
+import { sectionNetworkPositions } from './networkSchematicSections'
 
 const area = { x: 40, y: 80, width: 2400, height: 1600 }
 const baseline = { stations: [], lines: [] }
@@ -68,5 +69,38 @@ describe('continuous network sections', () => {
     expect(diagram.edges.every(edge => edge.points.length === 2)).toBe(true)
     expect(JSON.stringify(input)).toBe(before)
     clear(diagram)
+  })
+  it('does not repeat the same dogleg at every stop on a sloping run', () => {
+    const diagram = networkSchematicLayout([route('A', [[0, 0], [.2, .4], [1, 1.1], [2, 2], [3, 3]])], baseline, area, 18, measure)
+    expect(diagram.edges.reduce((sum, edge) => sum + edge.points.length - 2, 0)).toBeLessThanOrEqual(1)
+    clear(diagram)
+  })
+  it('keeps section order after renaming, geographic translation/scaling and reversing the saved service', () => {
+    const input = route('unrelated-name', [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]])
+    input.geometry.coordinates = input.geometry.coordinates.slice().reverse().map(([x, y]): Point => [130 + (x - 127) * 1.7, 35 + (y - 37) * 1.7])
+    input.stations = input.stations.slice().reverse().map((station, index, all) => ({ ...station, id: `renamed-${index}`, name: `역${index}`, coordinate: [...input.geometry.coordinates[index]], along: { segment: Math.min(index, all.length - 2), t: index === all.length - 1 ? 1 : 0 } }))
+    const diagram = networkSchematicLayout([input], baseline, area, 18, measure), nodes = stops(diagram, input.id)
+    expect(new Set(nodes.slice(0, 3).map(node => node.x)).size).toBe(1)
+    expect(nodes[0].y).toBeGreaterThan(nodes[2].y)
+    expect(new Set(nodes.slice(2).map(node => node.y)).size).toBe(1)
+    expect(nodes[2].x).toBeGreaterThan(nodes[4].x)
+    clear(diagram)
+  })
+  it('retains baseline transfer badges while reserving clear space alongside a bent service', () => {
+    const input = route('A', [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]])
+    input.stations[2].connectsToStationId = 'existing'
+    const lines = [{ id: 'line', name: '기존 연결선', status: 'operating' } as RailLine]
+    const data = { lines, stations: [{ id: 'existing', name: '기존역', lineIds: ['line'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }] }
+    const diagram = networkSchematicLayout([input], data, area, 18, measure)
+    expect(diagram.nodes.flatMap(node => node.badges).map(badge => badge.lineId)).toEqual(['line'])
+    expect(stops(diagram, 'A')[2].stations[0].connectsToStationId).toBe('existing')
+    clear(diagram)
+  })
+  it('rejects a candidate that would coincide unrelated stations or cannot fit minimum station spacing', () => {
+    const l = route('A', [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]])
+    const independent = route('B', [[0, 0], [1, 0]])
+    expect(sectionNetworkPositions(networkTopology([l, independent]), area, { x: 50, y: 50 }, 50, 30)).toBeNull()
+    expect(sectionNetworkPositions(networkTopology([l]), { x: 0, y: 0, width: 100, height: 100 }, { x: 20, y: 20 }, 50, 30)).toBeNull()
+    expect(sectionNetworkPositions(networkTopology([l]), { x: 0, y: 0, width: 100, height: 100 }, { x: 50, y: 50 }, 50, 30)).toBeNull()
   })
 })

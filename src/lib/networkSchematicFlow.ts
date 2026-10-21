@@ -1,8 +1,9 @@
 import type { NetworkNode, NetworkSchematicLayout, NetworkStop, NetworkTopology } from './networkSchematic'
-import { networkEdgeAvoidsStops, networkSegmentIntersectsRect, routeNetworkEdges } from './networkSchematicRouting'
+import { networkEdgeAvoidsStops, networkSegmentIntersectsRect, routeNetworkEdges, type NetworkRoutingGrid } from './networkSchematicRouting'
 import type { Rect } from './routeImage'
 import { wrapBadgeText, type PlacedBadge, type TransferBadge } from './schematicLayout'
 import { networkStationExtent, schematicSpacing } from './schematicSpacing'
+import { sectionNetworkPositions } from './networkSchematicSections'
 
 type PreparedStop = { node: NetworkNode; labelWidth: number; badges: TransferBadge[] }
 type Sizes = { radius: number; normalRadius: number; lineWidth: number; badgeSize: number }
@@ -77,9 +78,7 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
   // Very dense networks use the bounded grid packing instead of a quadratic grouping pass.
   if (topology.nodes.length > 512) return null
   const direction = directions(topology)
-  if (!direction) return null
-  const horizontal = axisLayout(topology, direction, 'x'), vertical = axisLayout(topology, direction, 'y')
-  if (!horizontal || !vertical) return null
+  const horizontal = direction && axisLayout(topology, direction, 'x'), vertical = direction && axisLayout(topology, direction, 'y')
   const { radius, normalRadius, lineWidth, badgeSize } = sizes
   const { gap, labelHeight } = schematicSpacing(fontSize)
   const lineHeight = Math.ceil(badgeSize * 1.3)
@@ -112,73 +111,83 @@ export function flowNetworkLayout(topology: NetworkTopology, prepared: PreparedS
   const padY = Math.max(radius + gap + lineWidth, labelHeight + gap * 1.5)
   const availableX = area.width - padX * 2, availableY = area.height - padY * 2
   const minStep = (radius + Math.max(2, radius * .2) + Math.max(2, radius * .3) / 2 + lineWidth + 2) * 2 + lineWidth
-  if (availableX < 0 || availableY < 0 || horizontal.count > 1 && availableX / (horizontal.count - 1) < minStep || vertical.count > 1 && availableY / (vertical.count - 1) < minStep) return null
+  const finish = (positions: Pick<NetworkStop, 'x' | 'y' | 'cell'>[], grid: NetworkRoutingGrid): Pick<NetworkSchematicLayout, 'nodes' | 'edges'> | null => {
+    const empty: Rect = { x: area.x - 10000, y: area.y - 10000, width: 0, height: 0 }
+    const nodes = prepared.map((stop, index): NetworkStop => ({ ...stop.node,
+      ...positions[index],
+      label: empty, labelSide: 'below', badges: [],
+    }))
+    let edges: NetworkSchematicLayout['edges']
+    try { edges = routeNetworkEdges(nodes, topology.paths, grid, radius, lineWidth) } catch { return null }
+    const occupied: Rect[] = []
+    const order = nodes.map((_node, index) => index).sort((a, b) => nodes[b].routeIds.length - nodes[a].routeIds.length || blocks[b].height - blocks[a].height || blocks[b].width - blocks[a].width)
+    for (const index of order) {
+      const node = nodes[index], block = blocks[index]
+      const connected = edges.filter(edge => edge.sourceId === node.id || edge.targetId === node.id)
+      const verticalLine = connected.every(edge => {
+        const points = edge.sourceId === node.id ? edge.points : edge.points.slice().reverse()
+        return Math.abs(points[1].x - node.x) < 1e-7
+      })
+      const horizontalLine = connected.every(edge => {
+        const points = edge.sourceId === node.id ? edge.points : edge.points.slice().reverse()
+        return Math.abs(points[1].y - node.y) < 1e-7
+      })
+      type Candidate = Rect & { side: NetworkStop['labelSide']; align: 'left' | 'right' | 'center'; above: boolean }
+      const candidates: Candidate[] = []
+      const shared = node.routeIds.length > 1, linked = shared || node.stations.some(station => station.connectsToStationId)
+      const extent = networkStationExtent(linked ? radius : normalRadius, linked, shared)
+      for (const spacing of [gap, gap * 1.7, gap * 2.5]) {
+        const distance = extent + spacing
+        const side: Candidate[] = [
+          { x: node.x + distance, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'left', above: false },
+          { x: node.x - distance - block.width, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'right', above: false },
+        ]
+        const belowAbove: Candidate[] = [
+          { x: node.x - block.width / 2, y: node.y + distance, ...block, side: 'below', align: 'center', above: false },
+          { x: node.x - block.width / 2, y: node.y - distance - block.height, ...block, side: 'below', align: 'center', above: true },
+        ]
+        const corners: Candidate[] = [
+          { x: node.x + distance, y: node.y + distance, ...block, side: 'below', align: 'left', above: false },
+          { x: node.x - distance - block.width, y: node.y + distance, ...block, side: 'below', align: 'right', above: false },
+          { x: node.x + distance, y: node.y - distance - block.height, ...block, side: 'below', align: 'left', above: true },
+          { x: node.x - distance - block.width, y: node.y - distance - block.height, ...block, side: 'below', align: 'right', above: true },
+        ]
+        candidates.push(...(verticalLine ? [...side, ...belowAbove, ...corners] : horizontalLine ? [...belowAbove, ...side, ...corners] : [...corners, ...side, ...belowAbove]))
+      }
+      const selected = candidates.find(candidate => inside(candidate, area, 3) && !occupied.some(box => overlaps(candidate, box, 6)) &&
+        nodes.every(other => !networkSegmentIntersectsRect(other, other, candidate, (other.routeIds.length > 1 || other.stations.some(station => station.connectsToStationId) ? radius : normalRadius) + 4)) &&
+        edges.every(edge => edge.points.slice(1).every((point, edgeIndex) => !networkSegmentIntersectsRect(edge.points[edgeIndex], point, candidate, edge.lineWidth / 2 + 4))))
+      if (!selected) return null
+      occupied.push(selected)
+      node.labelSide = selected.side
+      const alignedX = (width: number) => selected.x + (selected.align === 'left' ? 0 : selected.align === 'right' ? selected.width - width : (selected.width - width) / 2)
+      node.label = { x: alignedX(prepared[index].labelWidth), y: selected.above ? selected.y + selected.height - labelHeight : selected.y, width: prepared[index].labelWidth, height: labelHeight }
+      let badgeY = selected.above ? selected.y : selected.y + labelHeight + gap
+      node.badges = badgeRows[index].flatMap(row => {
+        const height = Math.max(...row.map(badge => badge.height))
+        let badgeX = alignedX(rowWidth(row))
+        const placed = row.map(badge => {
+          const box = { x: badgeX, y: badgeY + (height - badge.height) / 2, width: badge.width, height: badge.height }
+          badgeX += badge.width + gap
+          return { ...badge, box }
+        })
+        badgeY += height + gap
+        return placed
+      })
+    }
+    if (edges.some(edge => !networkEdgeAvoidsStops(edge.points, edge.sourceId, edge.targetId, nodes, radius, lineWidth / 2 + 1))) return null
+    return { nodes, edges }
+  }
+  const inset = radius + lineWidth * 2 + gap
+  const sections = sectionNetworkPositions(topology, area, { x: padX, y: padY }, minStep, inset)
+  if (sections) {
+    const result = finish(sections.positions, sections.grid)
+    if (result) return result
+  }
+  if (!horizontal || !vertical || availableX < 0 || availableY < 0 || horizontal.count > 1 && availableX / (horizontal.count - 1) < minStep || vertical.count > 1 && availableY / (vertical.count - 1) < minStep) return null
   const position = (axis: AxisLayout, index: number, origin: number, available: number, padding: number) => origin + padding + (axis.count === 1 ? available / 2 : available * axis.rank[index] / (axis.count - 1))
-  const empty: Rect = { x: area.x - 10000, y: area.y - 10000, width: 0, height: 0 }
-  const nodes = prepared.map((stop, index): NetworkStop => ({ ...stop.node,
+  return finish(prepared.map((_stop, index) => ({
     x: position(horizontal, index, area.x, availableX, padX), y: position(vertical, index, area.y, availableY, padY),
     cell: { x: area.x + area.width * horizontal.rank[index] / horizontal.count, y: area.y + area.height * vertical.rank[index] / vertical.count, width: area.width / horizontal.count, height: area.height / vertical.count },
-    label: empty, labelSide: 'below', badges: [],
-  }))
-  const grid = { area, columns: horizontal.count, rows: vertical.count, inset: radius + lineWidth * 2 + gap }
-  let edges: NetworkSchematicLayout['edges']
-  try { edges = routeNetworkEdges(nodes, topology.paths, grid, radius, lineWidth) } catch { return null }
-  const occupied: Rect[] = []
-  const order = nodes.map((_node, index) => index).sort((a, b) => nodes[b].routeIds.length - nodes[a].routeIds.length || blocks[b].height - blocks[a].height || blocks[b].width - blocks[a].width)
-  for (const index of order) {
-    const node = nodes[index], block = blocks[index]
-    const connected = edges.filter(edge => edge.sourceId === node.id || edge.targetId === node.id)
-    const verticalLine = connected.every(edge => {
-      const points = edge.sourceId === node.id ? edge.points : edge.points.slice().reverse()
-      return Math.abs(points[1].x - node.x) < 1e-7
-    })
-    const horizontalLine = connected.every(edge => {
-      const points = edge.sourceId === node.id ? edge.points : edge.points.slice().reverse()
-      return Math.abs(points[1].y - node.y) < 1e-7
-    })
-    type Candidate = Rect & { side: NetworkStop['labelSide']; align: 'left' | 'right' | 'center'; above: boolean }
-    const candidates: Candidate[] = []
-    const shared = node.routeIds.length > 1, linked = shared || node.stations.some(station => station.connectsToStationId)
-    const extent = networkStationExtent(linked ? radius : normalRadius, linked, shared)
-    for (const spacing of [gap, gap * 1.7, gap * 2.5]) {
-      const distance = extent + spacing
-      const side: Candidate[] = [
-        { x: node.x + distance, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'left', above: false },
-        { x: node.x - distance - block.width, y: node.y - labelHeight / 2, ...block, side: 'right', align: 'right', above: false },
-      ]
-      const belowAbove: Candidate[] = [
-        { x: node.x - block.width / 2, y: node.y + distance, ...block, side: 'below', align: 'center', above: false },
-        { x: node.x - block.width / 2, y: node.y - distance - block.height, ...block, side: 'below', align: 'center', above: true },
-      ]
-      const corners: Candidate[] = [
-        { x: node.x + distance, y: node.y + distance, ...block, side: 'below', align: 'left', above: false },
-        { x: node.x - distance - block.width, y: node.y + distance, ...block, side: 'below', align: 'right', above: false },
-        { x: node.x + distance, y: node.y - distance - block.height, ...block, side: 'below', align: 'left', above: true },
-        { x: node.x - distance - block.width, y: node.y - distance - block.height, ...block, side: 'below', align: 'right', above: true },
-      ]
-      candidates.push(...(verticalLine ? [...side, ...belowAbove, ...corners] : horizontalLine ? [...belowAbove, ...side, ...corners] : [...corners, ...side, ...belowAbove]))
-    }
-    const selected = candidates.find(candidate => inside(candidate, area, 3) && !occupied.some(box => overlaps(candidate, box, 6)) &&
-      nodes.every(other => !networkSegmentIntersectsRect(other, other, candidate, (other.routeIds.length > 1 || other.stations.some(station => station.connectsToStationId) ? radius : normalRadius) + 4)) &&
-      edges.every(edge => edge.points.slice(1).every((point, edgeIndex) => !networkSegmentIntersectsRect(edge.points[edgeIndex], point, candidate, edge.lineWidth / 2 + 4))))
-    if (!selected) return null
-    occupied.push(selected)
-    node.labelSide = selected.side
-    const alignedX = (width: number) => selected.x + (selected.align === 'left' ? 0 : selected.align === 'right' ? selected.width - width : (selected.width - width) / 2)
-    node.label = { x: alignedX(prepared[index].labelWidth), y: selected.above ? selected.y + selected.height - labelHeight : selected.y, width: prepared[index].labelWidth, height: labelHeight }
-    let badgeY = selected.above ? selected.y : selected.y + labelHeight + gap
-    node.badges = badgeRows[index].flatMap(row => {
-      const height = Math.max(...row.map(badge => badge.height))
-      let badgeX = alignedX(rowWidth(row))
-      const placed = row.map(badge => {
-        const box = { x: badgeX, y: badgeY + (height - badge.height) / 2, width: badge.width, height: badge.height }
-        badgeX += badge.width + gap
-        return { ...badge, box }
-      })
-      badgeY += height + gap
-      return placed
-    })
-  }
-  if (edges.some(edge => !networkEdgeAvoidsStops(edge.points, edge.sourceId, edge.targetId, nodes, radius, lineWidth / 2 + 1))) return null
-  return { nodes, edges }
+  })), { area, columns: horizontal.count, rows: vertical.count, inset })
 }

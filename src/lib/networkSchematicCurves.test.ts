@@ -22,7 +22,7 @@ function diagram(): NetworkSchematicLayout {
 function render(input: NetworkSchematicLayout) {
   const measurement = { measureText: (text: string) => ({ width: [...text].length * 10 }) } as CanvasRenderingContext2D
   const scene = new SvgScene({ width: 1200, height: 675 }, measurement)
-  drawNetworkSchematicCard(scene.context, cardLayout(1200, 675), { routeName: '시험선', color, stationCount: 2, lengthMetres: 1000 }, 'light', input, [])
+  drawNetworkSchematicCard(scene.context, cardLayout(1200, 675), { routeName: '시험선', color, stationCount: 2, lengthKm: 1 }, 'light', input, [])
   return scene.serialize([])
 }
 const coloredPaths = (svg: string) => (svg.match(/<path\b[^>]*>/g) ?? []).filter(path => path.includes('stroke="' + color + '"'))
@@ -56,4 +56,3 @@ describe('safe schematic corner rendering', () => {
     expect(coloredPaths(render(input)).some(path => /d="[^"]*Q/.test(path))).toBe(false)
   })
 })
-
