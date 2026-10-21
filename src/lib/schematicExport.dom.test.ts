@@ -43,7 +43,7 @@ describe('schematic PNG export (#75)', () => {
     ]
     await exportRouteImage(request)
     const diagram = vi.mocked(drawSchematicCard).mock.calls.at(-1)![4]
-    expect(diagram.stops[0].badges.map(badge => badge.lineId)).toEqual(['korail-gyeongui-jungang-main', 'seoul-metro-1'])
+    expect(diagram.stops[0].marks.map(mark => mark.lineId)).toEqual(['korail-gyeongui-jungang-main', 'seoul-metro-1'])
     expect(request.scenario.routes[0].stations[0].connectsToStationId).toBe('kr15041487-korail-gyeongui-jungang-main-용산')
     expect(SCHEMATIC_ATTRIBUTION).toContain('© OpenStreetMap contributors')
     expect(SCHEMATIC_ATTRIBUTION).not.toMatch(/completeness|draft/)

@@ -4,12 +4,11 @@ import Modal from './Modal'
 import { PRESETS, presetNote, presetSize, type ExportFormat, type ExportMode, type ExportScope, type PresetId, type Size } from '../lib/routeImage'
 import type { ExportResult } from '../lib/routeImageExport'
 
-export type ExportImageOptions = { preset: PresetId; includeBaseline: boolean; mode: ExportMode; scope?: ExportScope; format?: ExportFormat; schematicView?: 'route' | 'services' }
+export type ExportImageOptions = { preset: PresetId; includeBaseline: boolean; mode: ExportMode; scope?: ExportScope; format?: ExportFormat }
 type Props = {
   /** 이미지를 만들 수 없는 이유(빈 노선 등). 있으면 저장 버튼을 막고 이유를 보여 준다. */
   blockReason: string | null
   schematicBlockReason?: string | null
-  servicePatternBlockReason?: string | null
   excludedStationCount?: number
   networkBlockReason?: string | null
   networkSchematicBlockReason?: string | null
@@ -19,24 +18,22 @@ type Props = {
   viewport: Size
   busy: boolean
   error: string | null
-  servicePatternsAvailable?: boolean
   onPreview?: (options: ExportImageOptions, signal: AbortSignal) => Promise<ExportResult>
   onExport: (options: ExportImageOptions, prepared?: ExportResult) => void
   onClose: () => void
 }
 
 /** 노선 이미지 내보내기 대화상자(#65): 범위·방식·크기와 기준망 표시 여부를 고른다. */
-export default function ExportImageDialog({ blockReason, schematicBlockReason = null, servicePatternBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, routeCount = 1, viewport, busy, error, servicePatternsAvailable = false, onPreview, onExport, onClose }: Props) {
+export default function ExportImageDialog({ blockReason, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, routeCount = 1, viewport, busy, error, onPreview, onExport, onClose }: Props) {
   const [scope, setScope] = useState<ExportScope>('route')
   const [mode, setMode] = useState<ExportMode>('map')
   const [format, setFormat] = useState<ExportFormat>('png')
   const [preset, setPreset] = useState<PresetId>('x')
   const [includeBaseline, setIncludeBaseline] = useState(true)
-  const [schematicView, setSchematicView] = useState<'route' | 'services'>('route')
   const [zoom, setZoom] = useState(100), [retry, setRetry] = useState(0)
-  const activeBlockReason = scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicView === 'services' ? servicePatternBlockReason : schematicBlockReason)
+  const activeBlockReason = scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicBlockReason)
   const excluded = scope === 'network' ? networkExcludedStationCount : excludedStationCount
-  const options = useMemo<ExportImageOptions>(() => ({ preset, includeBaseline, mode, scope, format, ...(mode === 'schematic' && scope === 'route' && schematicView === 'services' && { schematicView }) }), [preset, includeBaseline, mode, scope, format, schematicView])
+  const options = useMemo<ExportImageOptions>(() => ({ preset, includeBaseline, mode, scope, format }), [preset, includeBaseline, mode, scope, format])
   const [preview, setPreview] = useState<{ options: ExportImageOptions; result: ExportResult; url: string } | null>(null)
   const [previewError, setPreviewError] = useState<{ options: ExportImageOptions; message: string } | null>(null)
   const showing = preview?.options === options ? preview : null
@@ -80,12 +77,7 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
         <label><input type="radio" name="export-format" value="svg" checked={format === 'svg'} onChange={() => setFormat('svg')}/>SVG (확대·편집)</label>
         <label><input type="radio" name="export-format" value="png" checked={format === 'png'} onChange={() => setFormat('png')}/>PNG (이미지)</label>
       </fieldset>}
-      {mode === 'schematic' && scope === 'route' && servicePatternsAvailable && <fieldset className="export-options" disabled={busy}>
-        <legend>구성</legend>
-        <label><input type="radio" name="schematic-view" checked={schematicView === 'route'} onChange={() => setSchematicView('route')}/>노선 배치</label>
-        <label><input type="radio" name="schematic-view" checked={schematicView === 'services'} onChange={() => setSchematicView('services')}/>운행 패턴</label>
-      </fieldset>}
-      {mode === 'schematic' && <p className="export-note">{scope === 'route' && schematicView === 'services' ? '같은 노선의 운행별 정차·통과역을 표시합니다.' : <>{scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope === 'network' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</>}</p>}
+      {mode === 'schematic' && <p className="export-note">{scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope === 'network' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</p>}
       <fieldset className="export-presets" disabled={busy}>
         <legend>크기</legend>
         {PRESETS.map(item => {

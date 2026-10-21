@@ -26,11 +26,12 @@ describe('SVG vector scene', () => {
     expect(doc.querySelector('parsererror')).toBeNull()
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 1200 675')
     expect(doc.querySelectorAll('path').length).toBeGreaterThan(5)
-    expect(doc.querySelectorAll('circle').length).toBeGreaterThanOrEqual(8)
+    expect(doc.querySelectorAll('circle').length).toBeGreaterThanOrEqual(6)
     expect([...doc.querySelectorAll('text')].map(item => item.textContent)).toEqual(expect.arrayContaining(['도심 노선', '출발', '환승', '일반역', '환승역', '© OpenStreetMap contributors', SITE_NAME]))
     const start = /^M([-\d.]+) ([-\d.]+)/.exec(doc.querySelector(`path[stroke="#d9485f"]`)!.getAttribute('d')!)!
+    // 본선은 시점 배지에서 시작해 첫 역을 지난다.
     expect(Number(start[1])).toBeCloseTo(diagram.stops[0].x, 6)
-    expect(Number(start[2])).toBeCloseTo(diagram.stops[0].y, 6)
+    expect(Number(start[2])).toBeCloseTo(diagram.terminals[0].y, 6)
     expect(doc.querySelectorAll('image,script,foreignObject')).toHaveLength(0)
     expect(xml).toContain('data:font/woff2;base64,d09GMg==')
     expect(doc.querySelector('metadata')!.textContent).toContain('PERMISSION & CONDITIONS')

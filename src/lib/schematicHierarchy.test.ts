@@ -53,7 +53,7 @@ describe('schematic station hierarchy (#71)', () => {
       expect(normalRings.some(item => item.getAttribute('fill') === '#ffffff')).toBe(true)
       expect(normalRings.filter(item => item.getAttribute('stroke') !== 'none').map(item => item.getAttribute('stroke'))).toEqual([route.color])
       expect(transferRings.some(item => item.getAttribute('fill') === '#ffffff')).toBe(true)
-      expect(transferRings.some(item => item.getAttribute('stroke') === '#111827')).toBe(true)
+      expect(transferRings.some(item => item.getAttribute('stroke') === '#000000')).toBe(true)
     })
   }
 })
