@@ -13,12 +13,16 @@ export type Point = { x: number; y: number }
 /** 환승역을 지나는 45° 노선색 막대. from 은 왼쪽 아래 끝, to 는 오른쪽 위 끝이다. */
 export type TransferMark = TransferBadge & { from: Point; to: Point }
 export type SchematicText = { text: string; color: string; size: number; box: Rect }
-export type SchematicStop = { station: ScenarioStation; x: number; y: number; linked: boolean; label: Rect; marks: TransferMark[]; markLabels: SchematicText[] }
+export type SchematicStop = { station: ScenarioStation; x: number; y: number; linked: boolean; label: Rect; labelLines: string[]; marks: TransferMark[]; markLabels: SchematicText[] }
 /** 같은 물리 노선 위의 급행 정차 패턴. 그림 표시용이며 운행 가정 자체는 바꾸지 않는다. */
 export type ExpressService = { name: string; stopStationIds: readonly string[] }
-export type ExpressLine = { name: string; offset: number; vertices: Point[]; radii: number[]; stops: Point[]; label: SchematicText }
+/** entry/exit: 각역정차 구간과 만나는 합류역에서 본선으로 붙는 S자 곡선(시작점, 제어점, 중점, 제어점). */
+export type ExpressLine = { name: string; color: string; offset: number; vertices: Point[]; radii: number[]; entry?: Point[]; exit?: Point[]; stops: Point[]; labels: SchematicText[] }
 export type TerminalBadge = Point & { radius: number; size: number; lines: string[]; lineHeight: number }
-export const EXPRESS_COLOR = '#ff0000'
+/** 참고 노선도처럼 급행 계통마다 다른 색을 쓴다(빨강·주황·초록·보라). */
+export const EXPRESS_COLORS = ['#ff0000', '#ff7a00', '#00843d', '#8b3fb5'] as const
+export const EXPRESS_COLOR = EXPRESS_COLORS[0]
+export const EXPRESS_LOCAL_TEXT = '이후 각역정차'
 export type SchematicLayout = { stops: SchematicStop[]; excluded: number; columns: number; rows: number; step: number; radius: number; transferRadius: number; lineWidth: number; fontSize: number; markWidth: number; legend: Rect; path: Point[]; corner: number; terminals: TerminalBadge[]; express: ExpressLine[]; expressWidth: number; expressRadius: number }
 
 /** 기호와 축척 안내는 노선·역명 영역 아래 한 줄에 따로 둔다. */
@@ -121,6 +125,23 @@ export function offsetSchematicPath(vertices: readonly Point[], corner: number, 
 }
 
 type Measure = (text: string, size: number, weight?: 500 | 700) => number
+const NAME_SUFFIXES = ['미디어시티', '인더스파크', '문화공원', '사거리', '삼거리', '오거리', '터미널', '대학교', '입구', '청사', '공원', '시티', '파크', '병원', '시청', '구청', '광장', '시장', '대학', '단지', '센터']
+/**
+ * 참고 노선도처럼 7글자 이상 역명만 의미 단위로 두 줄에 나눈다(예: 디지털/미디어시티, 동대문역사/문화공원).
+ * 공백이 있으면 가운데에 가까운 공백, 아니면 알려진 끝말, 없으면 가운데에서 나눈다. 6글자 이하는 한 줄이다.
+ */
+export function stationLabelLines(name: string): string[] {
+  const chars = [...name]
+  if (chars.filter(char => !/\s/.test(char)).length < 7) return [name]
+  const spaces = chars.flatMap((char, index) => /\s/.test(char) ? [index] : [])
+  if (spaces.length) {
+    const at = spaces.reduce((best, index) => Math.abs(index - chars.length / 2) < Math.abs(best - chars.length / 2) ? index : best)
+    return [chars.slice(0, at).join('').trim(), chars.slice(at + 1).join('').trim()].filter(Boolean)
+  }
+  const suffix = NAME_SUFFIXES.find(item => name.endsWith(item) && chars.length - [...item].length >= 2)
+  const at = suffix ? chars.length - [...suffix].length : Math.ceil(chars.length / 2)
+  return [chars.slice(0, at).join(''), chars.slice(at).join('')]
+}
 const DIAGONAL = Math.SQRT1_2
 
 /**
@@ -132,7 +153,15 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const stations = schematicStations(route)
   if (stations.length < 2) throw Error('노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.')
   const indexOf = new Map(stations.map((station, index) => [station.id, index]))
-  const services = express.map(service => ({ name: service.name.trim() || '급행', stops: [...new Set(service.stopStationIds.filter(id => indexOf.has(id)))].map(id => indexOf.get(id)!).sort((a, b) => a - b) })).filter(service => service.stops.length >= 2)
+  // 끝에서 3개 역 이상 연속 정차하는 구간은 각역정차로 보고 급행선을 그 합류역까지만 그린다. 통과역이 없으면 그리지 않는다.
+  const services = express.map(service => {
+    const stops = [...new Set(service.stopStationIds.filter(id => indexOf.has(id)))].map(id => indexOf.get(id)!).sort((a, b) => a - b)
+    let head = 0, tail = stops.length - 1
+    while (head + 1 < stops.length && stops[head + 1] === stops[head] + 1) head++
+    while (tail > 0 && stops[tail - 1] === stops[tail] - 1) tail--
+    const from = head >= 2 ? head : 0, to = stops.length - 1 - tail >= 2 ? tail : stops.length - 1
+    return { name: service.name.trim() || '급행', stops, from, to }
+  }).filter(service => service.stops.length >= 2 && service.stops.at(-1)! - service.stops[0] + 1 > service.stops.length && service.from < service.to)
   if (services.length > 4) throw Error('급행 계통이 많아 노선도에 모두 표시할 수 없습니다. 4개 이하로 줄여 주세요.')
   const m = schematicMetrics(fontSize, services.length), F = fontSize, outer = m.expressOffsets.at(-1) ?? 0
   const exportedLineIds = new Set(stations.flatMap(station => {
@@ -141,7 +170,16 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   }))
   const exportedServices = baseline.lines.filter(line => exportedLineIds.has(line.id))
   const names = stations.map(station => station.name.trim() || '이름 없는 역'), ownName = terminalBadgeLines(route.name).join('')
+  const nameLines = names.map(stationLabelLines), wrappedHeight = Math.ceil(F * 2.3)
   const expressTexts = services.map(service => `${names[service.stops[0]]}~${names[service.stops.at(-1)!]} ${service.name}`)
+  const expressNotes = new Map<number, { k: number; text: string }[]>()
+  const note = (index: number, k: number, text: string) => expressNotes.set(index, [...(expressNotes.get(index) ?? []), { k, text }])
+  services.forEach((service, k) => {
+    const first = service.stops[service.from], final = service.stops[service.to], joinStart = service.from > 0, joinEnd = service.to < service.stops.length - 1
+    note(!joinEnd || joinStart ? final : first, k, expressTexts[k])
+    if (joinStart) note(first, k, EXPRESS_LOCAL_TEXT)
+    if (joinEnd) note(final, k, EXPRESS_LOCAL_TEXT)
+  })
   const prepared = stations.map((station, index) => {
     const linked = !!station.connectsToStationId || !!station.interchangeId
     // 같은 계통 약칭이 한 역에 겹치면(예: 경의중앙선·경의선 서울역 지선) 막대와 이름을 하나만 그린다.
@@ -163,9 +201,10 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
       else rows.push({ size, items: [item] })
     }
     const blockHeight = rows.reduce((height, row) => height + row.size * 1.15, 0)
-    const lastExpress = services.flatMap((service, k) => service.stops.at(-1) === index ? [k] : [])
-    const expressWidth = lastExpress.reduce((width, k) => Math.max(width, Math.ceil(measure(expressTexts[k], m.expressLabelSize, 700))), 0)
-    return { station, linked, width: Math.ceil(measure(names[index], F, linked ? 700 : 500)), marks, rows, blockHeight, lastExpress, expressWidth }
+    const notes = expressNotes.get(index) ?? []
+    const expressWidth = notes.reduce((width, item) => Math.max(width, Math.ceil(measure(item.text, m.expressLabelSize, 700))), 0)
+    const width = Math.max(...nameLines[index].map(line => Math.ceil(measure(line, F, linked ? 700 : 500))))
+    return { station, linked, width, lines: nameLines[index], marks, rows, blockHeight, notes, expressWidth }
   })
   type Prepared = typeof prepared[number]
   const markRight = (stop: Prepared) => Math.min(...stop.marks.map(mark => mark.from.x - m.markWidth / 2), services.length ? -(outer + m.expressRadius + F * .2) : Infinity) - F * .18
@@ -173,7 +212,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   const markBlockLeft = (stop: Prepared) => markRight(stop) - stop.rows.reduce((width, row) => Math.max(width, row.items.reduce((sum, item) => sum + item.width, 0) + (row.items.length - 1) * F * .22), 0)
   // 레퍼런스처럼 노선 번호·이름 묶음의 아래 끝을 막대 아래쪽 끝 바로 밑에 맞춘다. 묶음은 위로 쌓인다.
   const blockBottom = (stop: Prepared) => markBottom(stop) + F * 1.05
-  const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => stop.blockHeight + F * .25))
+  const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => Math.max(stop.blockHeight, stop.lines.length > 1 ? wrappedHeight : 0) + F * .25))
 
   const build = (columns: number, step: number): SchematicLayout => {
     const rows = Math.ceil(prepared.length / columns), down = (column: number) => column % 2 === 0
@@ -189,7 +228,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const xs: number[] = []
     extents.forEach((extent, column) => xs.push(column ? xs[column - 1] + Math.max(extents[column - 1].right + m.columnGap + extent.left, 2 * (m.corner + outer) + F * .5) : extent.left))
     // 아래 접힘은 환승 노선명 블록보다 아래로 지나가게 한다.
-    const below = Math.max(0, ...prepared.map(stop => stop.marks.length ? blockBottom(stop) + F * .3 + m.lineWidth / 2 : 0))
+    const below = Math.max(0, ...prepared.map((stop, index) => stop.marks.length && (index % rows === (columnOf(index) % 2 === 0 ? rows - 1 : 0)) ? blockBottom(stop) + F * .3 + m.lineWidth / 2 : 0))
     const turnTop = -m.turnDepth, turnBottom = (rows - 1) * step + Math.max(m.turnDepth, below)
     const point = (index: number): Point => {
       const column = columnOf(index), within = index % rows
@@ -209,7 +248,8 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     const startTerminal = { x: start.x, y: start.y - terminalDistance }, endTerminal = { x: end.x, y: end.y + (down(lastColumn) ? terminalDistance : -terminalDistance) }
     const stops: SchematicStop[] = prepared.map((stop, index) => {
       const { x, y } = point(index), offset = labelOffset(columnOf(index))
-      const label = { x: x + offset, y: y - m.labelHeight / 2, width: stop.width, height: m.labelHeight }
+      const height = stop.lines.length > 1 ? wrappedHeight : m.labelHeight
+      const label = { x: x + offset, y: y - height / 2, width: stop.width, height }
       const marks = stop.marks.map(mark => ({ ...mark, from: { x: x + mark.from.x, y: y + mark.from.y }, to: { x: x + mark.to.x, y: y + mark.to.y } }))
       const markLabels: SchematicText[] = []
       if (stop.rows.length) {
@@ -225,16 +265,34 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
           top += rowHeight
         }
       }
-      return { station: stop.station, x, y, linked: stop.linked, label, marks, markLabels }
+      return { station: stop.station, x, y, linked: stop.linked, label, labelLines: stop.lines, marks, markLabels }
     })
+    const direction = (index: number): Point => ({ x: 0, y: down(columnOf(index)) ? 1 : -1 })
     const expressLines: ExpressLine[] = services.map((service, k) => {
-      const offset = m.expressOffsets[k], first = service.stops[0], final = service.stops.at(-1)!
+      const offset = m.expressOffsets[k], first = service.stops[service.from], final = service.stops[service.to], color = EXPRESS_COLORS[k % EXPRESS_COLORS.length]
       const shifted = offsetSchematicPath([point(first), ...turns(first, final), point(final)], m.corner, offset)
-      const label = stops[final].label, size = m.expressLabelSize, order = prepared[final].lastExpress.indexOf(k)
+      const side = (index: number) => down(columnOf(index)) ? -offset : offset
+      // 합류역에서 한 칸 안의 S자 곡선으로 본선과 잇는다. 기본은 각역정차 구간 쪽이며, 그쪽 역이 다른 열이면 반대쪽으로 잇고 합류역 정차 원을 남긴다.
+      const join = (index: number, entering: boolean) => {
+        const d = direction(index).y, length = step * .75, x = point(index).x, y = point(index).y
+        const before = columnOf(index - 1) === columnOf(index) && index > 0, after = index + 1 < prepared.length && columnOf(index + 1) === columnOf(index)
+        // 급행선이 본선에서 갈라지는(entering) 경우 기본은 진행 방향 앞, 합쳐지는 경우 기본은 진행 방향 뒤에서 곡선을 둔다.
+        const primary = entering ? after : before, fallback = entering ? before : after
+        if (!primary && !fallback) return undefined
+        const atStation = primary, main = { x, y: atStation ? y : y + (entering ? -d : d) * length }, branch = { x: x + side(index), y: atStation ? y + (entering ? d : -d) * length : y }
+        const from = entering ? main : branch, to = entering ? branch : main, half = (to.y - from.y) / 2
+        return { curve: [from, { x: from.x, y: from.y + half }, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, { x: to.x, y: to.y - half }, to], keepsStop: !atStation, branch }
+      }
+      const entry = service.from > 0 ? join(first, true) : undefined, exit = service.to < service.stops.length - 1 ? join(final, false) : undefined
+      if (entry) shifted.vertices[0] = entry.branch
+      if (exit) shifted.vertices[shifted.vertices.length - 1] = exit.branch
+      const drawn = service.stops.slice(service.from, service.to + 1).filter(index => !(entry && !entry.keepsStop && index === first) && !(exit && !exit.keepsStop && index === final))
+      const size = m.expressLabelSize
+      const labels = [first, final].filter((index, position, all) => all.indexOf(index) === position).flatMap(index => prepared[index].notes.flatMap((item, order) => item.k === k ? [{ text: item.text, color, size, box: { x: stops[index].label.x, y: stops[index].label.y + stops[index].label.height + order * size * 1.25, width: Math.ceil(measure(item.text, size, 700)), height: size } }] : []))
       return {
-        name: service.name, offset, vertices: shifted.vertices, radii: shifted.radii,
-        stops: service.stops.map(index => { const p = point(index); return { x: p.x + (down(columnOf(index)) ? -offset : offset), y: p.y } }),
-        label: { text: expressTexts[k], color: EXPRESS_COLOR, size, box: { x: label.x, y: label.y + label.height + order * size * 1.25, width: Math.ceil(measure(expressTexts[k], size, 700)), height: size } },
+        name: service.name, color, offset, vertices: shifted.vertices, radii: shifted.radii,
+        ...(entry && { entry: entry.curve.slice(0, 4) }), ...(exit && { exit: exit.curve.slice(1) }),
+        stops: drawn.map(index => { const p = point(index); return { x: p.x + side(index), y: p.y } }), labels,
       }
     })
     // 번호 노선은 레퍼런스처럼 원 안에 큰 숫자 하나, 이름 노선은 작은 글자 여러 줄.

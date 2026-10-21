@@ -10,7 +10,9 @@ export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역', '급행 정차'
 export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(238, 241, 246, 0.45)' : 'rgba(17, 24, 39, 0.30)'
 /** 레퍼런스 노선도처럼 역명은 회색 한 색으로 두고 굵기로만 환승역을 구분한다. */
 export const SCHEMATIC_LABEL = { light: '#666666', dark: '#c5cad3' } as const
-export const schematicExpressColor = (theme: Theme) => theme === 'dark' ? '#ff4d4d' : EXPRESS_COLOR
+const DARK_EXPRESS: Record<string, string> = { '#ff0000': '#ff4d4d', '#ff7a00': '#ff9a3c', '#00843d': '#3fbf6a', '#8b3fb5': '#b98ae0' }
+/** 어두운 배경에서는 같은 계통색을 밝게 바꿔 대비를 유지한다. */
+export const schematicExpressColor = (theme: Theme, color: string = EXPRESS_COLOR) => theme === 'dark' ? DARK_EXPRESS[color] ?? color : color
 
 /** 일반역은 흰 원에 노선색 테, 환승역은 흰 원에 검은 테. 흰 노선의 일반역만 얇은 보호선으로 소실을 막는다. */
 export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: number; y: number }, radius: number, color: string, linked: boolean) {
@@ -47,9 +49,13 @@ function drawExpressStop(ctx: CanvasRenderingContext2D, point: { x: number; y: n
 }
 
 /** 직각 경로를 모서리마다 주어진 반경의 원호로 잇는다. SVG·PNG 모두 같은 path 로 기록된다. */
-export function traceRoundedPath(ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo' | 'arc'>, vertices: readonly { x: number; y: number }[], radii: readonly number[]) {
+export function traceRoundedPath(ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo' | 'arc' | 'quadraticCurveTo'>, vertices: readonly { x: number; y: number }[], radii: readonly number[], entry?: readonly { x: number; y: number }[], exit?: readonly { x: number; y: number }[]) {
   ctx.beginPath()
-  ctx.moveTo(vertices[0].x, vertices[0].y)
+  if (entry) {
+    ctx.moveTo(entry[0].x, entry[0].y)
+    ctx.quadraticCurveTo(entry[1].x, entry[1].y, entry[2].x, entry[2].y)
+    ctx.quadraticCurveTo(entry[3].x, entry[3].y, vertices[0].x, vertices[0].y)
+  } else ctx.moveTo(vertices[0].x, vertices[0].y)
   for (let index = 1; index < vertices.length - 1; index++) {
     const previous = vertices[index - 1], vertex = vertices[index], next = vertices[index + 1]
     const before = Math.hypot(vertex.x - previous.x, vertex.y - previous.y), after = Math.hypot(next.x - vertex.x, next.y - vertex.y)
@@ -60,6 +66,10 @@ export function traceRoundedPath(ctx: Pick<CanvasRenderingContext2D, 'beginPath'
   }
   const last = vertices[vertices.length - 1]
   ctx.lineTo(last.x, last.y)
+  if (exit) {
+    ctx.quadraticCurveTo(exit[0].x, exit[0].y, exit[1].x, exit[1].y)
+    ctx.quadraticCurveTo(exit[2].x, exit[2].y, exit[3].x, exit[3].y)
+  }
 }
 
 /** RailSketch의 일반역·명시 환승역 기호와, 급행이 있을 때 급행 정차 기호. */
@@ -104,15 +114,15 @@ export function badgeTextPosition(ctx: Pick<CanvasRenderingContext2D, 'measureTe
 /** 레퍼런스 노선도 양식: 급행선 → 본선 → 종점 배지 → 환승 막대 → 역 기호 → 급행 정차 → 글자 순으로 겹친다. */
 export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: SchematicLayout) {
   drawRouteCard(ctx, card, info, theme, null, { attribution: SCHEMATIC_ATTRIBUTION })
-  const { stops, radius, transferRadius, lineWidth, fontSize, markWidth } = diagram, colors = CARD_THEME[theme], red = schematicExpressColor(theme)
+  const { stops, radius, transferRadius, lineWidth, fontSize, markWidth } = diagram, colors = CARD_THEME[theme]
   const faint = contrastRatio(info.color, colors.mapFallback) < 1.5
   drawSchematicLegend(ctx, diagram.legend, theme, fontSize, info.color, diagram.express.length > 0)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   ctx.setLineDash([])
   for (const line of diagram.express) {
-    traceRoundedPath(ctx, line.vertices, line.radii)
-    ctx.strokeStyle = red
+    traceRoundedPath(ctx, line.vertices, line.radii, line.entry, line.exit)
+    ctx.strokeStyle = schematicExpressColor(theme, line.color)
     ctx.lineWidth = diagram.expressWidth
     ctx.stroke()
   }
@@ -158,14 +168,18 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
     ctx.restore()
   }
   for (const stop of stops) drawSchematicStation(ctx, stop, stop.linked ? transferRadius : radius, info.color, stop.linked)
-  for (const line of diagram.express) for (const point of line.stops) drawExpressStop(ctx, point, diagram.expressRadius, diagram.expressWidth, red)
+  for (const line of diagram.express) for (const point of line.stops) drawExpressStop(ctx, point, diagram.expressRadius, diagram.expressWidth, schematicExpressColor(theme, line.color))
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   for (const stop of stops) {
     ctx.fillStyle = SCHEMATIC_LABEL[theme]
     ctx.font = `${stop.linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
-    const name = stop.station.name.trim() || '이름 없는 역', position = textBoxPosition(ctx, name, stop.label, fontSize, { horizontal: 'left' })
-    ctx.fillText(name, position.x, position.y)
+    // 긴 역명은 참고 노선도처럼 두 줄로 쌓고 역 높이에 묶음 가운데를 맞춘다.
+    const lineHeight = stop.label.height / stop.labelLines.length
+    stop.labelLines.forEach((line, index) => {
+      const position = textBoxPosition(ctx, line, { ...stop.label, y: stop.label.y + index * lineHeight, height: lineHeight }, fontSize, { horizontal: 'left' })
+      ctx.fillText(line, position.x, position.y)
+    })
     // 같은 줄의 번호(예: 2 5)는 글자별 잉크 높이와 무관하게 한 기준선에 맞춘다.
     const rows = new Map<string, typeof stop.markLabels>()
     for (const text of stop.markLabels) { const key = `${text.box.y}:${text.size}`; rows.set(key, [...(rows.get(key) ?? []), text]) }
@@ -178,10 +192,10 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
       }
     }
   }
-  for (const line of diagram.express) {
-    ctx.fillStyle = red
-    ctx.font = `700 ${line.label.size}px ${CARD_FONTS.body}`
-    const placed = textBoxPosition(ctx, line.label.text, line.label.box, line.label.size, { horizontal: 'left' })
-    ctx.fillText(line.label.text, placed.x, placed.y)
+  for (const line of diagram.express) for (const label of line.labels) {
+    ctx.fillStyle = schematicExpressColor(theme, line.color)
+    ctx.font = `700 ${label.size}px ${CARD_FONTS.body}`
+    const placed = textBoxPosition(ctx, label.text, label.box, label.size, { horizontal: 'left' })
+    ctx.fillText(label.text, placed.x, placed.y)
   }
 }

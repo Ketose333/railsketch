@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import type { Baseline } from './baseline'
 import type { BaselineStation, RailLine, ScenarioRoute } from '../types'
-import { diagramLineName, schematicLayout, schematicStations, terminalBadgeLines, transferBadges, wrapBadgeText } from './schematicLayout'
+import { diagramLineName, EXPRESS_COLORS, EXPRESS_LOCAL_TEXT, schematicLayout, schematicStations, stationLabelLines, terminalBadgeLines, transferBadges, wrapBadgeText } from './schematicLayout'
 import { cardLayout, exportBlockReason, presetSize, type PresetId, type Rect } from './routeImage'
 import { LINE_COLORS, NEUTRAL_LINE_COLOR } from '../config'
 
@@ -211,7 +211,7 @@ describe('schematic layout (#75)', () => {
       const downward = Math.floor([0, 3, 5, 8][index] / diagram.rows) % 2 === 0
       expect(point.x < stops[index].x).toBe(downward)
     })
-    expect(express.label.text).toBe('정차역 0~정차역 8 급행')
+    expect(express.labels.map(label => label.text)).toEqual(['정차역 0~정차역 8 급행'])
     expect(diagram.stops.slice(1, 3).every(stop => express.stops.every(point => Math.abs(point.y - stop.y) > 1e-7 || Math.abs(point.x - stop.x) > express.offset + 1))).toBe(true)
     expect(express.vertices[0].y).toBeCloseTo(diagram.stops[0].y, 8)
     expect(diagram.express.length).toBe(1)
@@ -236,12 +236,41 @@ describe('schematic layout (#75)', () => {
     expect(schematicLayout({ ...input, name: '경의중앙선' }, data, { x: 0, y: 0, width: 900, height: 600 }, 16, measure).stops[0].markLabels.map(text => text.text)).toEqual(['공항'])
     expect(input.stations[0].connectsToStationId).toBe('seoul')
   })
+  it('wraps only names of seven or more characters at a meaningful boundary, like the reference diagrams', () => {
+    expect(stationLabelLines('디지털미디어시티')).toEqual(['디지털', '미디어시티'])
+    expect(stationLabelLines('동대문역사문화공원')).toEqual(['동대문역사', '문화공원'])
+    expect(stationLabelLines('남동인더스파크')).toEqual(['남동', '인더스파크'])
+    expect(stationLabelLines('압구정로데오')).toEqual(['압구정로데오'])
+    expect(stationLabelLines('중앙보훈병원')).toEqual(['중앙보훈병원'])
+    expect(stationLabelLines('새 도시 중앙 광장')).toEqual(['새 도시', '중앙 광장'])
+    expect(stationLabelLines('가나다라마바사아')).toEqual(['가나다라', '마바사아'])
+    const input = route(3); input.stations[1].name = '디지털미디어시티'
+    const diagram = schematicLayout(input, baseline, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)
+    const stop = diagram.stops[1]
+    expect(stop.labelLines).toEqual(['디지털', '미디어시티'])
+    expect(stop.label.width).toBe(measure('미디어시티', 16))
+    expect(stop.label.y + stop.label.height / 2).toBeCloseTo(stop.y, 8)
+    expect(stop.label.y + stop.label.height).toBeLessThan(diagram.stops[2].label.y)
+  })
+  it('stops drawing the express where it becomes all-stop, joining the main line with an “after this all stations” note', () => {
+    const input = route(10)
+    // 0~3 각역정차 후 4·7·9만 정차: 3에서 본선과 합류한다.
+    const diagram = schematicLayout(input, baseline, { x: 0, y: 0, width: 900, height: 900 }, 16, measure, [{ name: '급행', stopStationIds: ['s0', 's1', 's2', 's3', 's5', 's7', 's9'] }, { name: '특급', stopStationIds: ['s0', 's4', 's9'] }])
+    const [express, rapid] = diagram.express
+    expect(express.color).toBe(EXPRESS_COLORS[0]); expect(rapid.color).toBe(EXPRESS_COLORS[1])
+    expect(express.entry![0]).toEqual({ x: diagram.stops[3].x, y: diagram.stops[3].y })
+    expect(express.stops.map(point => point.y)).toEqual([5, 7, 9].map(index => diagram.stops[index].y))
+    expect(express.labels.map(label => label.text)).toEqual([EXPRESS_LOCAL_TEXT, '정차역 0~정차역 9 급행'])
+    expect(rapid.entry).toBeUndefined(); expect(rapid.stops).toHaveLength(3)
+    // 모든 역에 서는 계통은 일반과 같으므로 급행선으로 그리지 않는다.
+    expect(schematicLayout(input, baseline, { x: 0, y: 0, width: 900, height: 900 }, 16, measure, [{ name: '급행', stopStationIds: input.stations.map(stop => stop.id) }]).express).toEqual([])
+  })
   it('blocks fewer than two stops and oversized inputs with explicit guidance', () => {
     expect(exportBlockReason([], 'schematic', route(1).stations)).toContain('2개 이상')
     expect(exportBlockReason([], 'schematic', route(2).stations)).toBeNull()
     expect(() => schematicLayout(route(1), baseline, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)).toThrow('2개 이상')
     const long = route(2)
-    long.stations[0].name = '역'.repeat(100)
+    long.stations[0].name = '역'.repeat(200)
     expect(() => schematicLayout(long, baseline, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)).toThrow('너무 길어')
     expect(() => schematicLayout(route(1000), baseline, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)).toThrow('정차역이나 환승 노선이 많아')
     const linked = route(2)

@@ -35,7 +35,7 @@ export function singleSchematicArtworkBounds(diagram: SchematicLayout): Rect {
   return union([
     lineBox(diagram.path, lineWidth),
     ...diagram.terminals.map(terminal => circleBox(terminal, terminal.radius + 1)),
-    ...diagram.express.flatMap(line => [lineBox(line.vertices, expressWidth), ...line.stops.map(stop => circleBox(stop, expressRadius + expressWidth)), line.label.box]),
+    ...diagram.express.flatMap(line => [lineBox([...line.entry ?? [], ...line.vertices, ...line.exit ?? []], expressWidth), ...line.stops.map(stop => circleBox(stop, expressRadius + expressWidth)), ...line.labels.map(label => label.box)]),
     ...stops.flatMap(stop => [
       circleBox(stop, singleStationExtent(stop.linked ? transferRadius : radius, stop.linked)), stop.label,
       ...stop.marks.flatMap(mark => [circleBox(mark.from, markWidth / 2), circleBox(mark.to, markWidth / 2)]),
@@ -63,7 +63,7 @@ export function centerSingleSchematic(diagram: SchematicLayout, content: Rect): 
   return { ...diagram,
     stops: diagram.stops.map(stop => ({ ...move(stop), label: shifted(stop.label, delta), marks: stop.marks.map(mark => ({ ...mark, from: move(mark.from), to: move(mark.to) })), markLabels: stop.markLabels.map(text => ({ ...text, box: shifted(text.box, delta) })) })),
     path: diagram.path.map(move), terminals: diagram.terminals.map(move),
-    express: diagram.express.map(line => ({ ...line, vertices: line.vertices.map(move), stops: line.stops.map(move), label: { ...line.label, box: shifted(line.label.box, delta) } })),
+    express: diagram.express.map(line => ({ ...line, vertices: line.vertices.map(move), ...(line.entry && { entry: line.entry.map(move) }), ...(line.exit && { exit: line.exit.map(move) }), stops: line.stops.map(move), labels: line.labels.map(label => ({ ...label, box: shifted(label.box, delta) })) })),
   }
 }
 export function centerNetworkSchematic(diagram: NetworkSchematicLayout, content: Rect): NetworkSchematicLayout {
