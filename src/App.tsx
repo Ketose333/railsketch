@@ -39,7 +39,7 @@ import SoloChip from './components/SoloChip'
 import ExportImageDialog, { type ExportImageOptions } from './components/ExportImageDialog'
 import Modal from './components/Modal'
 import { exportBlockReason, exportScopeBlockReason, type Size } from './lib/routeImage'
-import { downloadBlob, EXPORT_DEADLINE_MS, exportRouteImage, isCancelled, withDeadline } from './lib/routeImageExport'
+import { downloadBlob, EXPORT_DEADLINE_MS, exportRouteImage, isCancelled, withDeadline, type ExportResult } from './lib/routeImageExport'
 import type { Coordinate, NetworkStatus, Scenario, ScenarioRoute, Warning } from './types'
 
 const INITIAL_VISIBILITY = Object.fromEntries(STATUS.map(item => [item.key, true])) as Record<NetworkStatus, boolean>
@@ -275,14 +275,23 @@ function App() {
     const canvas = mapRef.current?.getContainer()
     setImageExport({ viewport: { width: canvas?.clientWidth || window.innerWidth, height: canvas?.clientHeight || window.innerHeight }, busy: false, error: null })
   }
-  const handleImageExport = async (options: ExportImageOptions) => {
+  const prepareImagePreview = useCallback(async (options: ExportImageOptions, signal: AbortSignal) => {
+    const controller = new AbortController()
+    const cancel = () => controller.abort(signal.reason)
+    if (signal.aborted) cancel()
+    else signal.addEventListener('abort', cancel, { once: true })
+    try {
+      return await withDeadline(inner => exportRouteImage({ scenario: history.current, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' ? selected.index : null, viewport: imageExport?.viewport ?? { width: 1200, height: 675 }, ...options }, inner), EXPORT_DEADLINE_MS, controller)
+    } finally { signal.removeEventListener('abort', cancel) }
+  }, [history.current, baseline, visible, soloLine?.id, theme, stationNameMode, selected, imageExport?.viewport])
+  const handleImageExport = async (options: ExportImageOptions, prepared?: ExportResult) => {
     if (!imageExport || imageExport.busy) return
     exportAbort.current?.abort()
     const controller = new AbortController()
     exportAbort.current = controller
     setImageExport(prev => prev && { ...prev, busy: true, error: null })
     try {
-      const result = await withDeadline(signal => exportRouteImage({ scenario, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' ? selected.index : null, viewport: imageExport.viewport, ...options }, signal), EXPORT_DEADLINE_MS, controller)
+      const result = prepared ?? await withDeadline(signal => exportRouteImage({ scenario, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' ? selected.index : null, viewport: imageExport.viewport, ...options }, signal), EXPORT_DEADLINE_MS, controller)
       if (controller.signal.aborted || exportAbort.current !== controller) return
       downloadBlob(result.blob, result.filename)
       setImageExport(null)
@@ -498,7 +507,7 @@ function App() {
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
     {!viewing && <InspectorPanel onAddRoute={addRoute} onDeleteRoute={deleteRoute} onSelectRoute={selectRoute} canAddRoute={scenario.routes.length < MAX_SCENARIO_ROUTES} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} onSelectStation={index => { const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); mapRef.current?.flyTo({ center: station.coordinate, zoom: Math.max(mapRef.current.getZoom(), 14) }) }} onSelectExistingStation={selectExistingStation} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => { if (selected?.kind === 'station') editRoute(current => ({ ...current, stations: current.stations.map((station, index) => index === selected.index ? { ...station, name } : station) })) }} onRemove={removeSelected} onSetCurved={changeCurved} onSetShape={changeShape} onInsertAnchor={() => { const index = selectedSegmentIndex(route, selected); if (index !== null) addMiddleAnchor(index, pointAtRatio(routeSegments(route)[index], .5)) }} onContinueDrawing={() => setMode('draw')} onLinkVirtual={linkVirtualStation} onUnlinkVirtual={unlinkVirtualStation} onConnectExisting={() => setMode('connect')} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) mapRef.current?.flyTo({ center: warning.location, zoom: 15 }) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
-    {imageExport && <ExportImageDialog blockReason={exportBlockReason(route.geometry.coordinates)} schematicBlockReason={exportBlockReason(route.geometry.coordinates, 'schematic', route.stations)} excludedStationCount={route.stations.filter(station => !station.along).length} networkBlockReason={exportScopeBlockReason(scenario, 'network', 'map')} networkSchematicBlockReason={exportScopeBlockReason(scenario, 'network', 'schematic')} networkExcludedStationCount={scenario.routes.reduce((n, item) => n + item.stations.filter(station => !station.along).length, 0)} networkExcludedRouteCount={scenario.routes.filter(item => item.stations.filter(station => station.along).length < 2).length} routeCount={scenario.routes.length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onExport={options => { void handleImageExport(options) }} onClose={closeImageExport}/>}
+    {imageExport && <ExportImageDialog blockReason={exportBlockReason(route.geometry.coordinates)} schematicBlockReason={exportBlockReason(route.geometry.coordinates, 'schematic', route.stations)} excludedStationCount={route.stations.filter(station => !station.along).length} networkBlockReason={exportScopeBlockReason(scenario, 'network', 'map')} networkSchematicBlockReason={exportScopeBlockReason(scenario, 'network', 'schematic')} networkExcludedStationCount={scenario.routes.reduce((n, item) => n + item.stations.filter(station => !station.along).length, 0)} networkExcludedRouteCount={scenario.routes.filter(item => item.stations.filter(station => station.along).length < 2).length} routeCount={scenario.routes.length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onPreview={prepareImagePreview} onExport={(options, prepared) => { void handleImageExport(options, prepared) }} onClose={closeImageExport}/>}
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
     {showSaved && <Modal title="저장된 작업" description="이 브라우저에 저장된 시나리오입니다. 다른 기기에서는 JSON 파일을 가져오세요." onClose={() => setShowSaved(false)}>
       <button className="new-button modal-primary" onClick={() => { replace(blankScenario(baseline.coverage?.asOf ?? 'unavailable')); setShowSaved(false) }}><Plus size={16} aria-hidden="true"/>새 시나리오</button>

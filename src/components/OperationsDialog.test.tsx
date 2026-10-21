@@ -175,6 +175,61 @@ describe('운행·대안 분석 대화상자', () => {
     expect(document.activeElement).toBe(opener)
     opener.remove()
   })
+
+  it('adds an empty express draft, preserves local edits and applies an explicit deletion once', () => {
+    const { onApply } = render(scenario(makeStudy()))
+    input('배차 간격 (분)', '6')
+    act(() => button('급행 추가').click())
+    expect((host.querySelector('[aria-label="배차 간격 (분)"]') as HTMLInputElement).value).toBe('')
+    expect((host.querySelector('[aria-label="1구간 정방향 주행 (초)"]') as HTMLInputElement).value).toBe('')
+    expect((host.querySelector('[aria-label="노선 근거"]') as HTMLInputElement).value).toBe('')
+    const expressKey = (host.querySelector('[aria-label="운행계통"]') as HTMLSelectElement).value
+    select('운행계통', JSON.stringify(['r', null]))
+    expect((host.querySelector('[aria-label="배차 간격 (분)"]') as HTMLInputElement).value).toBe('6')
+    select('운행계통', expressKey)
+    act(() => button('운행 가정 적용').click())
+    expect(onApply).not.toHaveBeenCalled()
+    expect(host.querySelector('[role="alert"]')).not.toBeNull()
+    act(() => button('계통 삭제').click())
+    act(() => button('운행 가정 적용').click())
+    expect(onApply).toHaveBeenCalledOnce()
+    expect(onApply.mock.calls[0][0].profiles.map(p => [p.routeId, p.headwaySeconds])).toEqual([['r', 360], ['s', 300]])
+  })
+
+  it('edits an express stopping pattern without deleting its physical running section or changing another service', () => {
+    const value = scenario(makeStudy()), r = value.routes[0], p = value.operationalStudy!.profiles[0]
+    r.stations.splice(1, 0, { id: 'middle', name: '중간역', coordinate: [127.005, 37], along: { segment: 0, t: .5 } })
+    p.basis.stations = r.stations.map(({ id, name, coordinate }) => ({ id, name, coordinate: structuredClone(coordinate) }))
+    p.segments = [{ fromStationId: 'r1', toStationId: 'middle', forwardSeconds: 60, reverseSeconds: 90 }, { fromStationId: 'middle', toStationId: 'r2', forwardSeconds: 60, reverseSeconds: 90 }]
+    const express = Object.assign(structuredClone(p), { serviceId: 'rapid', serviceName: '도심급행', serviceKind: 'express' as const, stopStationIds: ['r1', 'r2'] })
+    value.operationalStudy!.profiles.push(express)
+    const { onApply } = render(value)
+    select('운행계통', JSON.stringify(['r', 'rapid']))
+    expect((host.querySelector('[aria-label="중간역 정차"]') as HTMLInputElement).checked).toBe(false)
+    expect((host.querySelector('[aria-label="시점 정차"]') as HTMLInputElement).disabled).toBe(true)
+    expect((host.querySelector('[aria-label="종점 정차"]') as HTMLInputElement).disabled).toBe(true)
+    act(() => (host.querySelector('[aria-label="중간역 정차"]') as HTMLInputElement).click())
+    input('계통 이름', '검토급행')
+    select('분석 노선', 's'); select('분석 노선', 'r'); select('운행계통', JSON.stringify(['r', 'rapid']))
+    expect((host.querySelector('[aria-label="계통 이름"]') as HTMLInputElement).value).toBe('검토급행')
+    expect((host.querySelector('[aria-label="중간역 정차"]') as HTMLInputElement).checked).toBe(true)
+    act(() => button('운행 가정 적용').click())
+    expect(onApply).toHaveBeenCalledOnce()
+    const profiles = onApply.mock.calls[0][0].profiles
+    expect(profiles).toHaveLength(3)
+    expect(profiles.find(p => (p as { serviceId?: string }).serviceId === 'rapid')).toMatchObject({ serviceName: '검토급행', stopStationIds: ['r1', 'middle', 'r2'], segments: p.segments })
+    expect(profiles.find(p => p.routeId === 'r' && !(p as { serviceId?: string }).serviceId)).not.toHaveProperty('serviceId')
+  })
+})
+
+it('identifies every service and its stopping pattern in spreadsheet-safe CSV output', () => {
+  const study = makeStudy()
+  study.profiles.push(Object.assign(structuredClone(study.profiles[0]), { serviceId: 'rapid', serviceName: '=급행', serviceKind: 'express', stopStationIds: ['r1', 'r2'] }))
+  const csv = operationsCsv(scenario(study), study, { routeId: 'r', stationId: 'r1' }, { routeId: 'r', stationId: 'r2' })
+  expect(csv).toContain('계통')
+  expect(csv).toContain('rapid')
+  expect(csv).toContain("'=급행")
+  expect(csv).toContain('정차역')
 })
 
 it('exports reproducible CSV with methodology and spreadsheet-safe user text', () => {
