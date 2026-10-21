@@ -71,6 +71,15 @@ describe('service patterns sharing physical infrastructure', () => {
       expect(result.journey).toBeNull()
     }
   })
+  it('does not walk an explicit interchange from or to a station every service on its route passes', () => {
+    const a = route('a'), b = route('b')
+    a.stations[1].interchangeId = 'hub'; b.stations[1].interchangeId = 'hub'
+    const input = study([express(a), profile(b)])
+    expect(operations.analyzeOperations([a, b], input, endpoint(1, 'a'), endpoint(4, 'b')).journey).toBeNull()
+    expect(operations.analyzeOperations([a, b], input, endpoint(4, 'b'), endpoint(1, 'a')).journey).toBeNull()
+    expect(operations.analyzeOperations([a, b], input, endpoint(1, 'b'), endpoint(1, 'a')).journey).toBeNull()
+    expect(operations.analyzeOperations([a, b], input, endpoint(1, 'b'), endpoint(4, 'b')).journey).not.toBeNull()
+  })
   it('changes service at one physical stop with zero walking, a new wait and separate journey legs', () => {
     const input = study(); input.profiles[1].headwaySeconds = 120
     const result = operations.analyzeOperations([route()], input, endpoint(1), endpoint(4))
