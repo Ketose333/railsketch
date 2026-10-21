@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
 import { ChevronDown, Download } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
-import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, routeBasis, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
+import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, profileLabel, profileStopIds, routeBasis, serviceKey, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
 import { parseScenario } from '../lib/scenario'
 import Modal from './Modal'
 import './OperationsDialog.css'
@@ -10,17 +10,23 @@ type Props = { scenario: Scenario; onApply: (study: OperationsStudy) => void; on
 type Stop = { routeId: string; stationId: string }
 type EvidenceDraft = { sourceName: string; sourceUrl: string; baseYear: string; note: string }
 type ConditionsDraft = { serviceDate: string; periodStart: string; periodEnd: string; access: string; egress: string; transfer: string; evidence: EvidenceDraft }
-type ProfileDraft = { basis: OperationProfile['basis']; headway: string; dwell: string; turnStart: string; turnEnd: string; capacity: string; serviceStart: string; serviceEnd: string; segments: { fromStationId: string; toStationId: string; forward: string; reverse: string }[]; evidence: EvidenceDraft }
+type ProfileDraft = Pick<OperationProfile, 'routeId' | 'serviceId' | 'serviceName' | 'serviceKind' | 'stopStationIds'> & { basis: OperationProfile['basis']; headway: string; dwell: string; turnStart: string; turnEnd: string; capacity: string; serviceStart: string; serviceEnd: string; segments: { fromStationId: string; toStationId: string; forward: string; reverse: string }[]; evidence: EvidenceDraft }
 const evidenceDraft = (value?: Evidence): EvidenceDraft => ({ sourceName: value?.sourceName ?? '', sourceUrl: value?.sourceUrl ?? '', baseYear: value ? String(value.baseYear) : '', note: value?.note ?? '' })
 const clock = (minutes: number) => `${Math.floor(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}`
 const decimal = (value: number | null, digits = 1) => value === null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: digits })
-const methodology = '균등 배차·무작위 도착을 가정하여 기대 대기는 배차 간격의 절반. 구간 주행에는 정차시간을 포함하지 않으며 중간역 정차만 더함. 필요 편성은 회차를 포함한 왕복시간/배차 간격의 올림, 예비차 미포함. 공급 정원은 수송 수요가 아님.'
+const methodology = '균등 배차·무작위 도착을 가정하여 기대 대기는 배차 간격의 절반. 계통별 배차를 합치지 않음. 구간 주행에는 정차시간을 포함하지 않으며 중간 정차역만 정차초를 더함. 필요 편성은 회차를 포함한 왕복시간/배차 간격의 올림, 예비차 미포함. 추월·공유 선로 용량·차량 운용은 검증하지 않으며 공급 정원은 수송 수요가 아님.'
 function conditionsDraft(value?: StudyConditions): ConditionsDraft {
   return { serviceDate: value?.serviceDate ?? '', periodStart: value ? clock(value.periodStartMinutes) : '', periodEnd: value ? clock(value.periodEndMinutes) : '', access: value ? String(value.accessMinutes) : '', egress: value ? String(value.egressMinutes) : '', transfer: value ? String(value.transferWalkMinutes) : '', evidence: evidenceDraft(value?.evidence) }
 }
 function profileDraft(route: ScenarioRoute, profile?: OperationProfile): ProfileDraft {
   const basis = structuredClone(profile?.basis ?? routeBasis(route))
-  return { basis, headway: profile ? String(profile.headwaySeconds / 60) : '', dwell: profile ? String(profile.dwellSeconds) : '', turnStart: profile ? String(profile.turnaroundStartSeconds) : '', turnEnd: profile ? String(profile.turnaroundEndSeconds) : '', capacity: profile ? String(profile.capacityPerTrain) : '', serviceStart: profile ? clock(profile.serviceStartMinutes) : '', serviceEnd: profile ? clock(profile.serviceEndMinutes) : '', segments: basis.stations.slice(1).map((station, i) => { const segment = profile?.segments.find(s => s.fromStationId === basis.stations[i].id && s.toStationId === station.id); return { fromStationId: basis.stations[i].id, toStationId: station.id, forward: segment ? String(segment.forwardSeconds) : '', reverse: segment ? String(segment.reverseSeconds) : '' } }), evidence: evidenceDraft(profile?.evidence) }
+  return { routeId: route.id, ...(profile?.serviceId !== undefined && { serviceId: profile.serviceId, serviceName: profile.serviceName, serviceKind: profile.serviceKind, stopStationIds: profileStopIds(profile) }), basis, headway: profile ? String(profile.headwaySeconds / 60) : '', dwell: profile ? String(profile.dwellSeconds) : '', turnStart: profile ? String(profile.turnaroundStartSeconds) : '', turnEnd: profile ? String(profile.turnaroundEndSeconds) : '', capacity: profile ? String(profile.capacityPerTrain) : '', serviceStart: profile ? clock(profile.serviceStartMinutes) : '', serviceEnd: profile ? clock(profile.serviceEndMinutes) : '', segments: basis.stations.slice(1).map((station, i) => { const segment = profile?.segments.find(s => s.fromStationId === basis.stations[i].id && s.toStationId === station.id); return { fromStationId: basis.stations[i].id, toStationId: station.id, forward: segment ? String(segment.forwardSeconds) : '', reverse: segment ? String(segment.reverseSeconds) : '' } }), evidence: evidenceDraft(profile?.evidence) }
+}
+function initialDrafts(scenario: Scenario): Record<string, ProfileDraft> {
+  return Object.fromEntries(scenario.routes.flatMap(route => {
+    const matching = scenario.operationalStudy?.profiles.filter(profile => profile.routeId === route.id) ?? []
+    return (matching.length ? matching.map(profile => profileDraft(route, profile)) : [profileDraft(route)]).map(draft => [serviceKey(draft), draft])
+  }))
 }
 function numberInput(value: string, label: string) {
   if (!value.trim()) throw Error(`${label} 값을 입력해 주세요.`)
@@ -37,7 +43,7 @@ function parseEvidence(value: EvidenceDraft): Evidence { return { sourceName: va
 function hasProfileInput(draft: ProfileDraft) { return [draft.headway, draft.dwell, draft.turnStart, draft.turnEnd, draft.capacity, draft.serviceStart, draft.serviceEnd, draft.evidence.sourceName, draft.evidence.sourceUrl, draft.evidence.baseYear, draft.evidence.note, ...draft.segments.flatMap(s => [s.forward, s.reverse])].some(v => v.trim()) }
 function parseProfile(route: ScenarioRoute, draft: ProfileDraft): OperationProfile {
   if (profileIsStale({ routeId: route.id, basis: draft.basis } as OperationProfile, route)) throw Error(`${route.name}: 현재 노선으로 재검토해 주세요.`)
-  return { routeId: route.id, basis: structuredClone(draft.basis), headwaySeconds: numberInput(draft.headway, '배차 간격') * 60, dwellSeconds: numberInput(draft.dwell, '중간역 정차'), turnaroundStartSeconds: numberInput(draft.turnStart, '시점 회차'), turnaroundEndSeconds: numberInput(draft.turnEnd, '종점 회차'), capacityPerTrain: numberInput(draft.capacity, '차량 정원'), serviceStartMinutes: timeInput(draft.serviceStart, '첫차 출발'), serviceEndMinutes: timeInput(draft.serviceEnd, '운행 종료'), segments: draft.segments.map(s => ({ fromStationId: s.fromStationId, toStationId: s.toStationId, forwardSeconds: numberInput(s.forward, '정방향 주행'), reverseSeconds: numberInput(s.reverse, '역방향 주행') })), evidence: parseEvidence(draft.evidence) }
+  return { routeId: route.id, ...(draft.serviceId !== undefined && { serviceId: draft.serviceId, serviceName: draft.serviceName, serviceKind: draft.serviceKind, stopStationIds: profileStopIds(draft) }), basis: structuredClone(draft.basis), headwaySeconds: numberInput(draft.headway, '배차 간격') * 60, dwellSeconds: numberInput(draft.dwell, '중간역 정차'), turnaroundStartSeconds: numberInput(draft.turnStart, '시점 회차'), turnaroundEndSeconds: numberInput(draft.turnEnd, '종점 회차'), capacityPerTrain: numberInput(draft.capacity, '차량 정원'), serviceStartMinutes: timeInput(draft.serviceStart, '첫차 출발'), serviceEndMinutes: timeInput(draft.serviceEnd, '운행 종료'), segments: draft.segments.map(s => ({ fromStationId: s.fromStationId, toStationId: s.toStationId, forwardSeconds: numberInput(s.forward, '정방향 주행'), reverseSeconds: numberInput(s.reverse, '역방향 주행') })), evidence: parseEvidence(draft.evidence) }
 }
 
 type Analysis = ReturnType<typeof analyzeOperations>
@@ -63,15 +69,16 @@ export function operationsCsv(scenario: Scenario, study: OperationsStudy, origin
   rows.push(['평가일', c.serviceDate], ['평가구간', clock(c.periodStartMinutes), clock(c.periodEndMinutes), '종료시각 제외'], ['공통 접근/이탈/환승 보행 (분)', c.accessMinutes, c.egressMinutes, c.transferWalkMinutes], ['공통 근거', c.evidence.sourceName, c.evidence.baseYear, c.evidence.sourceUrl, c.evidence.note], ['출발', origin?.routeId, origin?.stationId], ['도착', destination?.routeId, destination?.stationId])
   for (const col of comparisons(scenario, study, origin, destination)) {
     const snapshot = col.snapshot
-    rows.push([], ['대안', col.label, '고정 시각', col.capturedAt ?? '현재', '기준망 자료 버전', snapshot?.dataVersion ?? scenario.dataVersion], ['검증', ...col.result.issues], ['노선 ID', '노선', '정방향 (초)', '역방향 (초)', '왕복·회차 (초)', '필요 편성 (편성)', '기간 출발/방향 (회)', '공급 정원/방향 (명)', '검증'])
-    for (const r of col.result.routes) rows.push([r.routeId, r.routeName, r.forwardSeconds, r.reverseSeconds, r.cycleSeconds, r.requiredTrainsets, r.departuresPerDirection, r.capacityPerDirection, r.issues.join(' / ')])
+    rows.push([], ['대안', col.label, '고정 시각', col.capturedAt ?? '현재', '기준망 자료 버전', snapshot?.dataVersion ?? scenario.dataVersion], ['검증', ...col.result.issues], ['노선 ID', '노선', '계통 ID', '계통', '정방향 (초)', '역방향 (초)', '왕복·회차 (초)', '필요 편성 (편성)', '기간 출발/방향 (회)', '공급 정원/방향 (명)', '검증'])
+    for (const r of col.result.routes) rows.push([r.routeId, r.routeName, r.serviceId, profileLabel(r), r.forwardSeconds, r.reverseSeconds, r.cycleSeconds, r.requiredTrainsets, r.departuresPerDirection, r.capacityPerDirection, r.issues.join(' / ')])
     const j = col.result.journey
     rows.push(['통행 (분)', '합계', '접근', '대기', '차내', '환승 보행', '이탈', '환승 횟수'], j ? ['통행 (분)', j.totalMinutes, j.accessMinutes, j.waitMinutes, j.inVehicleMinutes, j.transferMinutes, j.egressMinutes, j.transfers] : ['통행 (분)', '계산 불가'])
-    if (j) for (const leg of j.legs) rows.push(['탑승 구간', leg.routeId, leg.routeName, leg.fromStationId, stationName(scenario, col, leg.routeId, leg.fromStationId), leg.toStationId, stationName(scenario, col, leg.routeId, leg.toStationId), leg.seconds, '초'])
+    if (j) for (const leg of j.legs) rows.push(['탑승 구간', leg.routeId, leg.routeName, leg.fromStationId, stationName(scenario, col, leg.routeId, leg.fromStationId), leg.toStationId, stationName(scenario, col, leg.routeId, leg.toStationId), leg.seconds, '초', leg.serviceId, profileLabel(leg)])
     for (const p of snapshot?.profiles ?? study.profiles) {
-      rows.push(['운행 근거', p.routeId, p.evidence.sourceName, p.evidence.baseYear, p.evidence.sourceUrl, p.evidence.note], ['배차/정차/시점 회차/종점 회차 (초)', p.routeId, p.headwaySeconds, p.dwellSeconds, p.turnaroundStartSeconds, p.turnaroundEndSeconds], ['정원 (명/편성)·운행 시간', p.routeId, p.capacityPerTrain, clock(p.serviceStartMinutes), clock(p.serviceEndMinutes)])
-      for (const segment of p.segments) rows.push(['구간 주행 (초)', p.routeId, segment.fromStationId, segment.toStationId, segment.forwardSeconds, segment.reverseSeconds])
-      rows.push(['선형·정차 패턴', p.routeId, JSON.stringify(p.basis)])
+      rows.push(['운행계통', p.routeId, p.serviceId, profileLabel(p), p.serviceKind ?? 'local'], ['정차역', p.routeId, p.serviceId, profileLabel(p), JSON.stringify(profileStopIds(p)), JSON.stringify(profileStopIds(p).map(id => stationName(scenario, col, p.routeId, id)))])
+      rows.push(['운행 근거', p.routeId, p.evidence.sourceName, p.evidence.baseYear, p.evidence.sourceUrl, p.evidence.note, p.serviceId, profileLabel(p)], ['배차/정차/시점 회차/종점 회차 (초)', p.routeId, p.headwaySeconds, p.dwellSeconds, p.turnaroundStartSeconds, p.turnaroundEndSeconds, p.serviceId, profileLabel(p)], ['정원 (명/편성)·운행 시간', p.routeId, p.capacityPerTrain, clock(p.serviceStartMinutes), clock(p.serviceEndMinutes), p.serviceId, profileLabel(p)])
+      for (const segment of p.segments) rows.push(['구간 주행 (초)', p.routeId, segment.fromStationId, segment.toStationId, segment.forwardSeconds, segment.reverseSeconds, p.serviceId, profileLabel(p)])
+      rows.push(['선형·정차 패턴', p.routeId, JSON.stringify(p.basis), p.serviceId, profileLabel(p)])
     }
   }
   return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
@@ -91,16 +98,45 @@ function ClockField({ label, value, onChange }: { label: string; value: string; 
 export default function OperationsDialog({ scenario, onApply, onClose }: Props) {
   const [applied, setApplied] = useState<OperationsStudy | null>(() => scenario.operationalStudy ? structuredClone(scenario.operationalStudy) : null)
   const [common, setCommon] = useState(() => conditionsDraft(scenario.operationalStudy?.conditions))
-  const [drafts, setDrafts] = useState<Record<string, ProfileDraft>>(() => Object.fromEntries(scenario.routes.map(r => [r.id, profileDraft(r, scenario.operationalStudy?.profiles.find(p => p.routeId === r.id))])))
+  const [drafts, setDrafts] = useState<Record<string, ProfileDraft>>(() => initialDrafts(scenario))
   const [routeId, setRouteId] = useState(scenario.routes[0]?.id ?? '')
+  const [selectedServices, setSelectedServices] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   const [origin, setOrigin] = useState<Stop | null>(null), [destination, setDestination] = useState<Stop | null>(null)
-  const route = scenario.routes.find(r => r.id === routeId), draft = drafts[routeId]
+  const route = scenario.routes.find(r => r.id === routeId), routeDrafts = Object.entries(drafts).filter(([, draft]) => draft.routeId === routeId)
+  const draftKey = routeDrafts.some(([key]) => key === selectedServices[routeId]) ? selectedServices[routeId] : routeDrafts[0]?.[0] ?? ''
+  const draft = drafts[draftKey]
   const stale = !!route && !!draft && profileIsStale({ routeId, basis: draft.basis } as OperationProfile, route)
   const results = useMemo(() => applied && !dirty ? comparisons(scenario, applied, origin, destination) : [], [scenario, applied, dirty, origin, destination])
   const changed = () => { setDirty(true); setError(''); setNotice('') }
   const changeCommon = (next: ConditionsDraft) => { setCommon(next); changed() }
-  const changeProfile = (next: ProfileDraft) => { setDrafts(previous => ({ ...previous, [routeId]: next })); changed() }
+  const changeProfile = (next: ProfileDraft) => { setDrafts(previous => ({ ...previous, [draftKey]: next })); changed() }
+  const addExpress = () => {
+    if (!route || Object.keys(drafts).length >= 50) return
+    const basis = structuredClone(draft?.basis ?? routeBasis(route)), number = routeDrafts.filter(([, item]) => item.serviceKind === 'express').length + 1
+    const next: ProfileDraft = { ...profileDraft(route), basis, serviceId: crypto.randomUUID(), serviceName: number === 1 ? '급행' : `급행 ${number}`, serviceKind: 'express', stopStationIds: basis.stations.map(station => station.id), segments: basis.stations.slice(1).map((station, index) => ({ fromStationId: basis.stations[index].id, toStationId: station.id, forward: '', reverse: '' })) }
+    const key = serviceKey(next)
+    setDrafts(previous => ({ ...previous, [key]: next })); setSelectedServices(previous => ({ ...previous, [routeId]: key })); changed()
+  }
+  const removeService = () => {
+    if (!route || !draft?.serviceId) return
+    setDrafts(previous => {
+      const next = { ...previous }; delete next[draftKey]
+      if (!Object.values(next).some(item => item.routeId === routeId)) { const blank = profileDraft(route); next[serviceKey(blank)] = blank }
+      return next
+    })
+    setSelectedServices(previous => { const next = { ...previous }; delete next[routeId]; return next }); changed()
+  }
+  const reviewRoute = () => {
+    if (!route) return
+    const basis = routeBasis(route)
+    setDrafts(previous => Object.fromEntries(Object.entries(previous).map(([key, item]) => {
+      if (item.routeId !== routeId) return [key, item]
+      const retained = new Set(profileStopIds(item)), stopStationIds = basis.stations.filter((station, index) => item.serviceKind !== 'express' || index === 0 || index === basis.stations.length - 1 || retained.has(station.id)).map(station => station.id)
+      return [key, { ...item, basis: structuredClone(basis), ...(item.serviceId !== undefined && { stopStationIds }), segments: basis.stations.slice(1).map((station, index) => ({ fromStationId: basis.stations[index].id, toStationId: station.id, forward: '', reverse: '' })) }]
+    })))
+    changed()
+  }
   const persist = (study: OperationsStudy) => {
     const checked = parseOperationsStudy(study)
     parseScenario({ ...scenario, operationalStudy: checked })
@@ -110,8 +146,8 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const apply = () => {
     try {
       const conditions: StudyConditions = { serviceDate: common.serviceDate, periodStartMinutes: timeInput(common.periodStart, '평가 시작'), periodEndMinutes: timeInput(common.periodEnd, '평가 종료'), accessMinutes: numberInput(common.access, '접근 시간'), egressMinutes: numberInput(common.egress, '이탈 시간'), transferWalkMinutes: numberInput(common.transfer, '환승 보행'), evidence: parseEvidence(common.evidence) }
-      if (route && !hasProfileInput(draft)) throw Error('선택 노선의 운행 가정을 입력해 주세요.')
-      const profiles = scenario.routes.filter(r => hasProfileInput(drafts[r.id])).map(r => { try { return parseProfile(r, drafts[r.id]) } catch (e) { throw Error(`${r.name}: ${e instanceof Error ? e.message : '운행 입력을 확인해 주세요.'}`) } })
+      if (route && (!draft || !hasProfileInput(draft))) throw Error('선택 계통의 운행 가정을 입력해 주세요.')
+      const profiles = scenario.routes.flatMap(r => Object.values(drafts).filter(item => item.routeId === r.id && (item.serviceId !== undefined || hasProfileInput(item))).map(item => { try { return parseProfile(r, item) } catch (e) { throw Error(`${r.name} ${profileLabel(item)}: ${e instanceof Error ? e.message : '운행 입력을 확인해 주세요.'}`) } }))
       persist({ schemaVersion: 1, conditions, profiles, snapshots: applied?.snapshots ?? [] }); setNotice('운행 가정을 적용했습니다. 시나리오 저장·JSON에 함께 보존됩니다.')
     } catch (e) { setError(e instanceof Error ? e.message : '운행 가정 입력을 확인해 주세요.') }
   }
@@ -150,10 +186,13 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
         </section>
         <section className="operations-section" aria-labelledby="operations-profile-title"><h3 id="operations-profile-title">노선별 운행 가정</h3><label>분석 노선<select aria-label="분석 노선" value={routeId} onChange={e => setRouteId(e.target.value)}>{scenario.routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
           {route && draft ? <>
-            {stale ? <div className="operations-warning" role="status"><p>선형·정차 패턴이 바뀌어 기존 가정을 사용할 수 없습니다. 현재 노선으로 재검토하면 구간 주행시간을 비웁니다.</p><button type="button" onClick={() => changeProfile({ ...draft, basis: routeBasis(route), segments: routeBasis(route).stations.slice(1).map((s, i, list) => ({ fromStationId: i === 0 ? routeBasis(route).stations[0].id : list[i - 1].id, toStationId: s.id, forward: '', reverse: '' })) })}>현재 노선으로 재검토</button></div> : null}
+            <div className="operations-service-controls"><label>운행계통<select aria-label="운행계통" value={draftKey} onChange={e => setSelectedServices(previous => ({ ...previous, [routeId]: e.target.value }))}>{routeDrafts.map(([key, item]) => <option key={key} value={key}>{profileLabel(item)}</option>)}</select></label><button type="button" onClick={addExpress} disabled={Object.keys(drafts).length >= 50 || route.stations.length < 2}>급행 추가</button><button type="button" className="danger-button" onClick={removeService} disabled={draft.serviceId === undefined}>계통 삭제</button></div>
+            {draft.serviceId !== undefined && <label className="operations-service-name">계통 이름<input aria-label="계통 이름" value={draft.serviceName ?? ''} maxLength={100} onChange={e => changeProfile({ ...draft, serviceName: e.target.value })}/></label>}
+            {stale ? <div className="operations-warning" role="status"><p>선형·정차 패턴이 바뀌어 기존 가정을 사용할 수 없습니다. 현재 노선으로 재검토하면 모든 계통의 구간 주행시간을 비웁니다.</p><button type="button" onClick={reviewRoute}>현재 노선으로 재검토</button></div> : null}
             {draft.basis.stations.length < 2 ? <p className="operations-warning">정차역이 2개 이상 필요합니다.</p> : null}
+            <h4>정차역</h4><div className="operations-stops" role="group" aria-label="계통 정차역">{draft.basis.stations.map((station, index) => <label key={station.id}><input type="checkbox" aria-label={`${station.name} 정차`} checked={profileStopIds(draft).includes(station.id)} disabled={draft.serviceKind !== 'express' || index === 0 || index === draft.basis.stations.length - 1} onChange={e => { const stops = new Set(profileStopIds(draft)); if (e.target.checked) stops.add(station.id); else stops.delete(station.id); changeProfile({ ...draft, stopStationIds: draft.basis.stations.filter(station => stops.has(station.id)).map(station => station.id) }) }}/><span>{station.name}</span></label>)}</div>
             <div className="operations-grid"><NumberField label="배차 간격 (분)" min={1 / 60} value={draft.headway} onChange={headway => changeProfile({ ...draft, headway })}/><NumberField label="중간역 정차 (초)" value={draft.dwell} onChange={dwell => changeProfile({ ...draft, dwell })}/><NumberField label="시점 회차 (초)" value={draft.turnStart} onChange={turnStart => changeProfile({ ...draft, turnStart })}/><NumberField label="종점 회차 (초)" value={draft.turnEnd} onChange={turnEnd => changeProfile({ ...draft, turnEnd })}/><NumberField label="차량 정원 (명/편성)" min={1} step="1" value={draft.capacity} onChange={capacity => changeProfile({ ...draft, capacity })}/><ClockField label="첫차 출발" value={draft.serviceStart} onChange={serviceStart => changeProfile({ ...draft, serviceStart })}/><ClockField label="운행 종료" value={draft.serviceEnd} onChange={serviceEnd => changeProfile({ ...draft, serviceEnd })}/></div>
-            <p className="operations-note">양방향 첫차·배차가 같은 균등 운행을 가정합니다. 정방향은 아래 정차 순서이며 주행시간에는 정차를 넣지 않습니다.</p>
+            <p className="operations-note">양방향 첫차·배차가 같은 균등 운행을 가정합니다. 통과역 사이도 주행시간을 입력하며 정차시간은 제외합니다.</p>
             <div className="operations-table-wrap"><table className="operations-table"><caption>방향별 역간 주행시간</caption><thead><tr><th scope="col">구간</th><th scope="col">정방향 (초)</th><th scope="col">역방향 (초)</th></tr></thead><tbody>{draft.segments.map((segment, index) => <tr key={`${segment.fromStationId}:${segment.toStationId}`}><th scope="row">{draft.basis.stations[index]?.name} → {draft.basis.stations[index + 1]?.name}</th>{(['forward', 'reverse'] as const).map(direction => <td key={direction}><input type="number" min="0.001" step="any" aria-label={`${index + 1}구간 ${direction === 'forward' ? '정방향' : '역방향'} 주행 (초)`} value={segment[direction]} onChange={(e: ChangeEvent<HTMLInputElement>) => changeProfile({ ...draft, segments: draft.segments.map((s, i) => i === index ? { ...s, [direction]: e.target.value } : s) })}/></td>)}</tr>)}</tbody></table></div>
             <EvidenceFields value={draft.evidence} prefix="노선" onChange={evidence => changeProfile({ ...draft, evidence })}/>
           </> : <p>분석할 가상 노선을 먼저 만들어 주세요.</p>}
@@ -164,12 +203,12 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
           <p className="operations-note">고정한 선형·운행 가정을 보존합니다. 공통 평가 조건은 현재 입력을 모든 대안에 동일하게 적용합니다.</p>
           {dirty ? <p className="operations-warning" role="status">입력 변경 내용을 적용하면 결과를 다시 계산합니다.</p> : !applied ? <p className="operations-note">공통 조건과 노선별 운행 가정을 입력한 뒤 적용해 주세요.</p> : <>
             <div className="operations-comparisons">{results.map((col, i) => <article className="operations-result" key={i}><h4>{col.label}</h4>{col.result.issues.length ? <ul className="operations-warning">{col.result.issues.map((issue, j) => <li key={j}>{issue}</li>)}</ul> : null}
-              {col.result.routes.map(r => <div className="operations-route-result" key={r.routeId}><h5>{r.routeName}</h5>{r.valid ? <dl><div><dt>정방향 / 역방향</dt><dd>{decimal(r.forwardSeconds === null ? null : r.forwardSeconds / 60)} / {decimal(r.reverseSeconds === null ? null : r.reverseSeconds / 60)}분</dd></div><div><dt>왕복·회차</dt><dd>{decimal(r.cycleSeconds === null ? null : r.cycleSeconds / 60)}분</dd></div><div><dt>필요 편성</dt><dd>{decimal(r.requiredTrainsets, 0)}편성</dd></div><div><dt>기간 출발 / 방향</dt><dd>{decimal(r.departuresPerDirection, 0)}회</dd></div><div><dt>공급 정원 / 방향</dt><dd>{decimal(r.capacityPerDirection, 0)}명</dd></div></dl> : <p className="operations-warning">{r.issues.join(' · ') || '가정을 확인해 주세요.'}</p>}</div>)}
+              {col.result.routes.map((r, index) => <div className="operations-route-result" key={`${serviceKey(r)}:${index}`}><h5>{r.routeName}{r.serviceName ? ` · ${r.serviceName}` : ''}</h5>{r.valid ? <dl><div><dt>정방향 / 역방향</dt><dd>{decimal(r.forwardSeconds === null ? null : r.forwardSeconds / 60)} / {decimal(r.reverseSeconds === null ? null : r.reverseSeconds / 60)}분</dd></div><div><dt>왕복·회차</dt><dd>{decimal(r.cycleSeconds === null ? null : r.cycleSeconds / 60)}분</dd></div><div><dt>필요 편성</dt><dd>{decimal(r.requiredTrainsets, 0)}편성</dd></div><div><dt>기간 출발 / 방향</dt><dd>{decimal(r.departuresPerDirection, 0)}회</dd></div><div><dt>공급 정원 / 방향</dt><dd>{decimal(r.capacityPerDirection, 0)}명</dd></div></dl> : <p className="operations-warning">{r.issues.join(' · ') || '가정을 확인해 주세요.'}</p>}</div>)}
             </article>)}</div>
             <h4>선택 통행</h4><div className="operations-od">{odSelect('출발', origin, setOrigin)}{odSelect('도착', destination, setDestination)}</div>
             <p className="operations-note">가상망의 명시적 환승 연결만 사용합니다. 기존 기준망의 실제 운행표는 포함하지 않습니다.</p>
             <div className="operations-table-wrap"><table className="operations-table operations-journey"><caption>통행 시간 분해 (분)</caption><thead><tr><th scope="col">항목</th>{results.map((col, i) => <th scope="col" key={i}>{col.label}</th>)}</tr></thead><tbody>{([['접근', 'accessMinutes'], ['대기', 'waitMinutes'], ['차내', 'inVehicleMinutes'], ['환승 보행', 'transferMinutes'], ['이탈', 'egressMinutes'], ['합계', 'totalMinutes']] as const).map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{results.map((col, i) => <td key={i}>{decimal(col.result.journey?.[key] ?? null)}</td>)}</tr>)}</tbody></table></div>
-            {results.map((col, i) => col.result.journey ? <p key={i} className="operations-note">{col.label}: {col.result.journey.legs.map(l => `${l.routeName} ${stationName(scenario, col, l.routeId, l.fromStationId)} → ${stationName(scenario, col, l.routeId, l.toStationId)}`).join(' · ')} · 환승 {col.result.journey.transfers}회</p> : origin?.stationId && destination?.stationId ? <p key={i} className="operations-warning">{col.label}: 선택 통행을 계산할 수 없습니다. 역·환승 연결·운행시간을 확인해 주세요.</p> : null)}
+            {results.map((col, i) => col.result.journey ? <p key={i} className="operations-note">{col.label}: {col.result.journey.legs.map(l => `${l.routeName}${l.serviceName ? ` ${l.serviceName}` : ''} ${stationName(scenario, col, l.routeId, l.fromStationId)} → ${stationName(scenario, col, l.routeId, l.toStationId)}`).join(' · ')} · 환승 {col.result.journey.transfers}회</p> : origin?.stationId && destination?.stationId ? <p key={i} className="operations-warning">{col.label}: 선택 통행을 계산할 수 없습니다. 역·환승 연결·운행시간을 확인해 주세요.</p> : null)}
           </>}
           <details className="operations-method"><summary><span>계산 방법·적용 범위</span><ChevronDown size={15} aria-hidden="true"/></summary><p>{methodology}</p><p>접근·이탈·환승 보행은 공통 입력값이며 도보망을 탐색하지 않습니다. OD·관측 자료와 검증된 모형이 없어 예상 승객, 혼잡도, 30·60분 기회 접근성 및 B/C는 산출하지 않습니다.</p></details>
         </section>
