@@ -14,7 +14,6 @@ const DARK_EXPRESS: Record<string, string> = { '#ff0000': '#ff4d4d', '#ff7a00': 
 /** 어두운 배경에서는 같은 계통색을 밝게 바꿔 대비를 유지한다. */
 export const schematicExpressColor = (theme: Theme, color: string = EXPRESS_COLOR) => theme === 'dark' ? DARK_EXPRESS[color] ?? color : color
 
-/** 일반역은 흰 원에 노선색 테, 환승역은 흰 원에 검은 테. 흰 노선의 일반역만 얇은 보호선으로 소실을 막는다. */
 const DARK_CARD = '#12151c'
 /** 어두운 카드에서 대비 3 미만인 환승 노선색은 흰색 쪽으로 섞어 막대와 이름을 읽히게 한다. 밝은 테마는 원래 색 그대로다. */
 export function schematicMarkColor(theme: Theme, color: string): string {
@@ -28,6 +27,7 @@ export function schematicMarkColor(theme: Theme, color: string): string {
   return '#ffffff'
 }
 
+/** 일반역은 흰 원에 노선색 테, 환승역은 흰 원에 검은 테(어두운 배경은 바깥 흰 테 추가). 흰 노선의 일반역만 얇은 보호선으로 소실을 막는다. */
 export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: number; y: number }, radius: number, color: string, linked: boolean, theme: Theme = 'light') {
   ctx.beginPath()
   ctx.arc(point.x, point.y, radius, 0, Math.PI * 2)

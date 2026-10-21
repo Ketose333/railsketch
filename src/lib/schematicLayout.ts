@@ -217,7 +217,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
   // 레퍼런스처럼 노선 번호·이름 묶음의 아래 끝을 막대 아래쪽 끝 바로 밑에 맞춘다. 묶음은 위로 쌓인다.
   const blockBottom = (stop: Prepared) => markBottom(stop) + F * 1.05
   const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => Math.max(stop.blockHeight, stop.lines.length > 1 ? wrappedHeight : 0) + F * .25),
-    ...prepared.map(stop => stop.notes.length ? (stop.lines.length > 1 ? wrappedHeight : m.labelHeight) / 2 + stop.notes.length * m.expressLabelSize * 1.25 + m.labelHeight / 2 + F * .2 : 0))
+    ...prepared.map(stop => stop.notes.length ? (stop.lines.length > 1 ? wrappedHeight : m.labelHeight) / 2 + stop.notes.length * m.expressLabelSize * 1.25 + Math.max(m.labelHeight, wrappedHeight) / 2 + F * .2 : 0))
 
   const build = (columns: number, step: number): SchematicLayout => {
     const rows = Math.ceil(prepared.length / columns), down = (column: number) => column % 2 === 0
