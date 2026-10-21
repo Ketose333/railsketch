@@ -331,6 +331,15 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .export-options { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .export-options input { margin: 0; accent-color: var(--accent); }
 .export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 0; }
+.export-dialog:has(.export-preview) { --modal-width: 760px; }
+.export-preview-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.export-preview-toolbar > div { display: flex; gap: 4px; }
+.modal .export-preview-toolbar button { padding: 6px; min-width: 34px; min-height: 34px; }
+.export-preview-frame { height: 300px; overflow: auto; background: var(--surface-3); }
+.export-preview-frame > p { margin: 0; padding: 24px 12px; text-align: center; }
+.export-preview-image { margin-inline: auto; }
+.export-preview-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.export-preview-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 480px) { .export-presets { grid-template-columns: 1fr; } }
 

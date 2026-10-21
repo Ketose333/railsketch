@@ -42,8 +42,13 @@ describe('consistent schematic spacing and painted bounds', () => {
   })
   it('uses the same symbol-to-name gap for normal and linked single-route stops', () => {
     const input = route(); input.stations[1].connectsToStationId = 'baseline'
+    const diagram = schematicLayout(input, linkedData, frame, 19, measure)
+    const gaps = diagram.stops.map(stop => stop.label.x - stop.x)
+    expect(new Set(gaps).size).toBe(1)
     for (const stop of diagram.stops) {
       const linked = !!stop.station.connectsToStationId || !!stop.station.interchangeId
+      expect(stop.label.x - stop.x).toBeGreaterThan(singleStationExtent(linked ? diagram.transferRadius : diagram.radius, linked))
+      expect(stop.label.y + stop.label.height / 2).toBeCloseTo(stop.y, 10)
     }
     balanced(singleSchematicArtworkBounds(diagram), schematicAreas(frame, 19).content)
   })
@@ -66,6 +71,7 @@ describe('consistent schematic spacing and painted bounds', () => {
       balanced(singleSchematicArtworkBounds(diagram), content)
       expect(JSON.stringify(input)).toBe(saved)
       expect(diagram.fontSize).toBe(size)
+      if (diagram.columns > 1) expect(diagram.path.length).toBe(2 + (diagram.columns - 1) * 2)
     }
     const input = network(), saved = JSON.stringify(input), diagram = networkSchematicLayout(input, baseline, area, size, measure)
     balanced(networkSchematicArtworkBounds(diagram), content)
@@ -73,5 +79,7 @@ describe('consistent schematic spacing and painted bounds', () => {
   })
     const single = schematicLayout(route(13), baseline, frame, 19, measure)
     const centeredSingle = centerSingleSchematic(single, schematicAreas(frame, 19).content)
+    centeredSingle.path.forEach((point, index) => { expect(point.x).toBeCloseTo(single.path[index].x, 8); expect(point.y).toBeCloseTo(single.path[index].y, 8) })
+    expect(centeredSingle.terminals.map(item => item.radius)).toEqual(single.terminals.map(item => item.radius))
   })
 })

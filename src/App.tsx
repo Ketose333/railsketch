@@ -34,6 +34,7 @@ import SoloChip from './components/SoloChip'
 import ExportImageDialog, { type ExportImageOptions } from './components/ExportImageDialog'
 import Modal from './components/Modal'
 import { exportBlockReason, exportScopeBlockReason, type Size } from './lib/routeImage'
+import { downloadBlob, EXPORT_DEADLINE_MS, exportRouteImage, isCancelled, withDeadline, type ExportResult } from './lib/routeImageExport'
 import type { Coordinate, NetworkStatus, Scenario, ScenarioRoute, Warning } from './types'
 
 const INITIAL_VISIBILITY = Object.fromEntries(STATUS.map(item => [item.key, true])) as Record<NetworkStatus, boolean>
@@ -254,6 +255,14 @@ function App() {
     const canvas = mapRef.current?.getContainer()
     setImageExport({ viewport: { width: canvas?.clientWidth || window.innerWidth, height: canvas?.clientHeight || window.innerHeight }, busy: false, error: null })
   }
+  const prepareImagePreview = useCallback(async (options: ExportImageOptions, signal: AbortSignal) => {
+    const controller = new AbortController()
+    const cancel = () => controller.abort(signal.reason)
+    if (signal.aborted) cancel()
+    else signal.addEventListener('abort', cancel, { once: true })
+    try {
+    } finally { signal.removeEventListener('abort', cancel) }
+  const handleImageExport = async (options: ExportImageOptions, prepared?: ExportResult) => {
     if (!imageExport || imageExport.busy) return
     exportAbort.current?.abort()
     const controller = new AbortController()

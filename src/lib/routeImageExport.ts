@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
 import { cardLayout, cardLegendLayout, CARD_FONTS, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
+import { profileIsStale, profileLabel, profileStopIds } from './operationsAnalysis'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { textFreeStyle, type StationNameMode } from './editorView'
@@ -201,6 +202,7 @@ export async function loadCardFonts(info: CardInfo, sizes: { title: number; body
   await Promise.allSettled([
     document.fonts.load(`800 ${sizes.title}px ${CARD_FONTS.display}`, info.routeName),
     ...[500, 600, 700].map(weight => document.fonts.load(`${weight} ${sizes.body}px ${CARD_FONTS.body}`, `${info.routeName} ${body}`)),
+    ...[500, 700].map(weight => document.fonts.load(`${weight} ${sizes.label}px ${CARD_FONTS.body}`, stationNames.join(' ') || '역')),
   ])
   await document.fonts.ready
 }
@@ -238,6 +240,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   const scope = request.scope ?? 'route'
   let routes = exportScopeRoutes(request.scenario, scope)
   const route = routes[0]
+  const blocked = exportScopeBlockReason(request.scenario, scope, request.mode)
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
   let layout = cardLayout(size.width, size.height)
@@ -262,6 +265,8 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       info.lengthKm = routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0)
     } else info.stationCount = schematicStations(route).length
     const stops = routes.flatMap(item => schematicStations(item))
+    // 급행은 같은 물리 노선의 현재 운행 가정만 그린다. 오래된 가정은 재검토 전까지 표시하지 않는다.
+    const express = network ? [] : (request.scenario.operationalStudy?.profiles ?? []).filter(profile => profile.routeId === route.id && profile.serviceKind === 'express' && !profileIsStale(profile, route)).map(profile => ({ name: profileLabel(profile), stopStationIds: profileStopIds(profile) }))
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
     const measurement = document.createElement('canvas')
     let raster: CardRaster | null = null
@@ -270,6 +275,8 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       if (!native) throw Error('이미지 캔버스를 만들지 못했습니다.')
       const scene = new SvgScene(size, native), ctx = scene.context
       const legend = prepareLegend(ctx)
+      const measure = (text: string, fontSize: number, weight = 700) => {
+        ctx.font = `${weight} ${fontSize}px ${CARD_FONTS.body}`
         return ctx.measureText(text).width
       }
       const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
