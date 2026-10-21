@@ -1,7 +1,7 @@
 import { contrastTextColor } from './colorContrast'
 import type { NetworkSchematicLayout } from './networkSchematic'
 import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
-import { badgeTextPosition, drawSchematicLegend, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { badgeTextPosition, drawSchematicLegend, drawSchematicStation, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
 import type { Theme } from './theme'
 import { stationTextPosition } from './textLayout'
 import { networkCorners, traceNetworkEdge } from './networkSchematicCurves'
@@ -34,16 +34,7 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
   for (const node of nodes) {
     const linked = node.routeIds.length > 1 || node.stations.some(station => station.connectsToStationId)
     const symbolRadius = linked ? radius : normalRadius
-    ctx.beginPath()
-    ctx.arc(node.x, node.y, symbolRadius, 0, Math.PI * 2)
-    ctx.fillStyle = colors.mapFallback
-    ctx.fill()
-    ctx.lineWidth = linked ? Math.max(3, symbolRadius * .45) : Math.max(2, symbolRadius * .4)
-    ctx.strokeStyle = colors.text
-    ctx.stroke()
-    ctx.lineWidth = Math.max(1.2, symbolRadius * .2)
-    ctx.strokeStyle = paths.find(path => path.id === node.routeIds[0])!.color
-    ctx.stroke()
+    drawSchematicStation(ctx, node, symbolRadius, paths.find(path => path.id === node.routeIds[0])!.color, linked)
     if (node.routeIds.length > 1) {
       node.routeIds.forEach((id, index) => {
         ctx.beginPath()
@@ -58,7 +49,7 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
     ctx.fillStyle = colors.text
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
-    ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+    ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
     const position = stationTextPosition(ctx, node.name, node.label, node, fontSize)
     ctx.fillText(node.name, position.x, position.y)
     for (const badge of node.badges) {

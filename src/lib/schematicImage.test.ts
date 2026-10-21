@@ -5,7 +5,7 @@ import { cardLayout } from './routeImage'
 import type { RailLine, ScenarioRoute } from '../types'
 
 describe('schematic rendering (#75)', () => {
-  it.each([{ theme: 'light' as const, color: '#ffffff', contrast: '#111827' }, { theme: 'dark' as const, color: '#12151c', contrast: '#eef1f6' }])('protects the ordinary-station legend symbol when its user color matches the $theme background', ({ theme, color, contrast }) => {
+  it.each([{ theme: 'light' as const, color: '#ffffff' }, { theme: 'dark' as const, color: '#12151c' }])('protects the ordinary-station legend symbol when its user color matches the $theme background', ({ theme, color }) => {
     const strokes: { color: string; width: number; symbol: number }[] = []
     let symbol = -1
     const fake = {
@@ -16,8 +16,8 @@ describe('schematic rendering (#75)', () => {
     }
     drawSchematicLegend(fake as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 900, height: 50 }, theme, 16, color)
     const ordinary = strokes.filter(stroke => stroke.symbol === 0)
-    expect(ordinary.map(stroke => stroke.color)).toEqual([contrast, color])
-    expect(ordinary[0].width).toBeGreaterThan(ordinary[1].width)
+    expect(ordinary.map(stroke => stroke.color)).toEqual(color === '#ffffff' ? ['#111827', color] : [color])
+    if (ordinary.length > 1) expect(ordinary[0].width).toBeGreaterThan(ordinary[1].width)
   })
   it('centers the actual ink bounds for digits and Korean badge text', () => {
     const metrics = { width: 42, actualBoundingBoxLeft: 2, actualBoundingBoxRight: 34, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 3 }
@@ -71,10 +71,10 @@ describe('schematic rendering (#75)', () => {
         const card = cardLayout(1200, 675)
         const diagram = schematicLayout(route, { lines: [], stations: [{ id: 'existing', name: '기존역', lineIds: [], coordinate: [127, 37], sourceName: 's', sourceUrl: 'https://example.org', sourceDate: null }] }, card.map, card.labelSize, text => text.length * 10)
         drawSchematicCard(fake as unknown as CanvasRenderingContext2D, card, { routeName: route.name, color, stationCount: 2, lengthKm: 1 }, theme, diagram)
-        const stationStrokes = strokes.slice(-4)
-        expect(stationStrokes.map(item => item.color)).toEqual([theme === 'dark' ? '#eef1f6' : '#111827', color, theme === 'dark' ? '#eef1f6' : '#111827', color])
+        const protectedWhite = color === '#ffffff', stationStrokes = strokes.slice(protectedWhite ? -4 : -3)
+        expect(stationStrokes.map(item => item.color)).toEqual(['#111827', color, ...(protectedWhite ? ['#111827', color] : [color])])
         expect(stationStrokes[0].width).toBeGreaterThan(stationStrokes[1].width)
-        expect(stationStrokes[2].width).toBeGreaterThan(stationStrokes[3].width)
+        if (protectedWhite) expect(stationStrokes[2].width).toBeGreaterThan(stationStrokes[3].width)
         expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
       })
     }

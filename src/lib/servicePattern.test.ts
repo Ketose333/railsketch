@@ -10,7 +10,7 @@ const route = (count = 4): ScenarioRoute => ({ id: 'r', name: '도심선', color
 type Service = OperationProfile & { serviceId?: string; serviceName?: string; serviceKind?: 'local' | 'express'; stopStationIds?: string[] }
 const profile = (r: ScenarioRoute, express = false): Service => {
   const ids = express ? [r.stations[0].id, r.stations.at(-1)!.id] : r.stations.map(station => station.id)
-  return { routeId: r.id, basis: routeBasis(r), serviceId: express ? 'express' : 'local', serviceName: express ? '도심 급행' : '도심 일반', serviceKind: express ? 'express' : 'local', stopStationIds: ids, headwaySeconds: 600, dwellSeconds: 30, turnaroundStartSeconds: 120, turnaroundEndSeconds: 120, capacityPerTrain: 500, serviceStartMinutes: 300, serviceEndMinutes: 1500, segments: ids.slice(1).map((id, i) => ({ fromStationId: ids[i], toStationId: id, forwardSeconds: 120, reverseSeconds: 120 })), evidence: { sourceName: '사용자 가정', sourceUrl: null, baseYear: 2026, note: '' } }
+  return { routeId: r.id, basis: routeBasis(r), serviceId: express ? 'express' : 'local', serviceName: express ? '도심 급행' : '도심 일반', serviceKind: express ? 'express' : 'local', stopStationIds: ids, headwaySeconds: 600, dwellSeconds: 30, turnaroundStartSeconds: 120, turnaroundEndSeconds: 120, capacityPerTrain: 500, serviceStartMinutes: 300, serviceEndMinutes: 1500, segments: r.stations.slice(1).map((station, i) => ({ fromStationId: r.stations[i].id, toStationId: station.id, forwardSeconds: 120, reverseSeconds: 120 })), evidence: { sourceName: '사용자 가정', sourceUrl: null, baseYear: 2026, note: '' } }
 }
 const measure = (text: string, size: number, weight = 700) => [...text].length * size * (weight === 500 ? .5 : .65)
 const area = { x: 20, y: 30, width: 900, height: 500 }

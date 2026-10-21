@@ -441,7 +441,7 @@ select option { color: var(--text); background: var(--surface); }
 .modal .export-preview-toolbar button { padding: 6px; min-width: 34px; min-height: 34px; }
 .export-preview-frame { height: 300px; overflow: auto; background: var(--surface-3); }
 .export-preview-frame > p { margin: 0; padding: 24px 12px; text-align: center; }
-.export-preview-image { min-width: 100%; min-height: 100%; }
+.export-preview-image { margin-inline: auto; }
 .export-preview-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .export-preview-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

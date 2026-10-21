@@ -1,7 +1,7 @@
 import type { Theme } from './theme'
 import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type Rect } from './routeImage'
 import type { SchematicLayout } from './schematicLayout'
-import { contrastTextColor } from './colorContrast'
+import { contrastRatio, contrastTextColor } from './colorContrast'
 import { stationTextPosition, textBoxPosition } from './textLayout'
 import { schematicSpacing } from './schematicSpacing'
 
@@ -9,26 +9,34 @@ export const SCHEMATIC_ATTRIBUTION = '© OpenStreetMap contributors'
 export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역']
 export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(238, 241, 246, 0.45)' : 'rgba(17, 24, 39, 0.30)'
 
+/** 일반역은 노선색 한 겹, 환승역은 검은 외곽으로 구분한다. 흰 노선의 소실만 얇은 보호선으로 막는다. */
+export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: number; y: number }, radius: number, color: string, linked: boolean) {
+  const stroke = Math.max(1.5, radius * .24)
+  ctx.beginPath()
+  ctx.arc(point.x, point.y, radius, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  if (linked || contrastRatio(color, '#ffffff') < 1.5) {
+    ctx.strokeStyle = '#111827'
+    ctx.lineWidth = linked ? Math.max(3, radius * .45) : stroke + .5
+    ctx.stroke()
+  }
+  ctx.strokeStyle = color
+  ctx.lineWidth = stroke
+  ctx.stroke()
+}
+
 /** RailSketch의 일반역·명시 환승역 기호. */
 export function drawSchematicLegend(ctx: CanvasRenderingContext2D, area: Rect, theme: Theme, fontSize: number, color: string) {
   const colors = CARD_THEME[theme], size = Math.max(12, Math.round(fontSize * .8)), { gap } = schematicSpacing(fontSize)
   const normalRadius = Math.max(3.5, size * .23), transferRadius = Math.max(6, size * .4)
-  ctx.font = `600 ${size}px ${CARD_FONTS.body}`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   const y = area.y + area.height / 2
   let x = area.x
-  for (const item of [{ text: '일반역', radius: normalRadius, stroke: color }, { text: '환승역', radius: transferRadius, stroke: colors.text }]) {
-    ctx.beginPath()
-    ctx.arc(x + transferRadius, y, item.radius, 0, Math.PI * 2)
-    ctx.fillStyle = colors.mapFallback
-    ctx.fill()
-    ctx.strokeStyle = colors.text
-    ctx.lineWidth = 3.5
-    ctx.stroke()
-    ctx.strokeStyle = item.stroke
-    ctx.lineWidth = 2
-    ctx.stroke()
+  for (const item of [{ text: '일반역', radius: normalRadius, linked: false }, { text: '환승역', radius: transferRadius, linked: true }]) {
+    drawSchematicStation(ctx, { x: x + transferRadius, y }, item.radius, color, item.linked)
+    ctx.font = `${item.linked ? 700 : 500} ${size}px ${CARD_FONTS.body}`
     ctx.fillStyle = colors.muted
     const width = ctx.measureText(item.text).width
     const position = textBoxPosition(ctx, item.text, { x: x + transferRadius * 2 + gap, y: area.y, width, height: area.height }, size)
@@ -83,22 +91,11 @@ export function drawSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayou
   for (const stop of stops) {
     const linked = !!stop.station.connectsToStationId || !!stop.station.interchangeId
     const symbolRadius = linked ? transferRadius : radius
-    ctx.beginPath()
-    ctx.arc(stop.x, stop.y, symbolRadius, 0, Math.PI * 2)
-    ctx.fillStyle = colors.mapFallback
-    ctx.fill()
-    // 연결역의 검은 외곽을 보존하고, 모든 정차역에 노선색 링을 남긴다.
-    const strokeWidth = Math.max(1.5, symbolRadius * .24)
-    ctx.lineWidth = strokeWidth + (linked ? Math.max(2, symbolRadius * .35) : 1)
-    ctx.strokeStyle = colors.text
-    ctx.stroke()
-    ctx.lineWidth = strokeWidth
-    ctx.strokeStyle = info.color
-    ctx.stroke()
+    drawSchematicStation(ctx, stop, symbolRadius, info.color, linked)
     ctx.fillStyle = colors.text
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
-    ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+    ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
     const name = stop.station.name.trim() || '이름 없는 역', position = stationTextPosition(ctx, name, stop.label, stop, fontSize)
     ctx.fillText(name, position.x, position.y)
     for (const badge of stop.badges) {

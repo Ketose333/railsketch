@@ -15,6 +15,7 @@ import { cardRasterMapSettings, cardRasterPoint, createCardRaster, downsampleCar
 import { SvgScene } from './svgScene'
 import { embedSvgFonts } from './svgFonts'
 import { drawSvgRaster } from './svgRaster'
+import { drawServicePatternCard, servicePatternLayout, servicePatternTexts } from './servicePattern'
 
 /**
  * 노선 이미지 내보내기(#65)의 브라우저 부분: 화면 밖에 카드 지도 칸 크기의 임시 지도를 만들어 그 지도만
@@ -220,7 +221,7 @@ export async function loadCardFonts(info: CardInfo, sizes: { title: number; body
   await Promise.allSettled([
     document.fonts.load(`800 ${sizes.title}px ${CARD_FONTS.display}`, info.routeName),
     ...[500, 600, 700].map(weight => document.fonts.load(`${weight} ${sizes.body}px ${CARD_FONTS.body}`, `${info.routeName} ${body}`)),
-    document.fonts.load(`700 ${sizes.label}px ${CARD_FONTS.body}`, stationNames.join(' ') || '역'),
+    ...[500, 700].map(weight => document.fonts.load(`${weight} ${sizes.label}px ${CARD_FONTS.body}`, stationNames.join(' ') || '역')),
   ])
   await document.fonts.ready
 }
@@ -230,6 +231,7 @@ export type ExportRequest = {
   includeScenarioName?: boolean
   scenario: Scenario; baseline: Baseline; visible: Visibility; soloLineId: string | null; theme: Theme
   preset: PresetId; viewport: Size; includeBaseline: boolean; mode?: ExportMode; format?: ExportFormat; scope?: ExportScope; stationNameMode?: StationNameMode; selectedStationIndex?: number | null
+  schematicView?: 'route' | 'services'
 }
 export type ExportResult = { blob: Blob; filename: string; size: Size }
 
@@ -256,9 +258,12 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   if (format !== 'png' && format !== 'svg') throw Error('지원하지 않는 이미지 형식입니다.')
   if (format === 'svg' && request.mode !== 'schematic') throw Error('SVG는 노선도에서만 저장할 수 있습니다. 지도는 PNG를 선택해 주세요.')
   const scope = request.scope ?? 'route'
+  const services = request.schematicView === 'services'
+  if (request.schematicView !== undefined && !['route', 'services'].includes(request.schematicView)) throw Error('지원하지 않는 노선도 구성입니다.')
+  if (services && (scope !== 'route' || request.mode !== 'schematic')) throw Error('운행 패턴은 선택 노선의 노선도에서 저장할 수 있습니다.')
   let routes = exportScopeRoutes(request.scenario, scope)
   const route = routes[0]
-  const blocked = exportScopeBlockReason(request.scenario, scope, request.mode)
+  const blocked = exportScopeBlockReason(request.scenario, scope, services ? 'map' : request.mode)
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
   let layout = cardLayout(size.width, size.height)
@@ -287,7 +292,8 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       info.lengthKm = routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0)
     } else info.stationCount = schematicStations(route).length
     const stops = routes.flatMap(item => schematicStations(item))
-    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => transferBadges(stop, request.baseline).map(badge => badge.text)), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS]
+    const profiles = request.scenario.operationalStudy?.profiles ?? []
+    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => transferBadges(stop, request.baseline).map(badge => badge.text)), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS, ...(services ? servicePatternTexts(route, profiles) : [])]
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
     const measurement = document.createElement('canvas')
     let raster: CardRaster | null = null
@@ -296,20 +302,22 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       if (!native) throw Error('이미지 캔버스를 만들지 못했습니다.')
       const scene = new SvgScene(size, native), ctx = scene.context
       const legend = prepareLegend(ctx)
-      const measure = (text: string, fontSize: number) => {
-        ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
+      const measure = (text: string, fontSize: number, weight = 700) => {
+        ctx.font = `${weight} ${fontSize}px ${CARD_FONTS.body}`
         return ctx.measureText(text).width
       }
-      if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend)
+      if (services) drawServicePatternCard(ctx, layout, info, request.theme, servicePatternLayout(route, profiles, layout.map, layout.labelSize, measure))
+      else if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend)
       else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure))
       const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
       const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
       releaseCardCanvas(measurement)
-      if (format === 'svg') return { blob: svg, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+      const suffix = services ? '운행패턴' : '노선도'
+      if (format === 'svg') return { blob: svg, filename: routeImageFilename(`${info.routeName}-${suffix}`, size, format), size }
       raster = createCardRaster(size)
       await abortable(drawSvgRaster(svg, raster, signal), signal)
       const blob = await rasterPng(raster, signal)
-      return { blob, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+      return { blob, filename: routeImageFilename(`${info.routeName}-${suffix}`, size, format), size }
     } finally { releaseCardCanvas(measurement); releaseCardCanvas(raster?.canvas) }
   }
   const bounds = exportScopeBounds(request.scenario, scope)!

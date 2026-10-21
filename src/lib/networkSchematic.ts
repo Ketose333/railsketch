@@ -41,7 +41,7 @@ export function networkTopology(routes: readonly ScenarioRoute[]): NetworkTopolo
 }
 
 /** 정차 순서는 경로가 보존하고, 지리 방향에 가까운 빈 칸에 각 역의 이름과 환승 배지를 함께 예약한다. */
-export function networkSchematicLayout(routes: readonly ScenarioRoute[], baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number) => number): NetworkSchematicLayout {
+export function networkSchematicLayout(routes: readonly ScenarioRoute[], baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number, weight?: 500 | 700) => number): NetworkSchematicLayout {
   const { content, legend } = schematicAreas(area, fontSize)
   area = content
   const topology = networkTopology(routes)
@@ -62,7 +62,7 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
   const prepared = nodes.map(node => {
     const badges = new Map<string, TransferBadge>()
     node.stations.forEach(station => transferBadges(station, baseline, context).forEach(badge => badges.set(badge.lineId, badge)))
-    return { node, labelWidth: Math.ceil(measure(node.name, fontSize)), badges: [...badges.values()] }
+    return { node, labelWidth: Math.ceil(measure(node.name, fontSize, node.routeIds.length > 1 || node.stations.some(station => station.connectsToStationId) ? 700 : 500)), badges: [...badges.values()] }
   })
   const flowing = flowNetworkLayout(topology, prepared, area, fontSize, measure, { radius, normalRadius, lineWidth, badgeSize })
   if (flowing) return centerNetworkSchematic({ ...topology, ...flowing, radius, normalRadius, fontSize, badgeSize, legend }, area)

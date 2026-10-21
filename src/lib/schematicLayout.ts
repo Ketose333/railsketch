@@ -55,7 +55,7 @@ export function wrapBadgeText(text: string, maxWidth: number, measure: (text: st
 }
 
 /** 역명 폭으로 칸 수를 정하고 배지를 칸 안에서 감싼다. 실제 높이로 모든 행의 동일 간격을 예약한다. */
-export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number) => number): SchematicLayout {
+export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: (text: string, size: number, weight?: 500 | 700) => number): SchematicLayout {
   const { content, legend } = schematicAreas(area, fontSize)
   area = content
   const stations = schematicStations(route)
@@ -71,7 +71,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     return connected ? stationComplexLineIds(connected, baseline.stations) : []
   }))
   const exportedServices = baseline.lines.filter(line => exportedLineIds.has(line.id))
-  const prepared = stations.map(station => ({ station, width: Math.ceil(measure(station.name.trim() || '이름 없는 역', fontSize)), badges: transferBadges(station, baseline, exportedServices) }))
+  const prepared = stations.map(station => ({ station, width: Math.ceil(measure(station.name.trim() || '이름 없는 역', fontSize, station.connectsToStationId || station.interchangeId ? 700 : 500)), badges: transferBadges(station, baseline, exportedServices) }))
   // 첫 열 후보부터 배지의 가장 넓은 한 글자와 좌우 여백을 확보한다.
   const minimumBadgeWidth = prepared.reduce((maximum, stop) => stop.badges.reduce((width, badge) => /^\d+$/.test(badge.text) ? Math.max(width, Math.ceil(measure(badge.text, badgeSize)) + badgeSize, Math.ceil(badgeSize * 1.35) + badgeSize / 2) : [...badge.text].reduce((widest, char) => Math.max(widest, Math.ceil(measure(char, badgeSize)) + badgeSize), width), maximum), 0)
   const contentWidth = prepared.reduce((maximum, stop) => Math.max(maximum, stop.width), Math.max(transferRadius * 2, minimumBadgeWidth))
