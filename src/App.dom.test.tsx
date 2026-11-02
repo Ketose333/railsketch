@@ -59,6 +59,25 @@ it('mounts one map canvas for the editor', () => {
   expect(mapCanvasMountCount).toBe(1)
 })
 
+it('opens the express comparison as a fresh unsaved scenario and consumes only the example query', async () => {
+  const { saveScenario } = await import('./lib/storage')
+  vi.mocked(saveScenario).mockClear()
+  await act(async () => root.unmount())
+  window.history.replaceState(null, '', '/editor?example=express&keep=1#section')
+  root = createRoot(container)
+  try {
+    await act(async () => root.render(<App/>))
+    expect(map.scenario.name).toContain('합성 예제')
+    expect(map.scenario.routes[0].stations).toHaveLength(6)
+    expect(operations.scenario.id).toBe(map.scenario.id)
+    expect(operations.scenario.operationalStudy?.journeys).toHaveLength(3)
+    expect(window.location.search).toBe('?keep=1')
+    expect(window.location.hash).toBe('#section')
+    expect(saveScenario).not.toHaveBeenCalled()
+    expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+  } finally { window.history.replaceState(null, '', '/editor') }
+})
+
 it('opens operations for freehand routes and applies one undoable, exportable analysis edit', async () => {
   const open = [...container.querySelectorAll('button')].find(button => button.textContent === '운행·대안 분석')
   expect(open, '분석 진입 버튼').toBeDefined()
