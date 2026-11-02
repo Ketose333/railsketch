@@ -25,6 +25,52 @@ function input(label: string, value: string) { act(() => { const node = host.que
 function select(label: string, value: string) { act(() => { const node = host.querySelector(`[aria-label="${label}"]`) as HTMLSelectElement; node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })) }) }
 
 describe('운행·대안 분석 대화상자', () => {
+  it('opens saved journeys first and shows both faster and slower trips with reasons (#73)', () => {
+    const study = { ...makeStudy(), journeys: [
+      { id: 'long', label: '장거리 통행', origin: { routeId: 'r', stationId: 'r1' }, destination: { routeId: 'r', stationId: 'r2' } },
+      { id: 'short', label: '생활권 통행', origin: { routeId: 's', stationId: 's1' }, destination: { routeId: 's', stationId: 's2' } },
+    ] }
+    study.snapshots.push({ label: '기준안', capturedAt: '2026-11-02T00:00:00.000Z', dataVersion: 'test-2026', profiles: structuredClone(study.profiles), routeNames: { r: 'r 노선', s: 's 노선' } })
+    study.profiles[0].headwaySeconds = 600
+    study.profiles[1].headwaySeconds = 120
+    render(scenario(study))
+    expect(host.querySelector('.modal-body > :first-child')?.textContent).toContain('어떤 통행이 달라졌나요?')
+    expect(host.querySelectorAll('.operations-journey-card')).toHaveLength(2)
+    expect(host.querySelector('[data-change="slower"]')?.textContent).toContain('대기')
+    expect(host.querySelector('[data-change="faster"]')?.textContent).toContain('대기')
+    expect((host.querySelector('[aria-label="출발역"]') as HTMLSelectElement).value).toBe('r1')
+  })
+
+  it('saves, removes and exports named journeys and preserves them when applying assumptions (#73)', () => {
+    const { onApply } = render(scenario(makeStudy()))
+    select('출발 노선', 'r'); select('출발역', 'r1'); select('도착 노선', 'r'); select('도착역', 'r2')
+    input('통행 이름', '=우리 동네')
+    act(() => button('비교 목록에 추가').click())
+    expect(onApply).toHaveBeenCalledOnce()
+    const saved = onApply.mock.calls[0][0] as OperationsStudy & { journeys: { id: string; label: string }[] }
+    expect(saved.journeys[0].label).toBe('=우리 동네')
+    expect(operationsCsv(scenario(saved), saved, null, null)).toContain("'=우리 동네")
+    input('배차 간격 (분)', '6')
+    expect(host.querySelectorAll('.operations-journey-card')).toHaveLength(0)
+    act(() => button('운행 가정 적용').click())
+    expect((onApply.mock.calls.at(-1)![0] as typeof saved).journeys).toEqual(saved.journeys)
+    act(() => (host.querySelector('[aria-label="=우리 동네 비교 삭제"]') as HTMLButtonElement).click())
+    expect((onApply.mock.calls.at(-1)![0] as typeof saved).journeys).toEqual([])
+  })
+
+  it('does not save duplicate trip pairs or an incomplete selection (#73)', () => {
+    const { onApply } = render(scenario(makeStudy()))
+    expect(button('비교 목록에 추가').disabled).toBe(true)
+    select('출발 노선', 'r'); select('출발역', 'r1'); select('도착 노선', 'r'); select('도착역', 'r2')
+    input('통행 이름', '출근')
+    act(() => button('비교 목록에 추가').click())
+    expect(onApply).toHaveBeenCalledOnce()
+    input('통행 이름', '같은 경로')
+    act(() => button('비교 목록에 추가').click())
+    expect(onApply).toHaveBeenCalledOnce()
+    expect(host.textContent).toContain('이미 비교 목록에')
+  })
+
   it('starts without invented operating values and validates before applying', () => {
     const { onApply } = render()
     expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
