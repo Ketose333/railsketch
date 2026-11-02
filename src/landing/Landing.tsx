@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ComponentType, type ReactNode } from 'react'
-import { ArrowRight, BookOpen, FolderOpen, Info, Moon, PencilRuler, Sun, TrainFront, type LucideProps } from 'lucide-react'
+import { ArrowRight, ChartNoAxesCombined, FolderOpen, Info, Moon, PencilRuler, Sun, TrainFront, type LucideProps } from 'lucide-react'
 import { SITE_PATHS } from '../lib/site'
 import { loadTheme, saveTheme, type Theme } from '../lib/theme'
 import { VISUAL_TOKENS } from '../config'
@@ -10,9 +10,9 @@ export type BaselineStats = typeof __BASELINE_STATS__
 type Card = { tone: 'blue' | 'green' | 'amber'; icon: ComponentType<LucideProps>; color: string; title: string; body: readonly string[]; cta: string; href: string }
 
 const CARDS: readonly Card[] = [
-  { tone: 'blue', icon: PencilRuler, color: VISUAL_TOKENS.seoulMetro1Surface, title: '새 노선 그리기', body: ['지도를 눌러 선형을 긋고 역을 놓습니다.', '곡선과 도로 따라가기로 모양을 다듬습니다.'], cta: '편집기 열기', href: SITE_PATHS.editor },
-  { tone: 'green', icon: FolderOpen, color: VISUAL_TOKENS.seoulMetro2Surface, title: '저장한 작업 열기', body: ['이 브라우저에 저장한 시나리오를 엽니다.', '다른 기기의 작업은 JSON 파일로 가져오세요.'], cta: '작업 열기', href: SITE_PATHS.savedWork },
-  { tone: 'amber', icon: BookOpen, color: VISUAL_TOKENS.seoulMetro3Surface, title: '자료 범위와 출처', body: ['공식 역 자료와 OpenStreetMap 출처,', '라이선스와 사용 한계를 확인합니다.'], cta: '출처 보기', href: SITE_PATHS.sources },
+  { tone: 'blue', icon: ChartNoAxesCombined, color: VISUAL_TOKENS.seoulMetro1Surface, title: '급행 비교부터 시작', body: ['합성 예제로 장거리 이동과 통과역 이용을 비교합니다.', '배차와 정차역을 바꾸며 차이를 확인하세요.'], cta: '급행 비교 체험', href: SITE_PATHS.expressExample },
+  { tone: 'green', icon: PencilRuler, color: VISUAL_TOKENS.seoulMetro2Surface, title: '내 노선으로 비교', body: ['노선을 그리고 운행 가정을 입력합니다.', '같은 출발역과 도착역에서 대안을 비교하세요.'], cta: '편집기 열기', href: SITE_PATHS.editor },
+  { tone: 'amber', icon: FolderOpen, color: VISUAL_TOKENS.seoulMetro3Surface, title: '저장한 작업 이어가기', body: ['이 브라우저에 저장한 시나리오를 엽니다.', '다른 기기의 작업은 JSON 파일로 가져오세요.'], cta: '작업 열기', href: SITE_PATHS.savedWork },
 ]
 
 /** 대문의 사용 안내는 한두 문장만 둔다. 상세한 범위·한계는 출처 페이지에 있다(#65). */
@@ -38,8 +38,8 @@ export default function Landing({ stats = __BASELINE_STATS__ }: { stats?: Baseli
     </header>
     <main className="landing-main">
       <section className="landing-hero" aria-labelledby="landing-title">
-        <h1 id="landing-title">어떤 노선을 그려 볼까요?</h1>
-        <p className="landing-lede"><Phrases parts={['전국 철도 기준망 위에 가상 철도 노선을 직접 그리고,', '기존 선로나 하천과의 교차를 검토해 보세요.']}/></p>
+        <h1 id="landing-title">급행을 만들면 누구에게 유리할까요?</h1>
+        <p className="landing-lede"><Phrases parts={['노선과 운행 조건을 바꾸고,', '각 통행의 이동시간과 필요한 편성을 같은 조건에서 비교하세요.']}/></p>
         <ul className="landing-stats" aria-label="기준망 규모">
           <li><strong>{number(stats.lines)}</strong>노선 항목</li>
           <li><strong>{number(stats.stations)}</strong>역</li>
