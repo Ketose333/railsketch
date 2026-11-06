@@ -83,6 +83,8 @@ it('places the attribution disclosure beside zoom controls on their left', () =>
   expect(getComputedStyle(summary).right).toBe('0px')
   expect(getComputedStyle(attributionText).position).toBe('absolute')
   expect(getComputedStyle(attributionText).right).toBe('calc(100% + 10px)')
+  // #104: 확대·축소 버튼은 오른쪽 패널과 패널 바깥 여백(--gap)만큼 떨어진다.
+  expect(style.textContent).toMatch(/\.maplibregl-ctrl-bottom-right \{ right: calc\(var\(--gap\) \* 2 \+ var\(--right-w-eff, var\(--right-w\)\)\);/)
   controls.remove(); style.remove()
 })
 it('renders the editor map credits once on one collapsible line (#101)', () => {
