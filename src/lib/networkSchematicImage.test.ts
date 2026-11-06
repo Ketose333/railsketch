@@ -55,6 +55,19 @@ describe('whole network schematic rendering (#80)', () => {
     for (const name of ['서쪽', '동쪽', '북쪽', '환승역']) expect(lit.texts).toContain(name)
   })
 
+  it('paints muted terminal badges before the highlighted ones (#93 리뷰)', () => {
+    const card = cardLayout(1200, 675)
+    const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
+    const { ctx } = recorder()
+    const fills: string[] = []
+    const spy = ctx as unknown as { fill: () => void; fillStyle: string }
+    spy.fill = () => { fills.push(spy.fillStyle) }
+    drawNetworkSchematicCard(ctx, card, { routeName: '동서선', color: '#ff1100', stationCount: 3, lengthKm: 10 }, 'light', graph, [], 'a')
+    const muted = fills.lastIndexOf(SCHEMATIC_MUTED.light.line), lit = fills.lastIndexOf('#ff1100') // 첫 노선색 칠은 제목 띠다
+    expect(muted).toBeGreaterThanOrEqual(0)
+    expect(lit).toBeGreaterThan(muted)
+  })
+
   it('keeps transfer marks and their line names only on the highlighted route (#93)', () => {
     const card = cardLayout(1200, 675)
     const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)

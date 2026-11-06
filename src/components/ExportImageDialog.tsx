@@ -34,7 +34,8 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
   const [includeBaseline, setIncludeBaseline] = useState(true)
   const [zoom, setZoom] = useState(100), [retry, setRetry] = useState(0)
   const activeBlockReason = scope === 'highlight' ? highlightBlockReason : scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicBlockReason)
-  const excluded = scope === 'network' ? networkExcludedStationCount : excludedStationCount
+  // 노선 강조(#93)도 전체망 배치를 쓰므로 전체망 제외 수를 알린다.
+  const excluded = scope !== 'route' ? networkExcludedStationCount : excludedStationCount
   const options = useMemo<ExportImageOptions>(() => ({ preset, includeBaseline, mode, scope, format }), [preset, includeBaseline, mode, scope, format])
   const [preview, setPreview] = useState<{ options: ExportImageOptions; result: ExportResult; url: string } | null>(null)
   const [previewError, setPreviewError] = useState<{ options: ExportImageOptions; message: string } | null>(null)
@@ -80,7 +81,7 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
         <label><input type="radio" name="export-format" value="svg" checked={format === 'svg'} onChange={() => setFormat('svg')}/>SVG (확대·편집)</label>
         <label><input type="radio" name="export-format" value="png" checked={format === 'png'} onChange={() => setFormat('png')}/>PNG (이미지)</label>
       </fieldset>}
-      {mode === 'schematic' && <p className="export-note">{scope === 'highlight' ? '전체망 배치 위에 선택 노선만 노선색으로 강조하고 다른 노선은 회색으로 둡니다.' : scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope === 'network' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</p>}
+      {mode === 'schematic' && <p className="export-note">{scope === 'highlight' ? '전체망 배치 위에 선택 노선만 노선색으로 강조하고 다른 노선은 회색으로 둡니다.' : scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope !== 'route' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</p>}
       <fieldset className="export-presets" disabled={busy}>
         <legend>크기</legend>
         {PRESETS.map(item => {

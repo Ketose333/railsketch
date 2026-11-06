@@ -58,7 +58,11 @@ export function cardMapStationData(scenario: Scenario, scope: ExportScope = 'rou
     const existing = interchangeId ? groups.get(interchangeId) : undefined
     const source = scopedScenario.routes.find(item => item.id === properties.routeId)?.stations[properties.index as number]
     const linked = !!properties.interchange || !!source?.connectsToStationId
-    if (existing !== undefined) { stations[existing].selected ||= selected; stations[existing].linked ||= linked; continue }
+    if (existing !== undefined) {
+      stations[existing].selected ||= selected
+      if (linked && !stations[existing].linked) { stations[existing].linked = true; features[existing] = { ...features[existing], properties: { ...features[existing].properties, linked: true } } }
+      continue
+    }
     if (interchangeId) groups.set(interchangeId, stations.length)
     features.push({ ...feature, properties: { ...properties, linked } })
     stations.push({ name: String(properties.name ?? ''), coordinate: [feature.geometry.coordinates[0], feature.geometry.coordinates[1]], selected, linked })
@@ -81,7 +85,7 @@ export function addCardOverlay(map: MapInstance, data: CardMapData) {
   map.addLayer({ id: 'card-route', type: 'line', source: 'card-route', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH } })
   // 노선도 문법(#93, diagramDraw.drawSchematicStation): 환승·기존 역 연결은 흰 원+검은 테(어두운 테마는 바깥 흰 테), 일반역은 흰 원+노선색 테.
   if (data.theme === 'dark') map.addLayer({ id: 'card-transfer-halo', type: 'circle', source: 'card-stations', filter: is('linked', true), paint: { 'circle-radius': CARD_TRANSFER_RADIUS + CARD_TRANSFER_RING, 'circle-opacity': 0, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } })
-  map.addLayer({ id: 'card-transfer-ring', type: 'circle', source: 'card-stations', filter: is('linked', true), paint: { 'circle-radius': CARD_TRANSFER_RADIUS, 'circle-color': '#ffffff', 'circle-stroke-color': '#000000', 'circle-stroke-width': CARD_TRANSFER_RING } })
+  map.addLayer({ id: 'card-transfer-ring', type: 'circle', source: 'card-stations', filter: is('linked', true), paint: { 'circle-radius': CARD_TRANSFER_RADIUS, 'circle-color': '#ffffff', 'circle-opacity': ['case', ['==', ['get', 'onLine'], false], 0, 1], 'circle-stroke-color': '#000000', 'circle-stroke-width': CARD_TRANSFER_RING } })
   // 역명은 지도 글리프(Noto Sans) 대신 카드 2D 캔버스에 Pretendard 로 그린다(drawRouteCard).
   map.addLayer({ id: 'card-stations', type: 'circle', source: 'card-stations', filter: is('linked', false), paint: { ...virtualStationCirclePaint(data.theme, { radius: CARD_STATION_RADIUS }), 'circle-color': '#ffffff' } })
   const set = (id: typeof CARD_SOURCES[number], value: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource).setData(value)

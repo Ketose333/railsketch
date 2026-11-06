@@ -66,7 +66,7 @@ describe('whole network map shared stations', () => {
     expect(ring.filter).toEqual(['==', ['get', 'linked'], true])
     expect(normal.filter).toEqual(['==', ['get', 'linked'], false])
     expect(Number(ring.paint?.['circle-radius'])).toBeGreaterThan(Number(normal.paint?.['circle-radius']))
-    expect(ring.paint).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': '#000000' })
+    expect(ring.paint).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': '#000000', 'circle-opacity': ['case', ['==', ['get', 'onLine'], false], 0, 1] })
     expect(Number(ring.paint?.['circle-stroke-width'])).toBeGreaterThanOrEqual(3)
     expect(normal.paint).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'] })
     const halo = layers.find(layer => layer.id === 'card-transfer-halo')

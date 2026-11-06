@@ -112,6 +112,14 @@ describe('export image dialog (#65)', () => {
     expect((host.querySelector('input[value="route"]') as HTMLInputElement).checked).toBe(true)
   })
 
+  it('reports network-wide exclusions for the highlight scope (#93 리뷰)', () => {
+    render({ routeCount: 3, highlightBlockReason: null, excludedStationCount: 0, networkExcludedStationCount: 2, networkExcludedRouteCount: 1 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
+    expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+  })
+
   it('hides the highlight scope for a single route (#93)', () => {
     render({ routeCount: 1 })
     act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())

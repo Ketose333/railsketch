@@ -36,7 +36,7 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
   const litNode = (node: NetworkSchematicLayout['nodes'][number]) => !highlightRouteId || node.routeIds.includes(highlightRouteId)
   // 회색 노선을 먼저, 강조 노선을 위에 그린다.
   const lines = [...diagram.lines].sort((a, b) => Number(lit(a.routeId)) - Number(lit(b.routeId))).map(line => lit(line.routeId) ? line : { ...line, color: muted.line })
-  const terminals = diagram.terminals.map(terminal => lit(terminal.routeId) ? terminal : { ...terminal, color: muted.line })
+  const terminals = [...diagram.terminals].sort((a, b) => Number(lit(a.routeId)) - Number(lit(b.routeId))).map(terminal => lit(terminal.routeId) ? terminal : { ...terminal, color: muted.line })
   const nodes = [...diagram.nodes].sort((a, b) => Number(litNode(a)) - Number(litNode(b)))
   drawSchematicLegend(ctx, diagram.legend, theme, fontSize, colors.muted)
   ctx.save()
