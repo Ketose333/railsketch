@@ -20,8 +20,13 @@ describe('editor brand header', () => {
   })
   it('keeps the OpenStreetMap attribution control on the editor map (ODbL)', () => {
     const source = readFileSync(new URL('./MapCanvas.tsx', import.meta.url), 'utf8')
-    expect(source).toContain('new maplibregl.AttributionControl(')
-    expect(source).toContain('© OpenStreetMap contributors')
+    expect(source).toContain('new OneLineAttribution(EDITOR_MAP_ATTRIBUTION)')
+  })
+  it('keeps every required map credit once on one attribution line (#101)', async () => {
+    const { EDITOR_MAP_ATTRIBUTION } = await import('../lib/theme')
+    for (const text of ['OpenFreeMap', '© OpenMapTiles', '© OpenStreetMap contributors', 'ODbL']) expect(EDITOR_MAP_ATTRIBUTION.split(text)).toHaveLength(2)
+    expect(EDITOR_MAP_ATTRIBUTION).not.toContain('<br')
+    expect(EDITOR_MAP_ATTRIBUTION).not.toContain('Data from')
   })
   it('uses the shared rail line 1 branding token in the editor and source page', () => {
     const editorCss = readFileSync(new URL('../style.css', import.meta.url), 'utf8')

@@ -5,7 +5,7 @@ import type { Baseline } from '../lib/baseline'
 import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, dimmedOpacity, dimWhenSelected, proposalReferenceFeatures, scenarioLineFeatures, scenarioPointFeatures, scenarioControlGuides, selectedScenarioSegmentFeature, selectedBaselinePointFeature, selectedFilter } from '../lib/mapFeatures'
 import type { StationNameMode } from '../lib/editorView'
 import { initialView } from '../lib/initialView'
-import { blankStyle, editHandlePaint, fetchMapStyle, lineCasingWidth, lineWidth, RAIL_LINE_LAYOUT, selectionCasingWidth, selectionWidth, STATION_LABEL_MINZOOM, stationCirclePaint, stationLabelLayout, stationLabelPaint, THEME_PAINT, VIRTUAL_STATION_HIT_PAINT, virtualStationCirclePaint, zoomedWidth, type Theme } from '../lib/theme'
+import { blankStyle, EDITOR_MAP_ATTRIBUTION, editHandlePaint, fetchMapStyle, lineCasingWidth, lineWidth, RAIL_LINE_LAYOUT, selectionCasingWidth, selectionWidth, STATION_LABEL_MINZOOM, stationCirclePaint, stationLabelLayout, stationLabelPaint, THEME_PAINT, VIRTUAL_STATION_HIT_PAINT, virtualStationCirclePaint, zoomedWidth, type Theme } from '../lib/theme'
 import type { Coordinate, NetworkStatus, Scenario } from '../types'
 import type { Mode } from './EditorToolbar'
 import { DragClickGuard } from '../lib/dragClickGuard'
@@ -174,7 +174,7 @@ export default function MapCanvas(props: Props) {
     props.mapRef.current = map
     map.on('movestart', event => { if ((event as { originalEvent?: unknown }).originalEvent) userMoved.current = true })
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>' }), 'bottom-right')
+    map.addControl(new OneLineAttribution(EDITOR_MAP_ATTRIBUTION), 'bottom-right')
     // 테마를 바꾸면 setStyle 이 사용자 레이어를 지우므로 스타일이 올 때마다 다시 올린다.
     map.on('style.load', () => { backgroundText.current.clear(); for (const layer of map.getStyle().layers) if (layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined) backgroundText.current.set(layer.id, layer.layout['text-field']); addOverlay(map, latest.current.theme, routeColor(latest.current.scenario.routes[0])); refreshBaseline(map); applySelection(map); refreshScenario(map); applyView(map) })
     loadBackground(map, theme)
@@ -323,4 +323,23 @@ export default function MapCanvas(props: Props) {
   }, [props.scenario, props.selected, props.mapRef])
 
   return <div className={`map-wrap mode-${props.viewing ? 'select' : props.mode}`}><div ref={containerRef} className="map"/></div>
+}
+
+/**
+ * 한 줄 지도 출처 컨트롤(#101). MapLibre 접이식 출처와 같은 클래스·동작(ⓘ 버튼으로 펼치고 접기)을 쓰되,
+ * 배경 타일의 출처를 다시 덧붙이지 않고 지정한 한 줄만 보인다.
+ */
+export class OneLineAttribution implements maplibregl.IControl {
+  private container: HTMLElement | null = null
+  constructor(private readonly html: string) {}
+  onAdd(): HTMLElement {
+    const container = document.createElement('details')
+    container.className = 'maplibregl-ctrl maplibregl-ctrl-attrib maplibregl-compact'
+    container.dataset.control = 'attribution'
+    container.innerHTML = `<summary class="maplibregl-ctrl-attrib-button" title="지도 출처" aria-label="지도 출처"></summary><div class="maplibregl-ctrl-attrib-inner">${this.html}</div>`
+    container.addEventListener('toggle', () => container.classList.toggle('maplibregl-compact-show', (container as HTMLDetailsElement).open))
+    this.container = container
+    return container
+  }
+  onRemove() { this.container?.remove(); this.container = null }
 }

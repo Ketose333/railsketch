@@ -731,7 +731,7 @@ describe('editor status and file menu (#85)', () => {
     expect(meter.textContent).toContain('노선 1/50')
   })
 
-  it('adds a station at the map centre from the station tool and moves list selections clear of the panels', async () => {
+  it('has no map-centre station button and moves list selections clear of the panels', async () => {
     await run(() => map.onAddVertex(A))
     await run(() => map.onAddVertex(B))
     const flyTo = vi.fn(), panelLeft = { left: 16, top: 80, right: 328, bottom: 984, width: 312, height: 904 }
@@ -739,12 +739,11 @@ describe('editor status and file menu (#85)', () => {
     map.mapRef.current = { flyTo, getZoom: () => 15, getContainer: () => container2, getCenter: () => ({ lng: 127.005, lat: 37.5 }), project: (point: Coordinate | { lng: number; lat: number }) => { const [x, y] = Array.isArray(point) ? point : [point.lng, point.lat]; return { x: (x - 127) * 100000, y: (y - 37.5) * 100000 } } } as unknown as MapInstance
     const panels = [...document.querySelectorAll<HTMLElement>('.panel')]
     panels.forEach((panel, index) => { panel.getBoundingClientRect = () => (index === 0 ? panelLeft : { ...panelLeft, left: 1076, right: 1424, width: 348 }) as DOMRect })
-    expect(container.querySelector('.center-add')).toBeNull()
     await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
-    const before = route().stations.length
-    await run(() => (container.querySelector('.center-add') as HTMLButtonElement).click())
-    expect(route().stations.length).toBe(before + 1)
-    expect(route().stations.some(station => Math.abs(station.coordinate[0] - 127.005) < 1e-9)).toBe(true)
+    // #101: 지도 중앙 역 추가와 역 추가 안내는 두지 않는다(지도 클릭으로 추가).
+    expect(container.querySelector('.center-add')).toBeNull()
+    expect(container.querySelector('.editor-hint')).toBeNull()
+    await run(() => add([127.005, 37.5]))
     const first = [...container.querySelectorAll<HTMLButtonElement>('.station-list button')][0]
     await run(() => first.click())
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 15, offset: [(344 - 380) / 2, 0] }))
