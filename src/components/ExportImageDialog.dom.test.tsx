@@ -41,7 +41,7 @@ describe('export image dialog (#65)', () => {
     expect(presets).toEqual(['X(트위터)16:91200×675', '인스타그램 세로4:51080×1350', '정사각1:11080×1080', '고해상도현재 비율 2배2732×1536'])
     expect((host.querySelector('input[value="x"]') as HTMLInputElement).checked).toBe(true)
     const boxes = [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
-    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(흐리게)', true]])
+    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(회색)', true]])
     expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true')
     expect(host.textContent).not.toContain('시나리오 이름 표시')
   })

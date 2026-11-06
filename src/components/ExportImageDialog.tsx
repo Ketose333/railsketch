@@ -95,7 +95,7 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
       </fieldset>
       {mode === 'map' && <fieldset className="export-options" disabled={busy}>
         <legend className="visually-hidden">표시 항목</legend>
-        <label><input type="checkbox" checked={includeBaseline} onChange={event => setIncludeBaseline(event.target.checked)}/>기준망 함께 표시(흐리게)</label>
+        <label><input type="checkbox" checked={includeBaseline} onChange={event => setIncludeBaseline(event.target.checked)}/>기준망 함께 표시(회색)</label>
       </fieldset>}
       {activeBlockReason && <p className="export-note" role="status">{activeBlockReason}</p>}
       {previewRequired && <section className="export-preview" aria-label="노선도 미리보기">
