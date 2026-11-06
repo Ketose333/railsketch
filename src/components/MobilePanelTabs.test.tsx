@@ -12,15 +12,15 @@ describe('mobile one-panel switcher (#89)', () => {
   it('offers map, layers, my route and selection with the current one pressed', () => {
     const html = renderToStaticMarkup(<MobilePanelTabs value="route" onChange={() => {}} viewing={false} hasSelection={false}/>)
     expect([...html.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1])).toEqual(['지도', '기준망', '내 노선', '선택'])
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
-    expect(html).toMatch(/aria-pressed="true"[^>]*><svg[\s\S]*?<\/svg><span>내 노선<\/span>/)
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1)
+    expect(html).toMatch(/aria-current="true"[^>]*><svg[\s\S]*?<\/svg><span>내 노선<\/span>/)
     expect(html).not.toContain('mobile-tab-dot')
   })
   it('marks a pending selection and hides editing panels while viewing', () => {
     expect(renderToStaticMarkup(<MobilePanelTabs value="map" onChange={() => {}} viewing={false} hasSelection/>)).toContain('aria-label="선택한 항목 있음"')
     const viewing = renderToStaticMarkup(<MobilePanelTabs value="selection" onChange={() => {}} viewing hasSelection={false}/>)
     expect(viewing).not.toContain('내 노선')
-    expect(viewing).toMatch(/aria-pressed="true"[^>]*><svg[\s\S]*?<\/svg><span>지도<\/span>/)
+    expect(viewing).toMatch(/aria-current="true"[^>]*><svg[\s\S]*?<\/svg><span>지도<\/span>/)
     expect(visibleMobilePanel('route', true)).toBe('map')
     expect(visibleMobilePanel('layers', true)).toBe('layers')
     expect(visibleMobilePanel('selection', false)).toBe('selection')

@@ -20,7 +20,7 @@ type Props = { value: MobilePanel; onChange: (panel: MobilePanel) => void; viewi
 export default function MobilePanelTabs({ value, onChange, viewing, hasSelection }: Props) {
   const current = visibleMobilePanel(value, viewing)
   return <nav className="mobile-panel-tabs" aria-label="화면 전환">
-    {ITEMS.filter(item => !viewing || !item.editing).map(({ id, label, icon: Icon }) => <button key={id} type="button" className={current === id ? 'active' : undefined} aria-pressed={current === id} onClick={() => onChange(id)}>
+    {ITEMS.filter(item => !viewing || !item.editing).map(({ id, label, icon: Icon }) => <button key={id} type="button" className={current === id ? 'active' : undefined} aria-current={current === id ? 'true' : undefined} onClick={() => onChange(id)}>
       <Icon size={18} aria-hidden="true"/>
       <span>{label}</span>
       {id === 'selection' && hasSelection && <span className="mobile-tab-dot" role="img" aria-label="선택한 항목 있음"/>}

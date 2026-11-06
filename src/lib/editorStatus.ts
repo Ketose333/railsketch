@@ -38,7 +38,7 @@ export function overlayPadding(container: Box, panels: readonly Box[], margin = 
     const overlapsY = Math.min(panel.bottom, container.bottom) - Math.max(panel.top, container.top)
     if (overlapsX <= 0 || overlapsY <= 0) continue
     if (panel.width >= container.width * .6) {
-      const sheet = (panel.top + panel.bottom) / 2 > (container.top + container.bottom) / 2 && panel.top > container.top && overlapsY < container.height * .75
+      const sheet = (panel.top + panel.bottom) / 2 > (container.top + container.bottom) / 2 && panel.top > container.top && overlapsY < container.height * .9
       if (sheet) padding.bottom = Math.max(padding.bottom, container.bottom - panel.top + margin)
       continue
     }
