@@ -1,7 +1,7 @@
 import type { NetworkNode, NetworkSchematicLayout, NetworkStop, NetworkTopology } from './networkSchematic'
 import { networkEdgeAvoidsStops, networkSegmentIntersectsRect, routeNetworkEdges, type NetworkRoutingGrid } from './networkSchematicRouting'
 import type { Rect } from './routeImage'
-import { wrapBadgeText, type PlacedBadge, type TransferBadge } from './schematicLayout'
+import { wrapBadgeText, type PlacedBadge, type TransferBadge } from './diagramGrammar'
 import { networkStationExtent, schematicSpacing } from './schematicSpacing'
 import { sectionNetworkPositions } from './networkSchematicSections'
 

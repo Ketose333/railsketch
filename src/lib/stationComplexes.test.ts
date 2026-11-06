@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BaselineStation, ScenarioStation } from '../types'
 import { STATION_COMPLEXES, stationComplexLineIds } from './stationComplexes'
-import { transferBadges } from './schematicLayout'
+import { transferBadges } from './diagramGrammar'
 
 const stations = JSON.parse(readFileSync(new URL('../../public/data/stations.json', import.meta.url), 'utf8')) as BaselineStation[]
 const byId = new Map(stations.map(station => [station.id, station]))

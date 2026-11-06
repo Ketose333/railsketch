@@ -1,7 +1,7 @@
 import type { Coordinate, ScenarioRoute, ScenarioStation } from '../types'
 import type { Baseline } from './baseline'
 import { routeColor } from './scenario'
-import { schematicAreas, schematicStations, transferBadges, wrapBadgeText, type PlacedBadge, type TransferBadge } from './schematicLayout'
+import { schematicAreas, schematicStations, transferBadges, wrapBadgeText, type PlacedBadge, type TransferBadge } from './diagramGrammar'
 import type { Rect } from './routeImage'
 import { routeNetworkEdges, type NetworkEdge } from './networkSchematicRouting'
 import { flowNetworkLayout } from './networkSchematicFlow'

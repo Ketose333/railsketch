@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute, ScenarioStation } from '../types'
 import { networkSchematicLayout, type NetworkSchematicLayout } from './networkSchematic'
 import { networkEdgeAvoidsStops, networkSegmentCircleDistance, networkSegmentIntersectsRect, routeNetworkEdges } from './networkSchematicRouting'
-import { schematicAreas } from './schematicLayout'
+import { schematicAreas } from './diagramGrammar'
 
 const stop = (id: string, longitude: number, t: number): ScenarioStation => ({ id, name: id, coordinate: [longitude, 37], along: { segment: 0, t } })
 const regression: ScenarioRoute[] = [
