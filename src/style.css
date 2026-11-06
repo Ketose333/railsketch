@@ -453,3 +453,31 @@ select option { color: var(--text); background: var(--surface); }
 .map-view-controls .tool { max-width: 100%; height: auto; min-height: 38px; white-space: normal; }
 .key-hint { font-size: 11px; color: var(--text-muted); }
 @media (max-width: 1280px) { .key-hint { display: none; } }
+
+/* #85 파일 메뉴·저장 상태·한도·지도 중앙 역 추가 */
+.file-menu { position: relative; display: inline-flex; }
+.file-menu-caret { margin-left: -2px; opacity: .75; }
+.file-menu-list { position: fixed; z-index: 40; min-width: 220px; padding: 6px; display: grid; gap: 2px; border-radius: 10px; background: var(--surface-solid); border: 1px solid var(--border-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, .28); }
+.file-menu-list [role='menuitem'] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.file-menu-list [role='menuitem']:hover, .file-menu-list [role='menuitem']:focus-visible { background: var(--surface-3, var(--surface-2)); outline: none; }
+.file-menu-list [role='menuitem']:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.save-status { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+.save-status-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-muted); }
+.save-status.saved .save-status-dot { background: #22c55e; }
+.save-status.dirty { color: var(--text); }
+.save-status.dirty .save-status-dot { background: var(--accent); }
+.save-status.unsaved .save-status-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--text-muted); }
+.limit-meter { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 0; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.limit-meter .warn { color: var(--accent-text, var(--accent)); font-weight: 600; }
+.limit-meter .full { color: var(--danger); font-weight: 700; }
+.center-crosshair { position: absolute; z-index: 2; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--text), 0 0 0 4px var(--bg); }
+.center-crosshair::before, .center-crosshair::after { content: ''; position: absolute; background: var(--text); box-shadow: 0 0 0 1.5px var(--bg); }
+.center-crosshair::before { left: 15px; top: 8px; width: 2px; height: 16px; }
+.center-crosshair::after { left: 8px; top: 15px; width: 16px; height: 2px; }
+.center-add { position: absolute; z-index: 3; left: 50%; bottom: 112px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-solid); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+.center-add:hover { background: var(--accent-soft, var(--surface-2)); }
+.center-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 750px) {
+  .save-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .center-add { bottom: 100px; }
+}
