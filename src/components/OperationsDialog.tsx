@@ -2,6 +2,7 @@ import { useMemo, useState, type ChangeEvent } from 'react'
 import { ChevronDown, Download } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
 import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, profileLabel, profileStopIds, routeBasis, serviceKey, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
+import { parseScenario, scenarioHasBranches } from '../lib/scenario'
 import { compareOperationJourneys, describeOperationChanges } from '../lib/operationsComparison'
 import Modal from './Modal'
 import './OperationsDialog.css'
@@ -207,6 +208,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   return <Modal className="operations-dialog" title="운행·대안 분석" titleId="operations-title" description="직접 입력한 운행 계획을 같은 조건에서 비교합니다." closeLabel="분석 닫기" onClose={onClose} footer={<>
     {error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply modal-primary" disabled={!route} onClick={apply}>운행 가정 적용</button></div>
   </>}>
+        {scenarioHasBranches(scenario) && <p className="small-note">노선 분기는 아직 운행 분석에 반영되지 않아 본선만 계산합니다.</p>}
         <section className="operations-section operations-question" aria-labelledby="operations-question-title">
           <h3 id="operations-question-title">어떤 통행이 달라졌나요?</h3>
           <p className="operations-note">같은 조건에서 기준안과 대안을 비교합니다. 빨라지는 통행과 느려지는 통행을 함께 확인하세요.</p>

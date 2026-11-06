@@ -109,6 +109,7 @@
 
 ## 사용자 시나리오 파일
 
+JSON 객체 `{schemaVersion:2, id, name, updatedAt, dataVersion, routes:[...]}`(형식 1 파일도 분기 없는 형식 2로 읽는다, 아래 "시나리오 형식 2와 노선 분기" 절). 각 가상 노선은 `{id, name, geometry:GeoJSON LineString, stations:[...]}`을 갖고, 역은 `{id, name, coordinate:[longitude,latitude], connectsToStationId?:string, along?:{segment:number, t:number}}`을 갖는다. 선택 필드 `along`의 의미와 검증은 아래 "가상 노선 정차역 선형 연동 계약"을 따른다. 원본 기준망과 사용자 시나리오는 분리한다. 가져오기 시 스키마·좌표 범위·배열 크기를 검증하고 잘못된 파일은 저장하지 않는다.
 
 ## 경고 계약
 
@@ -458,6 +459,15 @@ OpenFreeMap dark/positron 스타일은 기존 `transformMapStyle` 경로에서 �
 
 - **지도 출처**: 편집기는 자체 접이식 컨트롤(`OneLineAttribution`, `<details>`/`<summary>`)로 `OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)`(`EDITOR_MAP_ATTRIBUTION`, 각 항목 링크)을 한 줄에 한 번씩 표기한다. 글자색은 테마 보조색이며, 520px 이하 화면만 접는다. 이미지 카드의 출처 표기는 별도다.
 - **편집 안내**: 지도 아래 안내는 환승 연결 도구의 선택 안내만 둔다. 화면 문구는 전문 용어 없이 쉬운 문장으로 쓴다.
+
+## 시나리오 형식 2와 노선 분기 (2026-11-07)
+
+설계: `docs/audit/branch-network.md`. 사용자 결정으로 노선 내부 트리 분기(B안).
+
+- **형식**: 시나리오 `schemaVersion`은 2다. 형식 1 파일은 분기 없는 형식 2로 그대로 읽으며(필드·키 순서 보존, `schemaVersion`만 2), 저장·내보내기는 형식 2로만 한다. 형식 1 파일에 `branches`가 있으면 거부한다. 이전 앱 버전은 형식 2 파일을 열지 못한다.
+- **분기(`ScenarioRoute.branches?: RouteBranch[]`)**: `{id, name?, fromStationId, geometry:LineString, stations, alignment?}`. 본선(`geometry`·`stations`)은 기존 필드 그대로다. 분기는 본선 또는 **배열에서 앞선** 분기의 선 위(`along`이 있는) 정차역(`fromStationId`)에서만 갈라지는 트리이며, 재합류·순환은 없다. 선형 첫 점은 분기역 좌표와 약 1m 안이어야 하고(2점 이상), `stations`는 분기역을 빼고 분기역에서 먼 쪽 순서다. 분기의 `alignment`·`along`은 본선과 같은 규칙으로 그 분기 선형 기준으로 검사한다.
+- **식별자·상한**: 역 ID는 노선 전체(본선+분기)에서 고유, 분기 ID는 노선 안에서 고유. 노선당 분기 8개, 본선+분기 합계 선형 점 2000·역 500, 시나리오 전체 선형 점 20000(분기 포함). 빈 분기 배열은 저장하지 않는다.
+- **제한**: 분기 역의 가상 환승(`interchangeId`)은 받지 않는다(기존 역 연결 `connectsToStationId`는 보존). 운행 분석·노선도·이미지 내보내기는 아직 본선만 쓰며, 분기가 있으면 두 대화상자에 그 사실을 안내한다. 분기 역의 `connectsToStationId`는 본선과 같이 형식만 검사해 보존한다. 노선 키 순서는 `id, name, geometry, stations, alignment?, branches?, color?, …`다.
 
 ## 급행 비교 예제와 저장한 통행 (2026-11-02)
 

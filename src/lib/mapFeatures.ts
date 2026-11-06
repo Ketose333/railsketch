@@ -237,6 +237,7 @@ export function selectedBaselinePointFeature(baseline: Baseline, stationId: stri
 export function scenarioLineFeatures(scenario: Scenario): Collection {
   const features: GeoJSON.Feature[] = []
   for (const route of scenario.routes) if (route.geometry.coordinates.length >= 2) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, name: route.name, color: routeColor(route) }, geometry: route.geometry })
+  for (const route of scenario.routes) for (const branch of route.branches ?? []) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, branchId: branch.id, name: branch.name ?? route.name, color: routeColor(route) }, geometry: branch.geometry })
   return { type: 'FeatureCollection', features }
 }
 
@@ -258,6 +259,7 @@ export function scenarioPointFeatures(scenario: Scenario): Collection {
       }
     })
   }
+  scenario.routes.forEach((item, routeIndex) => { for (const branch of item.branches ?? []) for (const station of branch.stations) features.push({ type: 'Feature', properties: { kind: 'branch-station', stationId: station.id, routeId: item.id, branchId: branch.id, name: station.name, onLine: !!station.along, color: routeColor(item), ...(routeIndex > 0 && { inactive: true }) }, geometry: { type: 'Point', coordinates: station.coordinate } }) })
   for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: other.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   return { type: 'FeatureCollection', features }
 }
