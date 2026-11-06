@@ -670,6 +670,43 @@ describe('editor status and file menu (#85)', () => {
     expect(document.body.textContent).toContain('저장된 작업')
   })
 
+  it('opens the menu with ArrowDown on the trigger and returns focus on Tab or after choosing an item (review #85)', async () => {
+    const trigger = container.querySelector('button[title="파일"]') as HTMLButtonElement
+    trigger.focus()
+    await run(() => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })))
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    expect(trigger.getAttribute('aria-controls')).toBe('file-menu-list')
+    await run(() => document.querySelector('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.getAttribute('aria-controls')).toBeNull()
+    await run(() => trigger.click())
+    await run(() => (document.querySelector('[role="menuitem"][title="가져오기"]') as HTMLButtonElement).click())
+    expect(document.activeElement).toBe(trigger)
+    await run(() => trigger.click())
+    await run(() => window.dispatchEvent(new Event('resize')))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it('does not move the map under a station that starts being dragged, but reveals a hidden one that was only selected (review #85)', async () => {
+    await run(() => map.onAddVertex(A))
+    await run(() => map.onAddVertex(B))
+    await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
+    await run(() => map.onAddStation(A, () => false))
+    const flyTo = vi.fn()
+    const box = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 1440, bottom: 1000, width: 1440, height: 1000 }), clientWidth: 1440, clientHeight: 1000 }
+    map.mapRef.current = { flyTo, getZoom: () => 15, getContainer: () => box, project: () => ({ x: 100, y: 400 }) } as unknown as MapInstance
+    document.querySelectorAll<HTMLElement>('.panel').forEach((panel, index) => { panel.getBoundingClientRect = () => ({ left: index ? 1076 : 16, right: index ? 1424 : 328, top: 80, bottom: 984, width: index ? 348 : 312, height: 904 }) as DOMRect })
+    const index = route().stations.length - 1
+    await run(() => { map.onSelect({ kind: 'station', index }); map.onDragStart() })
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    expect(flyTo).not.toHaveBeenCalled()
+    await run(() => map.onDragEnd())
+    await run(() => map.onSelect({ kind: 'station', index }))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    expect(flyTo).toHaveBeenCalledTimes(1)
+  })
+
   it('shows station, alignment-point and route limits next to the stop list', async () => {
     await run(() => map.onAddVertex(A))
     await run(() => map.onAddVertex(B))

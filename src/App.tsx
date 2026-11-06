@@ -171,12 +171,21 @@ function App() {
     const offset = padding && (padding.left || padding.right || padding.top || padding.bottom) ? { offset: [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2] as [number, number] } : {}
     mapRef.current?.flyTo({ center, zoom, ...offset })
   }
-  /** 지도에서 고른 역이 패널 아래에 있으면 보이는 곳으로 옮긴다. */
+  /** 지도에서 고른 역이 패널 아래에 실제로 가려져 있으면 보이는 곳으로 옮긴다(가장자리 여유 없이 판정). */
   const revealIfHidden = (coordinate: Coordinate | undefined) => {
-    const map = mapRef.current, padding = panelPadding()
-    if (!map || !coordinate || !padding) return
-    const container = map.getContainer(), size = { width: container.clientWidth, height: container.clientHeight }
-    if (isOccluded(map.project(coordinate), size, padding)) reveal(coordinate, map.getZoom())
+    const map = mapRef.current, container = map?.getContainer?.()
+    if (!map || !container || !coordinate) return
+    const padding = overlayPadding(container.getBoundingClientRect(), [...document.querySelectorAll('.panel')].map(panel => panel.getBoundingClientRect()), 0)
+    if (isOccluded(map.project(coordinate), { width: container.clientWidth, height: container.clientHeight }, padding)) reveal(coordinate, map.getZoom())
+  }
+  // 역을 누르면 선택과 함께 드래그가 시작될 수 있어, 잠시 뒤 그사이 드래그가 없었을 때만 옮긴다(포인터 밑에서 지도가 움직이지 않게).
+  const dragCount = useRef(0)
+  const revealSelectedStation = (stationId: string | undefined) => {
+    const started = dragCount.current
+    window.setTimeout(() => {
+      if (dragCount.current !== started || dragOriginal.current || !stationId) return
+      revealIfHidden(historyRef.current.current.routes[0]?.stations.find(station => station.id === stationId)?.coordinate)
+    }, 350)
   }
   /** 지도 중앙 십자표 위치에 역을 추가한다(#85, 작은 지점을 정확히 누르기 어려운 화면용). 선 근처면 기존 규칙대로 선에 붙는다. */
   const addStationAtCenter = () => {
@@ -527,7 +536,7 @@ function App() {
       </div>
     </header>
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
-      <MapCanvas scenario={scenario} selected={selected} stationNameMode={stationNameMode} viewing={viewing} baseline={baseline} visible={visible} soloLineId={soloLine?.id ?? null} selectedLineId={visibleSelectedLineId} selectedExistingStationId={selectedExistingStationId} theme={theme} mode={mode} mapRef={mapRef} onAddVertex={addVertex} onInsertAnchor={addMiddleAnchor} onConnectVirtual={linkVirtualStation} onSelectVirtualStation={selectVirtualStation} onSelectRoute={selectRoute} onAddStation={addStation} onConnect={id => { connectExistingStation(id) }} onSelect={selection => { setSelected(selection); if (selection) { setSelectedExistingStationId(null); setRightCollapsed(false) } if (selection?.kind === 'station') { const coordinate = route.stations[selection.index]?.coordinate; requestAnimationFrame(() => revealIfHidden(coordinate)) } }} onSelectExistingStation={selectExistingStation} onDragStart={() => { dragOriginal.current = historyRef.current.current; dragRecorded.current = false; dragStationId.current = null }} onDragEnd={() => { dragOriginal.current = null; dragRecorded.current = false; dragStationId.current = null }} onDrag={dragSelection} onMessage={setMessage}/>
+      <MapCanvas scenario={scenario} selected={selected} stationNameMode={stationNameMode} viewing={viewing} baseline={baseline} visible={visible} soloLineId={soloLine?.id ?? null} selectedLineId={visibleSelectedLineId} selectedExistingStationId={selectedExistingStationId} theme={theme} mode={mode} mapRef={mapRef} onAddVertex={addVertex} onInsertAnchor={addMiddleAnchor} onConnectVirtual={linkVirtualStation} onSelectVirtualStation={selectVirtualStation} onSelectRoute={selectRoute} onAddStation={addStation} onConnect={id => { connectExistingStation(id) }} onSelect={selection => { setSelected(selection); if (selection) { setSelectedExistingStationId(null); setRightCollapsed(false) } if (selection?.kind === 'station') revealSelectedStation(route.stations[selection.index]?.id) }} onSelectExistingStation={selectExistingStation} onDragStart={() => { dragCount.current++; dragOriginal.current = historyRef.current.current; dragRecorded.current = false; dragStationId.current = null }} onDragEnd={() => { dragOriginal.current = null; dragRecorded.current = false; dragStationId.current = null }} onDrag={dragSelection} onMessage={setMessage}/>
       <div className="editor-controls">
       <EditorToolbar viewing={viewing} canConnect={selected?.kind === 'station'} mode={mode} setMode={setMode} canUndo={!!history.past.length} canRedo={!!history.future.length} undo={undo} redo={redo}/>
       <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) road.cancel(ROAD_CANCEL_MESSAGE); resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
