@@ -3,7 +3,7 @@ import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } 
 import type { Baseline } from './baseline'
 import { baselineLineFeatures, baselinePointFeatures, scenarioLineFeatures, scenarioPointFeatures, type Visibility } from './mapFeatures'
 import { cardLayout, cardLegendLayout, CARD_FONTS, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
-import { EXPRESS_LOCAL_TEXT, schematicLayout, schematicStations, terminalBadgeLines, transferBadges } from './schematicLayout'
+import { diagramLineName, EXPRESS_LOCAL_TEXT, schematicLayout, schematicStations, terminalBadgeLines, transferBadges, virtualTransferBadges } from './schematicLayout'
 import { profileIsStale, profileLabel, profileStopIds } from './operationsAnalysis'
 import { drawSchematicCard, SCHEMATIC_ATTRIBUTION, SCHEMATIC_LEGEND_TEXTS } from './schematicImage'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
@@ -290,7 +290,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     const stops = routes.flatMap(item => schematicStations(item))
     // 급행은 같은 물리 노선의 현재 운행 가정만 그린다. 오래된 가정은 재검토 전까지 표시하지 않는다.
     const express = network ? [] : (request.scenario.operationalStudy?.profiles ?? []).filter(profile => profile.routeId === route.id && profile.serviceKind === 'express' && !profileIsStale(profile, route)).map(profile => ({ name: profileLabel(profile), stopStationIds: profileStopIds(profile) }))
-    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => transferBadges(stop, request.baseline).map(badge => badge.text)), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS, ...terminalBadgeLines(route.name), ...express.map(item => `~ ${item.name}`), EXPRESS_LOCAL_TEXT, '급행']
+    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => [...transferBadges(stop, request.baseline), ...(network ? [] : virtualTransferBadges(stop, route.id, request.scenario.routes))].flatMap(badge => [badge.text, diagramLineName(badge)])), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS, ...terminalBadgeLines(route.name), ...express.map(item => `~ ${item.name}`), EXPRESS_LOCAL_TEXT, '급행']
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
     const measurement = document.createElement('canvas')
     let raster: CardRaster | null = null
@@ -304,7 +304,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
         return ctx.measureText(text).width
       }
       if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend)
-      else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure, express))
+      else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure, express, request.scenario.routes))
       const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
       const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
       releaseCardCanvas(measurement)

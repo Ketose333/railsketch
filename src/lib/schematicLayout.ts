@@ -1,4 +1,4 @@
-import { isOfficialColor, LINE_COLORS, NEUTRAL_LINE_COLOR } from '../config'
+import { isOfficialColor, LINE_COLORS, NEUTRAL_LINE_COLOR, VIRTUAL_LINE_COLOR } from '../config'
 import type { ScenarioRoute, ScenarioStation } from '../types'
 import type { Baseline } from './baseline'
 import type { Rect } from './routeImage'
@@ -52,6 +52,18 @@ export function transferBadges(station: ScenarioStation, baseline: Pick<Baseline
     const text = displayName.replace(/^([0-9]+)호선$/, '$1')
     return { lineId, text, color: configured?.color ?? (dashed ? NEUTRAL_LINE_COLOR.planned : NEUTRAL_LINE_COLOR.operating), dashed, official, filled: !!configured && !dashed }
   })
+}
+
+/**
+ * 같은 시나리오의 다른 가상 노선 중 이 역과 명시적 환승 묶음(interchangeId)을 공유하는 노선. 노선마다 하나, 입력 순서대로 둔다.
+ * 가까운 좌표나 같은 역명으로 환승을 추론하지 않는다. 가상 노선은 사용자가 정한 노선색 실선으로 표시한다.
+ */
+export function virtualTransferBadges(station: ScenarioStation, routeId: string, routes: readonly ScenarioRoute[]): TransferBadge[] {
+  if (!station.interchangeId) return []
+  return routes.filter(peer => peer.id !== routeId && peer.stations.some(item => item.interchangeId === station.interchangeId)).map(peer => ({
+    lineId: `scenario:${peer.id}`, text: (peer.name.trim() || '이름 없는 노선').replace(/^([0-9]+)호선$/, '$1'),
+    color: peer.color ?? VIRTUAL_LINE_COLOR, dashed: false, official: false, filled: true,
+  }))
 }
 
 /** 원문을 코드 포인트 경계에서 감싼다. 줄들을 연결하면 원문과 같고 생략이나 임의 약칭이 없다. */
@@ -148,7 +160,7 @@ const DIAGONAL = Math.SQRT1_2
  * 세로 열로 내려갔다 올라오는 단일 노선도. 역명은 오른쪽, 환승 표식은 왼쪽 45° 막대와 노선색 이름,
  * 급행은 진행 방향 오른쪽의 가는 평행선과 정차역 원으로 그린다. 그림 좌표는 실제 좌표·운행 자료를 바꾸지 않는다.
  */
-export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: Measure, express: readonly ExpressService[] = []): SchematicLayout {
+export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: Measure, express: readonly ExpressService[] = [], routes: readonly ScenarioRoute[] = []): SchematicLayout {
   const { content, legend } = schematicAreas(area, fontSize)
   const stations = schematicStations(route)
   if (stations.length < 2) throw Error('노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.')
@@ -189,7 +201,9 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     // 같은 계통 약칭이 한 역에 겹치면(예: 경의중앙선·경의선 서울역 지선) 막대와 이름을 하나만 그린다.
     const family = (badge: TransferBadge) => DIAGRAM_LINE_NAMES[badge.lineId] ?? badge.lineId
     // 연결한 기존 역이 이 노선 자신(종점 배지와 같은 표기)을 포함하면 환승 표식에서는 뺀다. 연결 자료는 그대로 둔다.
-    const badges = transferBadges(station, baseline, exportedServices).filter((badge, index, all) => !(ownFamily && diagramLineName(badge) === ownName) && all.findIndex(item => family(item) === family(badge)) === index)
+    const existing = transferBadges(station, baseline, exportedServices).filter((badge, index, all) => !(ownFamily && diagramLineName(badge) === ownName) && all.findIndex(item => family(item) === family(badge)) === index)
+    // 기존 노선 다음에 같은 환승 묶음의 다른 가상 노선을 둔다(#76).
+    const badges = [...existing, ...virtualTransferBadges(station, route.id, routes)]
     const marks = badges.map((badge, k) => {
       const shift = (k - (badges.length - 1) / 2) * m.markSpacing
       const base = { x: shift * DIAGONAL, y: shift * DIAGONAL }
