@@ -54,12 +54,46 @@ describe('octilinear network diagram (#80)', () => {
     }
   })
 
-  it('runs every line and terminal stub only at 0°, 45° or 90°', () => {
-    const { diagram } = layoutAt('x')
+  it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('runs every line and terminal stub only at 0°, 45° or 90° and never through another route\'s station (%s)', preset => {
+    const { diagram } = layoutAt(preset)
     for (const item of diagram.lines) for (let k = 1; k < item.points.length; k++) {
-      const angle = Math.atan2(item.points[k].y - item.points[k - 1].y, item.points[k].x - item.points[k - 1].x) / (Math.PI / 4)
+      const a = item.points[k - 1], b = item.points[k]
+      const angle = Math.atan2(b.y - a.y, b.x - a.x) / (Math.PI / 4)
       expect(Math.abs(angle - Math.round(angle))).toBeLessThan(1e-6)
+      for (const node of diagram.nodes) if (!node.routeIds.includes(item.routeId)) {
+        const t = Math.max(0, Math.min(1, ((node.x - a.x) * (b.x - a.x) + (node.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2)))
+        expect(Math.hypot(node.x - a.x - (b.x - a.x) * t, node.y - a.y - (b.y - a.y) * t)).toBeGreaterThan(node.symbolRadius)
+      }
     }
+  })
+
+  it('excludes a route whose stops are all one interchange and survives repeated, looping and coincident stops', () => {
+    const hub = (id: string) => at(id, '허브', 127, 37.5, 0, { interchangeId: 'hub' })
+    const base = seoul().slice(1, 2)
+    const collapsed = line('one', '한역선', '#333333', [hub('h1'), { ...hub('h2'), along: { segment: 0, t: 1 } }])
+    const back = line('back', '왕복선', '#aa00aa', [at('b1', '가', 126.9, 37.6, 0), at('b2', '나', 127, 37.6, .5), at('b3', '가2', 126.9, 37.6, 1)])
+    const loop = line('loop', '순환선', '#00aa00', [at('l1', '동', 127.1, 37.45, 0, { interchangeId: 'L' }), at('l2', '남', 127.05, 37.4, .33), at('l3', '서', 127, 37.45, .66), at('l4', '동', 127.1, 37.45, 1, { interchangeId: 'L' })])
+    const { diagram } = layoutAt('square', [...base, collapsed, back, loop])
+    expect(diagram.excludedRoutes).toBe(1)
+    expect(diagram.paths.map(path => path.id)).toEqual(['core', 'back', 'loop'])
+    expect(diagram.lines.every(item => item.points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)))).toBe(true)
+    const coincident = diagram.nodes.filter(node => node.name === '가' || node.name === '가2')
+    expect(coincident).toHaveLength(2)
+    expect(coincident[0].x !== coincident[1].x || coincident[0].y !== coincident[1].y).toBe(true)
+  })
+
+  it('draws a ten-line grid with shared corridors at the square preset', () => {
+    const colors = ['#e53935', '#8e24aa', '#3949ab', '#00897b', '#f4511e', '#6d4c41', '#546e7a', '#c0ca33', '#d81b60', '#1e88e5']
+    const rows = Array.from({ length: 5 }, (_unused, h) => line(`h${h}`, `가로${h + 1}선`, colors[h], Array.from({ length: 7 }, (_none, k) => at(`h${h}-${k}`, `가로${h}역${k}`, 126.85 + k * .04 + (h % 2) * .01, 37.45 + h * .04 + (k % 3) * .004, k / 6, k % 2 ? { interchangeId: `x${h}-${k}` } : {}))))
+    const columns = [1, 3, 5, 5].map((k, v) => line(`v${v}`, `세로${v + 1}선`, colors[5 + v], rows.map((row, h) => at(`v${v}-${h}`, row.stations[k].name, ...row.stations[k].coordinate, h / 4, { interchangeId: row.stations[k].interchangeId }))))
+    const { diagram } = layoutAt('square', [...rows, ...columns])
+    expect(diagram.nodes).toHaveLength(35)
+    // 세로3·4선은 다섯 환승역을 함께 지나므로 평행한 두 차선으로 그린다.
+    const [three, four] = ['v2', 'v3'].map(id => diagram.lines.find(item => item.routeId === id)!)
+    const hub = diagram.nodes.find(node => node.id === 'interchange:x2-5')!
+    const nearest = (points: { x: number; y: number }[]) => Math.min(...points.map(point => Math.hypot(point.x - hub.x, point.y - hub.y)))
+    expect(nearest(three.points)).toBeGreaterThan(0)
+    expect(nearest(four.points)).toBeGreaterThan(0)
   })
 
   it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('places each name next to its own station without touching lines or other names (%s)', preset => {
