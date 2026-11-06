@@ -768,6 +768,7 @@ describe('editor status and file menu', () => {
     expect(meter.textContent).toContain('노선 1/50')
   })
 
+  it('has no map-centre station button and moves list selections clear of the panels', async () => {
     await run(() => map.onAddVertex(A))
     await run(() => map.onAddVertex(B))
     const flyTo = vi.fn(), panelLeft = { left: 16, top: 80, right: 328, bottom: 984, width: 312, height: 904 }
@@ -776,6 +777,10 @@ describe('editor status and file menu', () => {
     const panels = [...document.querySelectorAll<HTMLElement>('.panel')]
     panels.forEach((panel, index) => { panel.getBoundingClientRect = () => (index === 0 ? panelLeft : { ...panelLeft, left: 1076, right: 1424, width: 348 }) as DOMRect })
     await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
+    // 지도 중앙 역 추가와 역 추가 안내는 두지 않는다(지도 클릭으로 추가).
+    expect(container.querySelector('.center-add')).toBeNull()
+    expect(container.querySelector('.editor-hint')).toBeNull()
+    await run(() => add([127.005, 37.5]))
     const first = [...container.querySelectorAll<HTMLButtonElement>('.station-list button')][0]
     await run(() => first.click())
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 15, offset: [(344 - 380) / 2, 0] }))

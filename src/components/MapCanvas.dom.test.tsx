@@ -48,6 +48,7 @@ class FakeMap {
 }
 vi.mock('maplibre-gl', () => ({ Map: FakeMap, setWorkerUrl: vi.fn(), NavigationControl: class Nav {}, AttributionControl: class Attribution {} }))
 vi.mock('../lib/theme', async original => ({ ...await original<typeof import('../lib/theme')>(), fetchMapStyle: () => new Promise(() => {}) }))
+const { default: MapCanvas, OneLineAttribution } = await import('./MapCanvas')
 let root: Root, container: HTMLDivElement, props: ComponentProps<typeof MapCanvas>
 const event = (x: number, shiftKey = false, button = 0): Mouse => ({ point: { x, y: 0 }, lngLat: { lng: 127 + x / 1000, lat: 37.5 }, originalEvent: { button, shiftKey }, preventDefault: vi.fn() })
 const emit = async (name: string, mouse: Mouse) => act(async () => instance.emit(name, mouse))
@@ -58,6 +59,7 @@ beforeEach(async () => {
   await act(async () => root.render(<MapCanvas {...props}/>))
 })
 it('places the attribution disclosure beside zoom controls on their left', () => {
+  expect(instance.controls.map(({ control, position }) => [(control as { constructor: { name: string } }).constructor.name, position])).toEqual([['Nav', 'bottom-right'], ['OneLineAttribution', 'bottom-right']])
   const style = document.createElement('style')
   style.textContent = readFileSync(`${process.cwd()}/src/style.css`, 'utf8')
   document.head.append(style)
@@ -80,7 +82,20 @@ it('places the attribution disclosure beside zoom controls on their left', () =>
   expect(getComputedStyle(summary).right).toBe('0px')
   expect(getComputedStyle(attributionText).position).toBe('absolute')
   expect(getComputedStyle(attributionText).right).toBe('calc(100% + 10px)')
+  // 확대·축소 버튼은 오른쪽 패널과 패널 바깥 여백(--gap)만큼 떨어진다.
+  expect(style.textContent).toMatch(/\.maplibregl-ctrl-bottom-right \{ right: calc\(var\(--gap\) \* 2 \+ var\(--right-w-eff, var\(--right-w\)\)\);/)
   controls.remove(); style.remove()
+})
+it('renders the editor map credits once on one collapsible line', () => {
+  const element = new OneLineAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenStreetMap contributors').onAdd() as HTMLDetailsElement
+  expect(element.tagName).toBe('DETAILS')
+  expect(element.className).toContain('maplibregl-ctrl-attrib')
+  expect(element.querySelector('summary.maplibregl-ctrl-attrib-button')!.getAttribute('aria-label')).toBe('지도 출처')
+  expect(element.querySelector('.maplibregl-ctrl-attrib-inner')!.textContent).toBe('OpenFreeMap · © OpenStreetMap contributors')
+  element.open = true; element.dispatchEvent(new Event('toggle'))
+  expect(element.classList.contains('maplibregl-compact-show')).toBe(true)
+  element.open = false; element.dispatchEvent(new Event('toggle'))
+  expect(element.classList.contains('maplibregl-compact-show')).toBe(false)
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 

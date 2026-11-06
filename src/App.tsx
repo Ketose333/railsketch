@@ -7,7 +7,9 @@ import { suggestDemandStations } from './lib/demandStationProposal'
 import { parseStationProposalRuns } from './lib/proposalPlanning'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { parseOperationsStudy, type OperationsStudy } from './lib/operationsAnalysis'
+import { ChartNoAxesCombined, Moon, Plus, Route, Save, Sun } from 'lucide-react'
 import type { Map as MapInstance } from 'maplibre-gl'
+import { attachStation, moveStation, placeStation, remapStationSelection, stationIndexById, type NearTest, type StationPlacement } from './lib/stationEditing'
 import { isOccluded, overlayPadding, saveStatus, scenarioKey, type Padding, type SaveBase } from './lib/editorStatus'
 import FileMenu from './components/FileMenu'
 import { linkInterchange, unlinkInterchange, moveInterchangeStation, reconcileInterchanges } from './lib/interchanges'
@@ -519,6 +521,7 @@ function App() {
       <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) { road.cancel(ROAD_CANCEL_MESSAGE); setMobilePanel(panel => visibleMobilePanel(panel, true)) } resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
       {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
       </div>
+      {!viewing && mode === 'connect' && <div className="editor-hint">연결할 기존 역 또는 다른 노선의 가상 역을 선택하세요</div>}
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
