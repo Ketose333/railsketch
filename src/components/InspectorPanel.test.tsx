@@ -173,8 +173,8 @@ describe('road follow control (#59)', () => {
   it('offers the road button for a selected segment with the honesty notice', () => {
     const html = render({ ...scenario, routes: [routeWith()] })
     expect(html).toMatch(/<button class="road-button" aria-pressed="false">.*도로 따라가기<\/button>/)
-    expect(html).toContain('공식 철도 선형이나 설계 적합, 운행 가능 여부를 인증하지 않습니다')
-    expect(html).toContain('일방통행, 폭, 고도, 철도 곡률을 반영하지 않으며')
+    expect(html).toContain('실제로 열차가 다닐 수 있는 선형이라는 뜻은 아닙니다')
+    expect(html).toContain('일방통행, 도로 폭, 높낮이, 철도 곡선 반경은 따지지 않으므로')
     expect(html).toMatch(/aria-pressed="true"[^>]*>직선/)
   })
 

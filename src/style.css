@@ -134,7 +134,11 @@ select option { color: var(--text); background: var(--surface-solid); }
 }
 :root[data-theme='dark'] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) brightness(0.85); }
 .maplibregl-ctrl-attrib { background: var(--surface-solid) !important; color: var(--text-muted); font-size: 12px; border-radius: var(--control-radius) !important; }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-inner { color: var(--text-muted) !important; }
 .maplibregl-ctrl-attrib a { color: var(--text-muted) !important; }
+/* 출처는 한 줄로 둔다(#101). 아주 좁은 화면만 접는다. */
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { white-space: nowrap; }
+@media (max-width: 520px) { .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { white-space: normal; } }
 :root[data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* ───────── 패널 ───────── */
@@ -491,17 +495,9 @@ select option { color: var(--text); background: var(--surface-solid); }
 .limit-meter { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 0; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .limit-meter .warn { color: var(--accent-text, var(--accent)); font-weight: 600; }
 .limit-meter .full { color: var(--danger); font-weight: 700; }
-.center-crosshair { position: absolute; z-index: 2; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--text), 0 0 0 4px var(--bg); }
-.center-crosshair::before, .center-crosshair::after { content: ''; position: absolute; background: var(--text); box-shadow: 0 0 0 1.5px var(--bg); }
-.center-crosshair::before { left: 15px; top: 8px; width: 2px; height: 16px; }
-.center-crosshair::after { left: 8px; top: 15px; width: 16px; height: 2px; }
-.center-add { position: absolute; z-index: 3; left: 50%; bottom: 112px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-solid); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
-.center-add:hover { background: var(--accent-soft, var(--surface-2)); }
-.center-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 750px) {
   .save-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .center-add { bottom: 100px; }
-}
+  }
 
 /* #90 가까운 기존 역 제안(자동 연결 없음) */
 .nearest-existing { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 9px 10px; border: 1px dashed var(--border-strong); border-radius: 8px; background: var(--surface-2); }

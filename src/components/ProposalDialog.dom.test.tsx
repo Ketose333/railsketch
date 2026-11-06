@@ -43,7 +43,7 @@ it('has proposal inputs and no existing-rail journey search; never fabricates a 
   expect(container.textContent).not.toContain('최소 환승 경로 찾기')
   expect(container.querySelector('[aria-label="출발역"]')).toBeNull()
   await selectLine('real')
-  expect(container.textContent).toContain('정확한 좌표 선형이 없습니다')
+  expect(container.textContent).toContain('정확한 선형 좌표가 없습니다')
   expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === '제안 선형으로 설계안 추가')!.disabled).toBe(true)
 })
 it('validates geometry and source provenance before appending the untouched proposed alignment', async () => {

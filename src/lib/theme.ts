@@ -180,3 +180,9 @@ export async function fetchMapStyle(theme: Theme, fetcher: typeof fetch = fetch)
   if (!response.ok) throw Error(`지도 스타일 HTTP ${response.status}`)
   return transformMapStyle(await response.json() as StyleSpecification, theme)
 }
+
+/**
+ * 편집기 지도 출처(#101). MapLibre 기본 출처 컨트롤은 배경 타일 정보(TileJSON)의 출처와 직접 지정한 출처를 이어 붙여
+ * OpenStreetMap이 두 번 나오고 두 줄로 접힌다. 필요한 출처(OpenFreeMap·OpenMapTiles·OpenStreetMap/ODbL)를 링크와 함께 한 줄에 한 번씩 담는다.
+ */
+export const EDITOR_MAP_ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>)'

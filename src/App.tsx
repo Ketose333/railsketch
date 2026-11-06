@@ -7,10 +7,10 @@ import { suggestDemandStations } from './lib/demandStationProposal'
 import { parseStationProposalRuns } from './lib/proposalPlanning'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { parseOperationsStudy, type OperationsStudy } from './lib/operationsAnalysis'
-import { ChartNoAxesCombined, Crosshair, Moon, Plus, Route, Save, Sun } from 'lucide-react'
+import { ChartNoAxesCombined, Moon, Plus, Route, Save, Sun } from 'lucide-react'
 import type { Map as MapInstance } from 'maplibre-gl'
 import { appendAnchor, prependAnchor, insertAnchor, routeSegments, setSegmentShape, applyRoadPath, connectStationToCoordinate, hasRoadPath, isCoordinate, moveAnchor, moveCurveHandle, removeAnchor, selectedSegmentIndex, setSegmentCurved, translateRoute } from './lib/alignment'
-import { attachStation, moveStation, placeStation, remapStationSelection, screenNearTest, stationIndexById, type NearTest, type StationPlacement } from './lib/stationEditing'
+import { attachStation, moveStation, placeStation, remapStationSelection, stationIndexById, type NearTest, type StationPlacement } from './lib/stationEditing'
 import { isOccluded, overlayPadding, saveStatus, scenarioKey, type Padding, type SaveBase } from './lib/editorStatus'
 import FileMenu from './components/FileMenu'
 import { linkInterchange, unlinkInterchange, moveInterchangeStation, reconcileInterchanges } from './lib/interchanges'
@@ -188,13 +188,6 @@ function App() {
       if (dragCount.current !== started || dragOriginal.current || !stationId) return
       revealIfHidden(historyRef.current.current.routes[0]?.stations.find(station => station.id === stationId)?.coordinate)
     }, 350)
-  }
-  /** 지도 중앙 십자표 위치에 역을 추가한다(#85, 작은 지점을 정확히 누르기 어려운 화면용). 선 근처면 기존 규칙대로 선에 붙는다. */
-  const addStationAtCenter = () => {
-    const map = mapRef.current
-    if (!map) return
-    const center = map.getCenter(), point = map.project(center), project = (coordinate: Coordinate) => map.project(coordinate)
-    addStation([center.lng, center.lat], screenNearTest(project, point), screenNearTest(project, point, 14))
   }
   const route = scenario.routes[0]
   // 단독 보기 중에는 단독 노선만 강조 대상이 된다(다른 노선 강조가 남은 단독 노선을 흐리게 하지 않도록, #65).
@@ -548,8 +541,7 @@ function App() {
       <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) { road.cancel(ROAD_CANCEL_MESSAGE); setMobilePanel(panel => visibleMobilePanel(panel, true)) } resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
       {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
       </div>
-      {!viewing && mode === 'station' && <><div className="center-crosshair" aria-hidden="true"/><button type="button" className="center-add" onClick={addStationAtCenter} title="지도 가운데 십자표 위치에 역을 추가합니다"><Crosshair size={16} aria-hidden="true"/>지도 중앙에 역 추가</button></>}
-      {!viewing && mode !== 'select' && <div className="editor-hint">{mode === 'draw' ? '빈 곳: 선 이어 그리기 · 선 위: 앵커 추가' : mode === 'station' ? '역 추가 · 앵커 근처에서는 정확히 붙습니다' : '연결할 기존 역 또는 다른 노선의 가상 역을 선택하세요'}</div>}
+      {!viewing && mode === 'connect' && <div className="editor-hint">연결할 기존 역 또는 다른 노선의 가상 역을 선택하세요</div>}
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>

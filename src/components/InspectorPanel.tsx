@@ -54,7 +54,7 @@ export function RoadFollowControl({ active, busy, phase, onFollow, onCancel }: {
   return <div className="road-follow">
     {busy ? <div className="road-progress" role="status"><LoaderCircle className="spin" size={14} aria-hidden="true"/><span>{phase ? ROAD_PHASE_LABEL[phase] : '준비 중'}…</span><button className="text-button" onClick={onCancel} disabled={!onCancel}><X size={13} aria-hidden="true"/>취소</button></div>
       : <button className="road-button" aria-pressed={active} disabled={!onFollow} onClick={onFollow}><Signpost size={14} aria-hidden="true"/>{active ? '도로 다시 따라가기' : '도로 따라가기'}</button>}
-    <p className="small-note">두 앵커 사이를 고정 OSM(2026-09-28) 주요도로(primary, secondary, tertiary 및 연결로)를 따라 잇는 참고 형상입니다. 거리 기준이며 일방통행, 폭, 고도, 철도 곡률을 반영하지 않으며 공식 철도 선형이나 설계 적합, 운행 가능 여부를 인증하지 않습니다.</p>
+    <p className="small-note">두 앵커 사이를 주요 도로(OpenStreetMap, 2026-09-28 기준)를 따라 이은 참고용 모양입니다. 일방통행, 도로 폭, 높낮이, 철도 곡선 반경은 따지지 않으므로 실제로 열차가 다닐 수 있는 선형이라는 뜻은 아닙니다.</p>
   </div>
 }
 /** 선택한 가상 역이 선 위에 있는지 알리고, 선 밖 역이면 선에 붙이는 버튼을 준다(#68). 선이 없으면 버튼은 비활성. */
