@@ -22,7 +22,7 @@ describe('multi-page entries (#63)', () => {
       expect(input[key].replace(/\\/g, '/').endsWith(`/${file}`), key).toBe(true)
       expect(existsSync(input[key]), input[key]).toBe(true)
     }
-    expect(config.define?.__BASELINE_STATS__).toBe(JSON.stringify(__BASELINE_STATS__))
+    expect(config.define?.__BASELINE_STATS__).toBeUndefined()
   })
   it('drops beta from page titles and preloads the display font with a swap fallback', () => {
     for (const page of ['../index.html', '../editor.html', '../data-sources.html', '../public/404.html']) {

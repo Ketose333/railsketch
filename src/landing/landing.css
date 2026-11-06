@@ -21,10 +21,6 @@
 .landing-hero { text-align: center; padding: clamp(8px, 3vh, 40px) 0 clamp(16px, 3.5vh, 36px); }
 .landing-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(32px, min(6vw, 7vh), 58px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance; }
 .landing-lede { max-width: 720px; margin: clamp(10px, 1.6vh, 16px) auto 0; color: var(--text-muted); font-size: clamp(15px, 2vw, 18px); line-height: 1.6; }
-.landing-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: clamp(14px, 2.4vh, 24px) 0 0; padding: 0; list-style: none; }
-.landing-stats li { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: 13px; }
-.landing-stats strong { color: var(--text); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.landing-stats .landing-stat-draft { color: var(--cat-amber-fg); font-weight: 700; }
 
 .landing-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .landing-card { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(16px, 2.6vh, 24px) 22px clamp(16px, 2.4vh, 22px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface-solid); box-shadow: 0 1px 0 var(--border); transition: border-color 0.15s, transform 0.15s; }
