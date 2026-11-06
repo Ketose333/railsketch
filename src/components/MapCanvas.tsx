@@ -91,9 +91,12 @@ export function addOverlay(map: MapInstance, theme: Theme, anchorColor = VIRTUAL
   map.addLayer({ id: 'curve-controls', type: 'circle', source: 'scenario-points', filter: is('kind', 'control'), paint: editHandlePaint('control') })
   map.addLayer({ id: 'virtual-transfer-ring', type: 'circle', source: 'scenario-points', filter: ['all', is('kind', 'station'), is('interchange', true)], paint: { 'circle-radius': 8, 'circle-color': paint.stationFill, 'circle-stroke-color': theme === 'dark' ? '#ffffff' : '#172033', 'circle-stroke-width': 2 } })
   map.addLayer({ id: 'virtual-stations', type: 'circle', source: 'scenario-points', filter: is('kind', 'station'), paint: virtualStationCirclePaint(theme) })
+  // 노선 분기 역(#99): 읽기 전용 표시라 선택·끌기 대상 레이어(EDIT_LAYERS)에 넣지 않는다.
+  map.addLayer({ id: 'branch-stations', type: 'circle', source: 'scenario-points', filter: is('kind', 'branch-station'), paint: virtualStationCirclePaint(theme) })
   map.addLayer({ id: 'virtual-station-hit', type: 'circle', source: 'scenario-points', filter: is('kind', 'station'), paint: VIRTUAL_STATION_HIT_PAINT })
   map.addLayer({ id: 'selected-virtual-station-label', type: 'symbol', source: 'scenario-points', filter: ['all', is('kind', 'station'), ['==', ['get', 'index'], -1]], layout: { ...stationLabelLayout(), 'text-allow-overlap': true }, paint: stationLabelPaint(theme) })
   map.addLayer({ id: 'virtual-station-labels', type: 'symbol', source: 'scenario-points', minzoom: STATION_LABEL_MINZOOM, filter: is('kind', 'station'), layout: stationLabelLayout(), paint: stationLabelPaint(theme) })
+  map.addLayer({ id: 'branch-station-labels', type: 'symbol', source: 'scenario-points', minzoom: STATION_LABEL_MINZOOM, filter: is('kind', 'branch-station'), layout: stationLabelLayout(), paint: stationLabelPaint(theme) })
   map.addLayer({ id: 'edit-preview-dot', type: 'circle', source: 'edit-preview', paint: { 'circle-radius': 7, 'circle-color': color, 'circle-opacity': .6, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } })
   map.addLayer({ id: 'edit-preview-label', type: 'symbol', source: 'edit-preview', layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: stationLabelPaint(theme) })
 }
@@ -144,6 +147,7 @@ export default function MapCanvas(props: Props) {
     visibility('existing-station-labels', stationNameMode === 'all')
     visibility('selected-existing-station-label', stationNameMode !== 'hidden')
     visibility('virtual-station-labels', stationNameMode === 'all')
+    visibility('branch-station-labels', stationNameMode === 'all')
     visibility('selected-virtual-station-label', stationNameMode === 'selected')
     setData(map, 'edit-preview', EMPTY)
     map.setFilter('selected-virtual-station-label', ['all', is('kind', 'station'), ['!=', ['get', 'inactive'], true], ['==', ['get', 'index'], selected?.kind === 'station' ? selected.index : -1]])

@@ -16,7 +16,7 @@ function route(id = 'a'): ScenarioRoute {
     { id: `${id}-right`, name: '오른쪽역', coordinate: [127.035, 37], along: { segment: 1, t: 0.75 } },
   ] }
 }
-const scenario = (routes: ScenarioRoute[]): Scenario => ({ schemaVersion: 1, id: 'fixture', name: '검증', updatedAt: '2026-10-13T00:00:00Z', dataVersion: 'fixture', routes })
+const scenario = (routes: ScenarioRoute[]): Scenario => ({ schemaVersion: 2, id: 'fixture', name: '검증', updatedAt: '2026-10-13T00:00:00Z', dataVersion: 'fixture', routes })
 const saved = (value: Scenario) => parseScenario(JSON.parse(JSON.stringify(value)))
 
 describe('mid-segment anchors and S curves', () => {

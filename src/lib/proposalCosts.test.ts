@@ -54,12 +54,12 @@ it('clones validated geometry and classification metadata', () => {
 
 it('still imports existing schema 1 routes without cost metadata', () => {
   const file = { schemaVersion: 1, id: 's', name: '안', updatedAt: '2026-10-05T00:00:00.000Z', dataVersion: '2026-10-05', routes: [route()] }
-  expect(parseScenario(JSON.parse(JSON.stringify(file)))).toEqual(file)
+  expect(parseScenario(JSON.parse(JSON.stringify(file)))).toEqual({ ...file, schemaVersion: 2 })
 })
 
 it('preserves source-based cost assumptions across scenario JSON and rejects invalid saved metadata', () => {
   const file = { schemaVersion: 1, id: 's', name: '안', updatedAt: '2026-10-05T00:00:00.000Z', dataVersion: '2026-10-05', routes: [{ ...route(), costStudy: study() }] }
-  expect(parseScenario(JSON.parse(JSON.stringify(file)))).toEqual(file)
+  expect(parseScenario(JSON.parse(JSON.stringify(file)))).toEqual({ ...file, schemaVersion: 2 })
   file.routes[0].costStudy.sourceUrl = 'javascript:alert(1)'
   expect(() => parseScenario(file)).toThrow('공사비')
 })

@@ -8,6 +8,8 @@ export type ExportImageOptions = { preset: PresetId; includeBaseline: boolean; m
 type Props = {
   /** 이미지를 만들 수 없는 이유(빈 노선 등). 있으면 저장 버튼을 막고 이유를 보여 준다. */
   blockReason: string | null
+  /** 노선 분기(#99)가 있으면 아직 본선만 그린다는 안내를 보인다. */
+  hasBranches?: boolean
   schematicBlockReason?: string | null
   excludedStationCount?: number
   networkBlockReason?: string | null
@@ -26,7 +28,7 @@ type Props = {
 }
 
 /** 노선 이미지 내보내기 대화상자(#65): 범위·방식·크기와 기준망 표시 여부를 고른다. */
-export default function ExportImageDialog({ blockReason, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, highlightBlockReason = null, routeCount = 1, viewport, busy, error, onPreview, onExport, onClose }: Props) {
+export default function ExportImageDialog({ blockReason, hasBranches = false, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, highlightBlockReason = null, routeCount = 1, viewport, busy, error, onPreview, onExport, onClose }: Props) {
   const [scope, setScope] = useState<ExportScope>('route')
   const [mode, setMode] = useState<ExportMode>('map')
   const [format, setFormat] = useState<ExportFormat>('png')
@@ -97,6 +99,7 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
         <legend className="visually-hidden">표시 항목</legend>
         <label><input type="checkbox" checked={includeBaseline} onChange={event => setIncludeBaseline(event.target.checked)}/>기준망 함께 표시(회색)</label>
       </fieldset>}
+      {hasBranches && <p className="export-note">노선 분기는 아직 이미지와 노선도에 반영되지 않아 본선만 그립니다.</p>}
       {activeBlockReason && <p className="export-note" role="status">{activeBlockReason}</p>}
       {previewRequired && <section className="export-preview" aria-label="노선도 미리보기">
         <div className="export-preview-toolbar"><strong>미리보기</strong><div>

@@ -237,6 +237,8 @@ export function selectedBaselinePointFeature(baseline: Baseline, stationId: stri
 export function scenarioLineFeatures(scenario: Scenario): Collection {
   const features: GeoJSON.Feature[] = []
   for (const route of scenario.routes) if (route.geometry.coordinates.length >= 2) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, name: route.name, color: routeColor(route) }, geometry: route.geometry })
+  // 노선 분기(#99)는 같은 노선의 같은 색 선이다. 편집은 다음 단계에서 지원하며, 선택은 노선 단위다.
+  for (const route of scenario.routes) for (const branch of route.branches ?? []) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, branchId: branch.id, name: branch.name ?? route.name, color: routeColor(route) }, geometry: branch.geometry })
   return { type: 'FeatureCollection', features }
 }
 
@@ -261,6 +263,8 @@ export function scenarioPointFeatures(scenario: Scenario): Collection {
     })
     route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: route.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   }
+  // 분기 역(#99)은 본선 역 번호(index)와 섞이지 않도록 별도 종류로 두며 편집기에서 고를 수 없다(읽기 전용 표시).
+  scenario.routes.forEach((item, routeIndex) => { for (const branch of item.branches ?? []) for (const station of branch.stations) features.push({ type: 'Feature', properties: { kind: 'branch-station', stationId: station.id, routeId: item.id, branchId: branch.id, name: station.name, onLine: !!station.along, color: routeColor(item), ...(routeIndex > 0 && { inactive: true }) }, geometry: { type: 'Point', coordinates: station.coordinate } }) })
   for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: other.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   return { type: 'FeatureCollection', features }
 }

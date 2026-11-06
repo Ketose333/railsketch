@@ -33,7 +33,7 @@ describe('historical generated route references', () => {
     }
     const loaded = parseScenario(JSON.parse(JSON.stringify(file)))
     const reloaded = parseScenario(JSON.parse(JSON.stringify(loaded)))
-    expect(reloaded).toEqual(file)
+    expect(reloaded).toEqual({ ...file, schemaVersion: 2 })
     expect(reloaded.routes[0].generatedFrom).toEqual(reference())
   })
 

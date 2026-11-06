@@ -342,3 +342,18 @@ describe('solo line view (#65)', () => {
     expect(JSON.stringify(data)).toBe(before)
   })
 })
+
+describe('route branches on the editor map (#99)', () => {
+  const scenario: Scenario = { schemaVersion: 2, id: 's', name: '분기', updatedAt: '2026-11-07T00:00:00Z', dataVersion: 'x', routes: [{
+    id: 'r', name: '가상 1호선', color: '#0052a4', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37]] },
+    stations: [{ id: 'a', name: 'A', coordinate: [127, 37], along: { segment: 0, t: 0 } }, { id: 'b', name: 'B', coordinate: [127.01, 37], along: { segment: 0, t: 1 } }],
+    branches: [{ id: 'k', name: '경인선', fromStationId: 'b', geometry: { type: 'LineString', coordinates: [[127.01, 37], [127.01, 37.01]] }, stations: [{ id: 'c', name: 'C', coordinate: [127.01, 37.01], along: { segment: 0, t: 1 } }] }],
+  }] }
+  it('draws branch lines in the route colour and branch stations as read-only points without shifting trunk indices', () => {
+    const lines = scenarioLineFeatures(scenario).features.map(feature => feature.properties)
+    expect(lines).toEqual([{ kind: 'virtual', id: 'r', name: '가상 1호선', color: '#0052a4' }, { kind: 'virtual', id: 'r', branchId: 'k', name: '경인선', color: '#0052a4' }])
+    const points = scenarioPointFeatures(scenario).features.map(feature => feature.properties!)
+    expect(points.filter(point => point.kind === 'station').map(point => [point.index, point.stationId])).toEqual([[0, 'a'], [1, 'b']])
+    expect(points.filter(point => point.kind === 'branch-station')).toEqual([{ kind: 'branch-station', stationId: 'c', routeId: 'r', branchId: 'k', name: 'C', onLine: true, color: '#0052a4' }])
+  })
+})
