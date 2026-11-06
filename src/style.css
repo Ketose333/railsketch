@@ -117,7 +117,7 @@ select option { color: var(--text); background: var(--surface-solid); }
 }
 
 /* 지도 컨트롤: 오른쪽 패널 옆 */
-.maplibregl-ctrl-bottom-right { right: calc(var(--gap) + var(--right-w-eff, var(--right-w))); bottom: var(--gap); display: flex; flex-direction: row; align-items: flex-end; gap: 10px; }
+.maplibregl-ctrl-bottom-right { right: calc(var(--gap) * 2 + var(--right-w-eff, var(--right-w))); bottom: var(--gap); display: flex; flex-direction: row; align-items: flex-end; gap: 10px; }
 .maplibregl-ctrl-bottom-left { left: calc(var(--gap) + var(--left-w-eff, var(--left-w)) - 10px); bottom: calc(var(--gap) - 10px); }
 .maplibregl-ctrl-group { background: var(--surface-solid) !important; border: 1px solid var(--border-strong); border-radius: var(--control-radius) !important; box-shadow: var(--shadow) !important; overflow: hidden; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--border) !important; }

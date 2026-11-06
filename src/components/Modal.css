@@ -27,8 +27,9 @@ body:has(.modal-backdrop) { overflow: hidden; }
 .modal input:is([type='number'], [inputmode='numeric']) { text-align: right; font-variant-numeric: tabular-nums; }
 .modal input[type='date'] { font-variant-numeric: tabular-nums; }
 .modal textarea { resize: vertical; }
-.modal input[type='file'] { height: auto; padding: 4px; }
-.modal input[type='file']::file-selector-button { min-height: 28px; margin-right: 8px; padding: 4px 9px; border: 0; border-radius: 6px; background: var(--surface-3); color: var(--text); font: inherit; cursor: pointer; }
+/* 높이 44px 고정, 줄 높이를 내용 높이(42px)와 같게 두고 버튼을 가운데 정렬해 버튼과 글자가 세로 가운데에 온다(#104). */
+.modal input[type='file'] { height: 44px; padding: 0 8px; line-height: 42px; }
+.modal input[type='file']::file-selector-button { min-height: 28px; margin-right: 8px; padding: 4px 9px; vertical-align: middle; border: 0; border-radius: 6px; background: var(--surface-3); color: var(--text); font: inherit; line-height: 20px; cursor: pointer; }
 .modal input[type='file']:disabled::file-selector-button { cursor: not-allowed; }
 .modal button:not(.icon-button) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-height); padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--control-radius); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; transition: border-color .15s, background-color .15s, color .15s; }
 .modal button:not(.icon-button):hover:not(:disabled) { background: var(--surface-3); border-color: var(--accent); }
