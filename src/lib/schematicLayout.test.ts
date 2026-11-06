@@ -33,6 +33,31 @@ describe('schematic layout (#75)', () => {
     expect(diagram.terminals[0].y).toBeLessThan(diagram.stops[0].y); expect(diagram.terminals[1].y).toBeGreaterThan(diagram.stops[2].y)
     expect(diagram.transferRadius).toBeGreaterThan(diagram.radius)
   })
+  it('keeps a lone bar symmetric like the reference and trims stacked bars before they enter the station name (#97)', () => {
+    const lines = Array.from({ length: 5 }, (_, k) => ({ id: `seoul-metro-${k + 1}`, name: `${k + 1}호선`, status: 'operating' })) as RailLine[]
+    const stations: BaselineStation[] = lines.map((line, k) => ({ id: `e${k}`, name: '기존역', lineIds: [line.id], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }))
+    const input = route(3)
+    input.stations[0].connectsToStationId = 'e0'
+    input.stations[1].connectsToStationId = 'e0'
+    const many = schematicLayout(input, { stations, lines }, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)
+    const lone = many.stops[0], [bar] = lone.marks
+    expect(Math.hypot(bar.from.x - lone.x, bar.from.y - lone.y)).toBeCloseTo(Math.hypot(bar.to.x - lone.x, bar.to.y - lone.y), 6)
+    expect(Math.hypot(bar.to.x - lone.x, bar.to.y - lone.y)).toBeCloseTo(16 * 1.46, 6)
+    // 한 역에 5개 노선: 기존 역 5개에 각각 연결한 것처럼 표식을 늘린다.
+    const crowded = route(3)
+    for (const station of crowded.stations) station.connectsToStationId = undefined
+    const hub: BaselineStation = { id: 'hub', name: '허브', lineIds: lines.map(line => line.id), coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }
+    crowded.stations[1].connectsToStationId = 'hub'
+    const diagram = schematicLayout(crowded, { stations: [hub], lines }, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)
+    const stop = diagram.stops[1]
+    expect(stop.marks).toHaveLength(5)
+    const keepOut = { x: stop.label.x - 16 * .15, y: stop.label.y + 16 * .2, width: stop.label.width + 16 * .15, height: stop.label.height - 16 * .4 }
+    for (const mark of stop.marks) for (let k = 0; k <= 40; k++) {
+      const p = { x: mark.from.x + (mark.to.x - mark.from.x) * k / 40, y: mark.from.y + (mark.to.y - mark.from.y) * k / 40 }
+      expect(p.x >= keepOut.x && p.x <= keepOut.x + keepOut.width && p.y >= keepOut.y && p.y <= keepOut.y + keepOut.height).toBe(false)
+    }
+    expect(stop.marks.some(mark => Math.hypot(mark.to.x - stop.x, mark.to.y - stop.y) < 16 * 1.46 - 1)).toBe(true)
+  })
   it('qualifies numeric badges across connected stops but ignores unexported regions', () => {
     const input = route(2)
     input.stations[0].connectsToStationId = 'capital'

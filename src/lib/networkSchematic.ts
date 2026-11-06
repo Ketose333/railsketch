@@ -262,7 +262,8 @@ const CONFLICT = 1000
 function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: number, L: number, measure: DiagramMeasure) {
   // 여러 노선이 모이는 전체망은 단일 노선도보다 촘촘하다. 환승 막대는 역 중심에서 노선명 쪽으로만 뻗고(반대편 선과 겹치지 않게), 노선명은 한 단계 작게 쓴다.
   const base = schematicMetrics(F)
-  const m = { ...base, markLow: F * 1.45, markHigh: 0, numberSize: Math.max(9, F * .82), nameSize: Math.max(9, F * .6) }
+  // 전체망은 역 중심에서 꼬리로만 막대를 뻗으므로 여러 막대의 머리가 역 기호 안에 남도록 단일 노선도(0.285F)보다 한 단계 가늘고 촘촘하게 둔다(#97).
+  const m = { ...base, markLow: F * 1.45, markHigh: 0, markWidth: Math.max(2.5, F * .22), markSpacing: Math.max(2.5, F * .22), numberSize: Math.max(9, F * .82), nameSize: Math.max(9, F * .6) }
   const lineWidth = m.lineWidth, laneGap = lineWidth + Math.max(1, F * .1), gap = F * .35, textPad = Math.max(1, F * .12)
   const routed = routedPaths(topology, grid)
   const px = (cell: Point): Point => ({ x: cell.x * L, y: cell.y * L })
@@ -284,7 +285,7 @@ function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: n
   let terminalConflicts = 0
   routed.forEach(({ path, ids }, pathIndex) => {
     const text = terminalBadgeLines(path.name), numbered = text.length === 1 && /^\d+$/.test(text[0])
-    const size = numbered ? m.terminalRadius * (text[0].length > 1 ? 1.05 : 1.4) : Math.max(6, Math.min(m.terminalRadius * .62, m.terminalRadius * 1.45 / (text.length * 1.05)))
+    const size = numbered ? m.terminalRadius * (text[0].length > 1 ? 1.05 : 1.4) : Math.max(6, Math.min(m.terminalRadius * .68, m.terminalRadius * 1.45 / (text.length * 1.05)))
     const points = lines[pathIndex].points
     const ends = [{ node: ids[0], at: points[0], before: points[1], start: true }, { node: ids.at(-1)!, at: points.at(-1)!, before: points.at(-2)!, start: false }]
     for (const end of ends) {

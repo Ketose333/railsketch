@@ -151,11 +151,12 @@ export function schematicMetrics(fontSize: number, expressCount = 0) {
   const F = fontSize, expressOffsets = Array.from({ length: expressCount }, (_, index) => F * (.82 + index * .45))
   const corner = Math.max(F * 1.6, (expressOffsets.at(-1) ?? 0) + F * .45)
   return {
-    radius: Math.max(3.5, F * .28), transferRadius: Math.max(5, F * .36), lineWidth: Math.max(4, F * .44),
-    markWidth: Math.max(2.5, F * .2), markLow: F * 1.45, markHigh: F * 1.05, markSpacing: Math.max(2.5, F * .2),
+    // 나무위키 수인·분당선 SVG 실측 비율(비공개 조사 문서 railsketch-diagram-reference-2026-11-06.md 1절, #97).
+    radius: Math.max(3.5, F * .27), transferRadius: Math.max(5, F * .37), lineWidth: Math.max(4, F * .39),
+    markWidth: Math.max(2.5, F * .285), markLow: F * 1.46, markHigh: F * 1.46, markSpacing: Math.max(2.5, F * .285),
     labelOffset: F * 1.06, labelHeight: Math.ceil(F * 1.4), expressOffsets, expressWidth: Math.max(1.5, F * .08), expressRadius: Math.max(3, F * .16),
-    corner, turnDepth: corner + F * .5, stepMin: F * 2.4, stepMax: F * 3, columnGap: F * 1.2, terminalRadius: Math.max(10, F * .75),
-    numberSize: Math.max(10, F * 1.1), nameSize: Math.max(10, F * .72), expressLabelSize: Math.max(10, F * .55),
+    corner, turnDepth: corner + F * .5, stepMin: F * 2.4, stepMax: F * 3, columnGap: F * 1.2, terminalRadius: Math.max(10, F * .7),
+    numberSize: Math.max(10, F * 1.15), nameSize: Math.max(10, F * .74), expressLabelSize: Math.max(10, F * .55),
   }
 }
 export type SchematicMetrics = ReturnType<typeof schematicMetrics>
