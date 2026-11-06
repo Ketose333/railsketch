@@ -1,6 +1,6 @@
 # 프로젝트 상태
 
-마지막 갱신일: 2026-11-06
+마지막 갱신일: 2026-11-07
 
 ## 현재 상태
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | 비공개 GitHub `Ketose333/railsketch` (신규 이력) |
 | 공개 주소 | https://railsketch.pages.dev/ (대문 `/`, 편집기 `/editor`, 출처 `/data-sources`) |
-| 배포 | Cloudflare Pages 정적 Direct Upload `railsketch`, 앱 커밋 `c127c0c9`(2026-11-06), 14,446파일(신규3/재사용14,443), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일과 공식 MapLibre ESM3개 포함. [버전 배포](https://b1365acd.railsketch.pages.dev) · [안정 주소](https://railsketch.pages.dev). 베타는 사용자 결정으로 삭제했고 호환을 중단했다. |
+| 배포 | Cloudflare Pages 정적 Direct Upload `railsketch`, 앱 커밋 `d4df63cc`(2026-11-07), 14,446파일(신규8/재사용14,438), 초기 JSON11,159,949 bytes. 건물10,656·수계1,853·도로1,813타일과 공식 MapLibre ESM3개 포함. [버전 배포](https://8d8b6a02.railsketch.pages.dev) · [안정 주소](https://railsketch.pages.dev). 베타는 사용자 결정으로 삭제했고 호환을 중단했다. |
 | 서버와 DB | 없음. 작업은 브라우저 IndexedDB 저장과 JSON 파일 교환 |
 | 지도와 UI | MapLibre GL JS와 OpenFreeMap, 다크 기본과 라이트 전환, lucide 아이콘, 제목 서울남산체와 본문 Pretendard |
 | 기준망 | 대한민국 전국 추출 경계, 원장 노선163(운영75, 레이어 목록은 역 있는59개), 역1,308, 물리 선로24,600, `completeness:draft`. 기존 역 ID/원천좌표 보존 |
@@ -25,13 +25,22 @@
 - 전체망 다크 SVG/PNG와 단일 라이트 SVG, 모바일 전체망 SVG·지도PNG를 실제 저장했다. 전체망 SVG314,448bytes/PNG1200×675는 동일 SVG를3배로 그려 축소한 기준과 전 채널 픽셀 차이0이었다. 선·역 중심, 글자/여백, 독립 동명역과 명시 환승, 부제/빈 fieldset 제거, 내장 글꼴6개·필수 출처·서울서체 표시/인쇄 조건·Pretendard OFL을 확인했다. 화면 공백/프레임워크 오류/가로 넘침0, 새로고침 후 앱 오류0. 외부 배경 지도 스타일의 wood-pattern 및 도로 방패 필터 경고는 남아 있다. 검수 보조 스크립트의 비공개 지도 필드 접근 오류는 공개 getData()로 교체 후 재검수했으며 앱 오류와 구분했다.
 - 검수는 Browser 플러그인 부재로 Playwright를 사용했다. Chromium 이외 브라우저와 모든 사용자 망의 전수 시각 검증은 하지 않았다. 검수용으로 만든 브라우저 저장1건만 제거하고 기존 저장 작업은 보존했으며 테마를 원래 다크로 복원했다. 테스트 서버는 시작하지 않았고 검수 브라우저는 종료했다. 이번 브라우저 임시 파일8개는 경로·SHA256 대조 후 제거했고 검수 증거는 저장소 밖 시각화 폴더에 남겼다. 사용자 원본·백업·다른 체크아웃·TaeyulBot은 변경하지 않았다.
 
-## 최근 배포 (2026-11-06, `c127c0c9`)
+## 최근 배포 (2026-11-07, `d4df63cc`)
+
+- #96 지도 카드 기준망 회색 단색·기존 역 원 제거, #98 종점 배지 두 줄 정렬·노선도 문법 수치의 나무위키 실측 정합을 배포했다. main 기준 Vitest1136 PASS·build PASS·`verify:release` PASS(14,446파일, 초기 JSON11,159,949 bytes).
+- 안정/버전 주소 각각 진입 3페이지·JS/CSS·MapLibre ESM·기준망 JSON4개, 총38응답 HTTP200·빌드 SHA-256 일치. 안정 주소 편집기 콘솔 error0/warn0. Playwright Chromium 검수이며 Firefox/Safari·실기기는 미검수.
+- 이전 배포(`c127c0c9`, [b1365acd](https://b1365acd.railsketch.pages.dev)): #94.
+
+## 이전 배포 (2026-11-06, `c127c0c9`)
 
 - #94 노선도 4단계(지도 카드 표기를 노선도 문법과 통일·전체망 노선 강조 노선도)를 배포했다. main 기준 Vitest1134 PASS·build PASS·`verify:release` PASS(14,446파일, 초기 JSON11,159,949 bytes).
 - 안정/버전 주소 각각 진입 3페이지·JS/CSS·글꼴·MapLibre ESM·기준망 JSON4개, 총36응답 HTTP200·빌드 SHA-256 일치. 안정 주소 편집기 콘솔 error0/warn0. Playwright Chromium 검수이며 Firefox/Safari·실기기는 미검수.
 - 이전 배포(`f936849f`, [e2a1aea8](https://e2a1aea8.railsketch.pages.dev)): #88·#91·#92. 그 전(`fb5c6419`, [18fbb6b1](https://18fbb6b1.railsketch.pages.dev)): #77·#79·#82·#84·#86.
 
 ## 최근 머지
+- #98 종점 배지 두 줄 정렬과 노선도 문법 수치를 나무위키 실측에 맞춤 (Closes #97), 병합 `d4df63cc`. 배지 여러 줄을 공통 기준선 묶음으로 원 중심에 정렬, 선0.39F·일반역0.27F·환승역0.37F·막대 폭/간격0.285F·번호1.15F·이름0.74F·배지0.70F, 막대는 각진 끝·단일 노선도 양쪽1.46F 대칭(여러 막대가 역명에 닿으면 그 직전에서 자름), 전체망 막대0.22F. #83 골든 의도 갱신. 근거 조사 비공개 조사 문서 `railsketch-diagram-reference-2026-11-06.md`(career-hub#69). 독립 리뷰 에이전트는 사용량 한도로 실행되지 못해 직접 검토로 대신함(P1/P2 0).
+- #96 지도 카드 기준망 회색 단색 (Closes #95), 병합 `fd407d60`. 반투명 노선색·기존 역 원 대신 테마 회색(#949ba6/#7f8797) 불투명 선, 차선 오프셋 제거. 검수 중 후속 브랜치를 main에서 갈라 기존 역 원이 다시 보인 일이 있어, 두 PR을 쌓아 함께 검수했다.
+- 다음: #99 1호선형 분기·구간/직결 운행계통(저장 형식 A/B 결정 필요), 환승 많은 전체망 생성 실패 재현(사용자 시나리오 JSON 필요 — 고정 진단 시나리오는 생성됨), #81 성능.
 - #94 노선도 4단계 (Closes #93), 병합 `c127c0c9`. 지도 PNG 카드: 환승·기존 역 연결은 흰 원+검은 테(다크는 바깥 흰 테), 일반역 흰 원+노선색 테, 역명 노선도 회색·500/700. 내보내기 범위 `전체망에서 선택 노선 강조`: 전체망 배치에서 다른 노선을 회색으로 낮추고 선택 노선만 강조(범례 없음). 단일 노선도 고정 기준 유지. 독립 리뷰 P2 1·P3 3 수정(`d1d9e3b1`).
 - 저장소 정리(2026-11-06): 병합 완료 로컬 브랜치 11개·원격 브랜치 43개 삭제(원격 끝 커밋 = 병합 PR head 확인), 원격 재구성 이전 `frontend/83-minimum-transfer`는 로컬 태그 `archive/pre-reset-frontend-83-minimum-transfer`로 보관, `delete_branch_on_merge` 켬. 남은 브랜치는 열린 PR #75(`frontend/73-express-comparison`)뿐.
 - #92 가까운 기존 역 제안 (Closes #90), 병합 `f936849f`. 미연결·비환승 선택 역에 3km 이내 최근접 기존 역·거리·노선과 명시 `연결` 버튼(자동 연결 없음). 독립 리뷰 P2 2 수정(`3c2a42a1`, 가상 환승역 제외·동점 테스트), #91과 InspectorPanel 충돌 해결(`d90737ac`).
