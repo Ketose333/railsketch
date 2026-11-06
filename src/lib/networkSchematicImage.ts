@@ -1,15 +1,32 @@
-import { contrastTextColor } from './colorContrast'
+import { contrastRatio } from './colorContrast'
 import type { NetworkSchematicLayout } from './networkSchematic'
-import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
-import { badgeTextPosition, drawSchematicLegend, drawSchematicStation, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
+import { CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
+import { drawSchematicLegend, drawSchematicStation, drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
+import type { Point } from './diagramGrammar'
 import type { Theme } from './theme'
-import { stationTextPosition } from './textLayout'
-import { networkCorners, traceNetworkEdge } from './networkSchematicCurves'
 
-/** 하나의 공유 환승 노드에 모든 소속 경로를 연결한다. 겹치는 선은 나란히 그리며 교차점에 역을 만들지 않는다. */
+/** 0/45/90° 꺾은선의 모서리를 접선 길이 corner 의 2차 곡선으로 둥글게 잇는다. 곧게 이어지는 점은 그대로 지난다. */
+export function traceNetworkLine(ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo' | 'quadraticCurveTo'>, points: readonly Point[], corner: number) {
+  ctx.beginPath()
+  ctx.moveTo(points[0].x, points[0].y)
+  for (let i = 1; i < points.length - 1; i++) {
+    const previous = points[i - 1], vertex = points[i], next = points[i + 1]
+    const before = Math.hypot(vertex.x - previous.x, vertex.y - previous.y), after = Math.hypot(next.x - vertex.x, next.y - vertex.y)
+    const a = { x: (vertex.x - previous.x) / (before || 1), y: (vertex.y - previous.y) / (before || 1) }, b = { x: (next.x - vertex.x) / (after || 1), y: (next.y - vertex.y) / (after || 1) }
+    const turn = Math.abs(a.x * b.y - a.y * b.x)
+    const t = turn < 1e-6 ? 0 : Math.max(0, Math.min(corner, before / 2, after / 2))
+    if (!t) { ctx.lineTo(vertex.x, vertex.y); continue }
+    ctx.lineTo(vertex.x - a.x * t, vertex.y - a.y * t)
+    ctx.quadraticCurveTo(vertex.x, vertex.y, vertex.x + b.x * t, vertex.y + b.y * t)
+  }
+  const last = points[points.length - 1]
+  ctx.lineTo(last.x, last.y)
+}
+
+/** 단일 노선도와 같은 겹침 순서: 노선(평행선) → 종점 배지 → 환승 막대 → 역 기호 → 역명·환승 노선명. */
 export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: NetworkSchematicLayout, legend: PlacedLegend[]) {
   drawRouteCard(ctx, card, info, theme, null, { attribution: SCHEMATIC_ATTRIBUTION, legend })
-  const colors = CARD_THEME[theme], { nodes, paths, edges, fontSize, badgeSize, radius, normalRadius } = diagram
+  const colors = CARD_THEME[theme], { nodes, lines, fontSize, lineWidth, markWidth, corner } = diagram
   drawSchematicLegend(ctx, diagram.legend, theme, fontSize, colors.muted)
   ctx.save()
   ctx.beginPath()
@@ -17,64 +34,29 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
   ctx.clip()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  const corners = networkCorners(diagram)
-  // 사용자가 고른 밝거나 어두운 색을 그대로 남기고 얇은 외곽만 보호한다.
-  for (const [index, edge] of edges.entries()) {
+  ctx.setLineDash([])
+  // 배경과 구분이 어려운 노선색만 얇은 외곽으로 보호한다.
+  const faint = (color: string) => contrastRatio(color, colors.mapFallback) < 1.5
+  for (const line of lines) if (faint(line.color)) {
+    traceNetworkLine(ctx, line.points, corner)
     ctx.strokeStyle = schematicRouteCasing(theme)
-    ctx.lineWidth = edge.lineWidth + 1.5
-    traceNetworkEdge(ctx, edge, corners[index])
+    ctx.lineWidth = lineWidth + 1.5
     ctx.stroke()
   }
-  for (const [index, edge] of edges.entries()) {
-    ctx.strokeStyle = edge.color
-    ctx.lineWidth = edge.lineWidth
-    traceNetworkEdge(ctx, edge, corners[index])
+  for (const line of lines) {
+    traceNetworkLine(ctx, line.points, corner)
+    ctx.strokeStyle = line.color
+    ctx.lineWidth = lineWidth
     ctx.stroke()
   }
+  for (const terminal of diagram.terminals) drawTerminalBadge(ctx, terminal, terminal.color, theme, faint(terminal.color))
+  for (const node of nodes) drawTransferMarks(ctx, node.marks, markWidth, theme)
+  for (const node of nodes) drawSchematicStation(ctx, node, node.symbolRadius, node.color, node.linked, theme)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
   for (const node of nodes) {
-    const linked = node.routeIds.length > 1 || node.stations.some(station => station.connectsToStationId)
-    const symbolRadius = linked ? radius : normalRadius
-    drawSchematicStation(ctx, node, symbolRadius, paths.find(path => path.id === node.routeIds[0])!.color, linked, theme)
-    if (node.routeIds.length > 1) {
-      node.routeIds.forEach((id, index) => {
-        ctx.beginPath()
-        ctx.arc(node.x, node.y, radius + Math.max(2, radius * .2), index / node.routeIds.length * Math.PI * 2, (index + 1) / node.routeIds.length * Math.PI * 2)
-        ctx.strokeStyle = paths.find(path => path.id === id)!.color
-        ctx.lineWidth = Math.max(2, radius * .3)
-        ctx.stroke()
-      })
-    }
-    ctx.fillStyle = colors.mapFallback
-    ctx.fillRect(node.label.x - 3, node.label.y - 2, node.label.width + 6, node.label.height + 4)
-    ctx.fillStyle = colors.text
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'alphabetic'
-    ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
-    const position = stationTextPosition(ctx, node.name, node.label, node, fontSize)
-    ctx.fillText(node.name, position.x, position.y)
-    for (const badge of node.badges) {
-      const { box } = badge
-      ctx.save()
-      ctx.setLineDash(badge.dashed ? [4, 3] : [])
-      ctx.fillStyle = badge.filled ? badge.color : colors.mapFallback
-      ctx.strokeStyle = badge.color
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      if (badge.shape === 'circle') ctx.arc(box.x + box.width / 2, box.y + box.height / 2, box.width / 2, 0, Math.PI * 2)
-      else ctx.roundRect(box.x, box.y, box.width, box.height, box.height / 2)
-      ctx.fill()
-      ctx.stroke()
-      ctx.setLineDash([])
-      ctx.fillStyle = badge.filled ? contrastTextColor(badge.color) : colors.text
-      ctx.font = `700 ${badgeSize}px ${CARD_FONTS.body}`
-      ctx.textBaseline = 'alphabetic'
-      badge.lines.forEach((text, index) => {
-        const centerY = box.y + box.height / 2 + (index - (badge.lines.length - 1) / 2) * badge.lineHeight
-        const position = badgeTextPosition(ctx, text, box.x + box.width / 2, centerY, badgeSize)
-        ctx.fillText(text, position.x, position.y)
-      })
-      ctx.restore()
-    }
+    drawStationLabel(ctx, node.label, node.labelLines, node.linked, fontSize, theme, node.labelAlign)
+    drawTransferMarkLabels(ctx, node.markLabels, theme)
   }
   ctx.restore()
 }

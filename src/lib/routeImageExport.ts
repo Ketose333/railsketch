@@ -282,7 +282,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   if (request.mode === 'schematic') {
     const topology = network ? networkTopology(routes) : null
     if (topology) {
-      routes = routes.filter(item => schematicStations(item).length >= 2)
+      routes = routes.filter(item => topology.paths.some(path => path.id === item.id))
       info.stationCount = topology.nodes.length
       info.routeCount = routes.length
       info.excludedStationCount = topology.excludedStations
@@ -292,7 +292,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     const stops = routes.flatMap(item => schematicStations(item))
     // 급행은 같은 물리 노선의 현재 운행 가정만 그린다. 오래된 가정은 재검토 전까지 표시하지 않는다.
     const express = network ? [] : (request.scenario.operationalStudy?.profiles ?? []).filter(profile => profile.routeId === route.id && profile.serviceKind === 'express' && !profileIsStale(profile, route)).map(profile => ({ name: profileLabel(profile), stopStationIds: profileStopIds(profile) }))
-    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => [...transferBadges(stop, request.baseline), ...(network ? [] : virtualTransferBadges(stop, route.id, request.scenario.routes))].flatMap(badge => [badge.text, diagramLineName(badge)])), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS, ...terminalBadgeLines(route.name), ...express.map(item => `~ ${item.name}`), EXPRESS_LOCAL_TEXT, '급행']
+    const texts = [...routes.map(item => item.name), ...stops.map(stop => stop.name), ...stops.flatMap(stop => [...transferBadges(stop, request.baseline), ...(network ? [] : virtualTransferBadges(stop, route.id, request.scenario.routes))].flatMap(badge => [badge.text, diagramLineName(badge)])), SCHEMATIC_ATTRIBUTION, ...SCHEMATIC_LEGEND_TEXTS, ...routes.flatMap(item => terminalBadgeLines(item.name)), ...express.map(item => `~ ${item.name}`), EXPRESS_LOCAL_TEXT, '급행']
     await abortable(loadCardFonts(info, { title: layout.titleSize, body: layout.metaSize, label: layout.labelSize }, texts), signal)
     const measurement = document.createElement('canvas')
     let raster: CardRaster | null = null
