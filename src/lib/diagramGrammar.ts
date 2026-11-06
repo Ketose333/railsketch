@@ -160,12 +160,16 @@ export function schematicMetrics(fontSize: number, expressCount = 0) {
 }
 export type SchematicMetrics = ReturnType<typeof schematicMetrics>
 
-/** 역 중심 기준의 45° 환승 막대. 여러 노선은 막대 방향과 수직으로 나란히 둔다. */
-export function transferMarks(badges: readonly TransferBadge[], m: Pick<SchematicMetrics, 'markSpacing' | 'markLow' | 'markHigh'>): TransferMark[] {
+/** 환승 막대의 노선명 쪽 끝(꼬리) 방향. 단일 노선도는 왼쪽 아래(sw)다. */
+export type MarkTail = 'sw' | 'se' | 'nw' | 'ne'
+export const MARK_TAILS: Record<MarkTail, Point> = { sw: { x: -DIAGONAL, y: DIAGONAL }, se: { x: DIAGONAL, y: DIAGONAL }, nw: { x: -DIAGONAL, y: -DIAGONAL }, ne: { x: DIAGONAL, y: -DIAGONAL } }
+/** 역 중심 기준의 45° 환승 막대. from 은 꼬리(노선명 쪽) 끝이고, 여러 노선은 막대 방향과 수직으로 나란히 둔다. */
+export function transferMarks(badges: readonly TransferBadge[], m: Pick<SchematicMetrics, 'markSpacing' | 'markLow' | 'markHigh'>, tail: MarkTail = 'sw'): TransferMark[] {
+  const t = MARK_TAILS[tail]
   return badges.map((badge, k) => {
     const shift = (k - (badges.length - 1) / 2) * m.markSpacing
-    const base = { x: shift * DIAGONAL, y: shift * DIAGONAL }
-    return { ...badge, from: { x: base.x - m.markLow * DIAGONAL, y: base.y + m.markLow * DIAGONAL }, to: { x: base.x + m.markHigh * DIAGONAL, y: base.y - m.markHigh * DIAGONAL } }
+    const base = { x: shift * t.y, y: shift * -t.x }
+    return { ...badge, from: { x: base.x + m.markLow * t.x, y: base.y + m.markLow * t.y }, to: { x: base.x - m.markHigh * t.x, y: base.y - m.markHigh * t.y } }
   })
 }
 
@@ -185,12 +189,12 @@ export const transferMarkRowsHeight = (rows: readonly TransferMarkRow[]) => rows
 export const transferMarkRowWidth = (row: TransferMarkRow, fontSize: number) => row.items.reduce((sum, item) => sum + item.width, 0) + (row.items.length - 1) * fontSize * .22
 export const transferMarkRowsWidth = (rows: readonly TransferMarkRow[], fontSize: number) => rows.reduce((width, row) => Math.max(width, transferMarkRowWidth(row, fontSize)), 0)
 
-/** 노선명 묶음을 오른쪽 끝(right)에 맞추고 top 에서 아래로 쌓는다. */
-export function placeTransferMarkRows(rows: readonly TransferMarkRow[], right: number, top: number, fontSize: number): SchematicText[] {
+/** 노선명 묶음을 edge 에 맞추고(기본은 오른쪽 끝, align 'left' 면 왼쪽 끝) top 에서 아래로 쌓는다. */
+export function placeTransferMarkRows(rows: readonly TransferMarkRow[], edge: number, top: number, fontSize: number, align: 'left' | 'right' = 'right'): SchematicText[] {
   const texts: SchematicText[] = []
   for (const row of rows) {
     const rowHeight = row.size * 1.15
-    let left = right - transferMarkRowWidth(row, fontSize)
+    let left = align === 'left' ? edge : edge - transferMarkRowWidth(row, fontSize)
     for (const item of row.items) {
       texts.push({ text: item.text, color: item.color, size: row.size, box: { x: left, y: top + (rowHeight - row.size) / 2, width: item.width, height: row.size } })
       left += item.width + fontSize * .22
