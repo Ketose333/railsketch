@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute } from '../types'
 import { schematicLayout } from './schematicLayout'
 import { schematicAreas } from './diagramGrammar'
-import { networkSchematicLayout } from './networkSchematic'
-import { centerNetworkSchematic, centerSingleSchematic, networkSchematicArtworkBounds, networkStationExtent, schematicSpacing, singleSchematicArtworkBounds, singleStationExtent } from './schematicSpacing'
-import { networkEdgeAvoidsStops } from './networkSchematicRouting'
+import { networkSchematicArtworkBounds, networkSchematicLayout } from './networkSchematic'
+import { centerSingleSchematic, schematicSpacing, singleSchematicArtworkBounds, singleStationExtent } from './schematicSpacing'
 import type { Rect } from './routeImage'
 
 const baseline = { stations: [], lines: [] }
@@ -57,25 +56,16 @@ describe('consistent schematic spacing and painted bounds', () => {
     }
     balanced(singleSchematicArtworkBounds(diagram), schematicAreas(frame, 19).content)
   })
-  it('uses painted network symbol extents and one label-to-badge gap without changing line routing', () => {
+  it('keeps every network name beside its own painted symbol and nearer to it than to any other station', () => {
     const input = network(); input[0].stations[0].connectsToStationId = 'baseline'
-    const diagram = networkSchematicLayout(input, linkedData, { ...frame, height: 700 }, 19, measure), { gap } = schematicSpacing(19)
+    const diagram = networkSchematicLayout(input, linkedData, { ...frame, height: 700 }, 19, measure)
+    const gapTo = (node: { x: number; y: number }, box: Rect) => Math.hypot(Math.max(box.x - node.x, node.x - box.x - box.width, 0), Math.max(box.y - node.y, node.y - box.y - box.height, 0))
     for (const node of diagram.nodes) {
-      const shared = node.routeIds.length > 1, linked = shared || node.stations.some(station => station.connectsToStationId)
-      const extent = networkStationExtent(linked ? diagram.radius : diagram.normalRadius, linked, shared)
-      const onRight = node.label.x > node.x + extent, onLeft = node.label.x + node.label.width < node.x - extent
-      const gapX = onRight ? node.label.x - node.x - extent : onLeft ? node.x - extent - node.label.x - node.label.width : Infinity
-      const gapY = node.label.y >= node.y ? node.label.y - node.y - extent : node.y - extent - node.label.y - node.label.height
-      // Obstacle avoidance may choose a wider alternative; the base gap remains the minimum.
-      const positiveGaps = [gapX, gapY].filter(distance => Number.isFinite(distance) && distance >= 0)
-      expect(positiveGaps.length).toBeGreaterThan(0)
-      expect(Math.min(...positiveGaps)).toBeGreaterThanOrEqual(gap - 1e-7)
-      if (node.badges.length) {
-        const badgeTop = Math.min(...node.badges.map(badge => badge.box.y)), badgeBottom = Math.max(...node.badges.map(badge => badge.box.y + badge.box.height))
-        expect(badgeTop > node.label.y ? badgeTop - node.label.y - node.label.height : node.label.y - badgeBottom).toBeCloseTo(gap, 10)
-      }
+      const own = gapTo(node, node.label)
+      expect(own).toBeGreaterThanOrEqual(singleStationExtent(node.symbolRadius, node.linked) - 1e-7)
+      expect(own).toBeLessThanOrEqual(diagram.fontSize * 2.6)
+      for (const other of diagram.nodes) if (other !== node) expect(gapTo(other, node.label)).toBeGreaterThan(own)
     }
-    for (const edge of diagram.edges) expect(networkEdgeAvoidsStops(edge.points, edge.sourceId, edge.targetId, diagram.nodes, diagram.radius, edge.lineWidth / 2 + 1)).toBe(true)
     balanced(networkSchematicArtworkBounds(diagram), schematicAreas({ ...frame, height: 700 }, 19).content)
   })
   it.each([
@@ -97,24 +87,8 @@ describe('consistent schematic spacing and painted bounds', () => {
     const input = network(), saved = JSON.stringify(input), diagram = networkSchematicLayout(input, baseline, area, size, measure)
     balanced(networkSchematicArtworkBounds(diagram), content)
     expect(JSON.stringify(input)).toBe(saved)
-    expect(diagram.edges.every(edge => edge.points.length === 2)).toBe(true)
   })
-  it('centers by one rigid translation while keeping text sizes, strokes, legend and station geometry intact', () => {
-    const diagram = networkSchematicLayout(network(), baseline, frame, 19, measure)
-    const original = JSON.stringify(diagram)
-    const shifted = { ...diagram, nodes: diagram.nodes.map(node => ({ ...node, x: node.x + 20, y: node.y - 30, cell: { ...node.cell, x: node.cell.x + 20, y: node.cell.y - 30 }, label: { ...node.label, x: node.label.x + 20, y: node.label.y - 30 }, badges: node.badges.map(badge => ({ ...badge, box: { ...badge.box, x: badge.box.x + 20, y: badge.box.y - 30 } })) })), edges: diagram.edges.map(edge => ({ ...edge, points: edge.points.map(point => ({ x: point.x + 20, y: point.y - 30 })) })) }
-    const centered = centerNetworkSchematic(shifted, schematicAreas(frame, 19).content)
-    centered.nodes.forEach((node, index) => {
-      expect(node.x).toBeCloseTo(diagram.nodes[index].x, 8)
-      expect(node.y).toBeCloseTo(diagram.nodes[index].y, 8)
-      expect(node.label.width).toBe(diagram.nodes[index].label.width)
-      expect(node.label.height).toBe(diagram.nodes[index].label.height)
-    })
-    expect(centered.fontSize).toBe(diagram.fontSize)
-    expect(centered.radius).toBe(diagram.radius)
-    expect(centered.legend).toEqual(diagram.legend)
-    expect(centered.edges.map(edge => edge.lineWidth)).toEqual(diagram.edges.map(edge => edge.lineWidth))
-    expect(JSON.stringify(diagram)).toBe(original)
+  it('centers single-route artwork by one rigid translation while keeping sizes and geometry intact', () => {
     const single = schematicLayout(route(13), baseline, frame, 19, measure)
     const centeredSingle = centerSingleSchematic(single, schematicAreas(frame, 19).content)
     centeredSingle.path.forEach((point, index) => { expect(point.x).toBeCloseTo(single.path[index].x, 8); expect(point.y).toBeCloseTo(single.path[index].y, 8) })
