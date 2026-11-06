@@ -1,7 +1,7 @@
 import { contrastTextColor } from './colorContrast'
 import type { NetworkSchematicLayout } from './networkSchematic'
 import { CARD_FONTS, CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
-import { badgeTextPosition, drawSchematicLegend, drawSchematicStation, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { badgeTextPosition, drawSchematicLegend, drawSchematicStation, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
 import type { Theme } from './theme'
 import { stationTextPosition } from './textLayout'
 import { networkCorners, traceNetworkEdge } from './networkSchematicCurves'

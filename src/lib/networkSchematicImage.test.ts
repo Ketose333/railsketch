@@ -4,7 +4,7 @@ import { cardLayout, cardLegendLayout, type CardInfo } from './routeImage'
 import { networkSchematicLayout } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { networkSegmentCircleDistance } from './networkSchematicRouting'
-import { schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
 import { stationTextPosition } from './textLayout'
 
 function recorder() {

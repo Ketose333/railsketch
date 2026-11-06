@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { exportRouteImage } from './routeImageExport'
 import type { ExportRequest } from './routeImageExport'
-import { drawSchematicCard, SCHEMATIC_ATTRIBUTION } from './schematicImage'
+import { drawSchematicCard } from './schematicImage'
+import { SCHEMATIC_ATTRIBUTION } from './diagramDraw'
 
 vi.mock('./schematicImage', async importOriginal => ({ ...await importOriginal<typeof import('./schematicImage')>(), drawSchematicCard: vi.fn() }))
 vi.mock('./svgFonts', () => ({ embedSvgFonts: vi.fn(async () => []) }))

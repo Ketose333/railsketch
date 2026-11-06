@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute } from '../types'
-import { schematicAreas, schematicLayout } from './schematicLayout'
+import { schematicLayout } from './schematicLayout'
+import { schematicAreas } from './diagramGrammar'
 import { networkSchematicLayout } from './networkSchematic'
 import { centerNetworkSchematic, centerSingleSchematic, networkSchematicArtworkBounds, networkStationExtent, schematicSpacing, singleSchematicArtworkBounds, singleStationExtent } from './schematicSpacing'
 import { networkEdgeAvoidsStops } from './networkSchematicRouting'
