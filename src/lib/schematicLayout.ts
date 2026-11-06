@@ -1,6 +1,12 @@
 import type { ScenarioRoute, ScenarioStation } from '../types'
 import type { Baseline } from './baseline'
 import type { Rect } from './routeImage'
+import { centerSingleSchematic, singleSchematicArtworkBounds } from './schematicSpacing'
+import {
+  EXPRESS_COLORS, EXPRESS_LOCAL_TEXT, exportedServiceLines, isOwnFamilyRoute, offsetSchematicPath, placeTransferMarkRows, routeDiagramName, schematicAreas, schematicMetrics, schematicStations,
+  stationLabelLines, stationTransferBadges, terminalBadgeLines, transferMarkRows, transferMarkRowsHeight, transferMarkRowsWidth, transferMarks,
+  type DiagramMeasure, type Point, type SchematicText, type TransferMark,
+} from './diagramGrammar'
 
 export type SchematicStop = { station: ScenarioStation; x: number; y: number; linked: boolean; label: Rect; labelLines: string[]; marks: TransferMark[]; markLabels: SchematicText[] }
 /** 같은 물리 노선 위의 급행 정차 패턴. 그림 표시용이며 운행 가정 자체는 바꾸지 않는다. */
@@ -14,6 +20,7 @@ export type SchematicLayout = { stops: SchematicStop[]; excluded: number; column
  * 세로 열로 내려갔다 올라오는 단일 노선도. 역명은 오른쪽, 환승 표식은 왼쪽 45° 막대와 노선색 이름,
  * 급행은 진행 방향 오른쪽의 가는 평행선과 정차역 원으로 그린다. 그림 좌표는 실제 좌표·운행 자료를 바꾸지 않는다.
  */
+export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, 'stations' | 'lines'>, area: Rect, fontSize: number, measure: DiagramMeasure, express: readonly ExpressService[] = [], routes: readonly ScenarioRoute[] = []): SchematicLayout {
   const { content, legend } = schematicAreas(area, fontSize)
   const stations = schematicStations(route)
   if (stations.length < 2) throw Error('노선도는 선에 붙은 정차역이 2개 이상 있어야 만들 수 있습니다.')
@@ -30,6 +37,8 @@ export type SchematicLayout = { stops: SchematicStop[]; excluded: number; column
   // 노선도에는 입력 순서대로 최대 4개 계통만 그린다. 나머지 운행 가정은 저장 자료에 그대로 남는다.
   services.splice(4)
   const m = schematicMetrics(fontSize, services.length), F = fontSize, outer = m.expressOffsets.at(-1) ?? 0
+  const exportedServices = exportedServiceLines(stations, baseline)
+  const names = stations.map(station => station.name.trim() || '이름 없는 역'), ownName = routeDiagramName(route)
   const nameLines = names.map(stationLabelLines), wrappedHeight = Math.ceil(F * 2.3)
   const expressTexts = services.map(service => `${names[service.stops[0]]}~${names[service.stops.at(-1)!]} ${service.name}`)
   const expressNotes = new Map<number, { k: number; text: string }[]>()
@@ -40,8 +49,12 @@ export type SchematicLayout = { stops: SchematicStop[]; excluded: number; column
     if (joinStart) note(first, k, EXPRESS_LOCAL_TEXT)
     if (joinEnd) note(final, k, EXPRESS_LOCAL_TEXT)
   })
+  const transfer = { routeId: route.id, ownName, ownFamily: isOwnFamilyRoute(stations, ownName, baseline, exportedServices), baseline, exportedServices, routes }
   const prepared = stations.map((station, index) => {
     const linked = !!station.connectsToStationId || !!station.interchangeId
+    const badges = stationTransferBadges(station, transfer)
+    const marks = transferMarks(badges, m), rows = transferMarkRows(badges, m, measure)
+    const blockHeight = transferMarkRowsHeight(rows)
     const notes = expressNotes.get(index) ?? []
     const expressWidth = notes.reduce((width, item) => Math.max(width, Math.ceil(measure(item.text, m.expressLabelSize, 700))), 0)
     const width = Math.max(...nameLines[index].map(line => Math.ceil(measure(line, F, linked ? 700 : 500))))
@@ -50,6 +63,7 @@ export type SchematicLayout = { stops: SchematicStop[]; excluded: number; column
   type Prepared = typeof prepared[number]
   const markRight = (stop: Prepared) => Math.min(...stop.marks.map(mark => mark.from.x - m.markWidth / 2), services.length ? -(outer + m.expressRadius + F * .2) : Infinity) - F * .18
   const markBottom = (stop: Prepared) => Math.max(...stop.marks.map(mark => mark.from.y))
+  const markBlockLeft = (stop: Prepared) => markRight(stop) - transferMarkRowsWidth(stop.rows, F)
   // 레퍼런스처럼 노선 번호·이름 묶음의 아래 끝을 막대 아래쪽 끝 바로 밑에 맞춘다. 묶음은 위로 쌓인다.
   const blockBottom = (stop: Prepared) => markBottom(stop) + F * 1.05
   const needStep = Math.max(m.stepMin, m.labelHeight + F * .6, ...prepared.map(stop => Math.max(stop.blockHeight, stop.lines.length > 1 ? wrappedHeight : 0) + F * .25),
@@ -91,6 +105,7 @@ export type SchematicLayout = { stops: SchematicStop[]; excluded: number; column
       const { x, y } = point(index), offset = labelOffset(columnOf(index))
       const height = stop.lines.length > 1 ? wrappedHeight : m.labelHeight
       const label = { x: x + offset, y: y - height / 2, width: stop.width, height }
+      const markLabels = stop.rows.length ? placeTransferMarkRows(stop.rows, x + markRight(stop), y + blockBottom(stop) - stop.blockHeight, F) : []
       return { station: stop.station, x, y, linked: stop.linked, label, labelLines: stop.lines, marks, markLabels }
     })
     const direction = (index: number): Point => ({ x: 0, y: down(columnOf(index)) ? 1 : -1 })

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute } from '../types'
+import { schematicLayout } from './schematicLayout'
+import { schematicAreas } from './diagramGrammar'
 import type { Rect } from './routeImage'
 
 const baseline = { stations: [], lines: [] }

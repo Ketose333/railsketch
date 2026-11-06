@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { exportRouteImage } from './routeImageExport'
 import type { ExportRequest } from './routeImageExport'
+import { drawSchematicCard } from './schematicImage'
+import { SCHEMATIC_ATTRIBUTION } from './diagramDraw'
 
 vi.mock('./schematicImage', async importOriginal => ({ ...await importOriginal<typeof import('./schematicImage')>(), drawSchematicCard: vi.fn() }))
 vi.mock('./svgFonts', () => ({ embedSvgFonts: vi.fn(async () => []) }))
@@ -46,5 +48,23 @@ describe('schematic PNG export', () => {
     expect(request.scenario.routes[0].stations[0].connectsToStationId).toBe('kr15041487-korail-gyeongui-jungang-main-용산')
     expect(SCHEMATIC_ATTRIBUTION).toContain('© OpenStreetMap contributors')
     expect(SCHEMATIC_ATTRIBUTION).not.toMatch(/completeness|draft/)
+  })
+})
+
+describe('schematic export virtual interchanges', () => {
+  it('passes the other scenario routes to the single-route diagram', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(Error('타일 요청 금지'))
+    const ctx = { font: '', setTransform: vi.fn(), drawImage: vi.fn(), measureText: (text: string) => ({ width: [...text].length * 12 }) }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['PNG'], { type: 'image/png' })))
+    const line = (id: string, name: string, color: string) => ({ id, name, color, geometry: { type: 'LineString' as const, coordinates: [[127, 37], [128, 38]] as [number, number][] }, stations: [
+      { id: `${id}1`, name: `${name} 첫 역`, coordinate: [127, 37] as [number, number], along: { segment: 0, t: 0 }, interchangeId: 'x1' },
+      { id: `${id}2`, name: `${name} 끝 역`, coordinate: [128, 38] as [number, number], along: { segment: 0, t: 1 } },
+    ] })
+    const request: ExportRequest = { mode: 'schematic', preset: 'x', viewport: { width: 1366, height: 768 }, includeBaseline: false, includeScenarioName: true, soloLineId: 'hidden', theme: 'light', visible: { operating: false, construction: false, approved: false, basic_plan: false, network_plan: false, concept: false }, baseline: { coverage: null, lines: [], stations: [], tracks: [], error: null },
+      scenario: { schemaVersion: 1, id: 's', name: '시나리오', updatedAt: '', dataVersion: '', routes: [line('a', '가', '#0b8f6a'), line('b', '나선', '#c2185b')] } }
+    await exportRouteImage(request)
+    const diagram = vi.mocked(drawSchematicCard).mock.calls.at(-1)![4]
+    expect(diagram.stops[0].marks.map(mark => [mark.text, mark.color])).toEqual([['나선', '#c2185b']])
   })
 })

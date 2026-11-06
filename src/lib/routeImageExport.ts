@@ -2,7 +2,10 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import type { Baseline } from './baseline'
 import { cardLayout, cardLegendLayout, CARD_FONTS, drawRouteCard, exportScopeBlockReason, exportScopeBounds, exportScopeRoutes, MAP_ATTRIBUTION, presetSize, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, type CardInfo, type ExportFormat, type ExportMode, type ExportScope, type PlacedLegend, type PresetId, type Size } from './routeImage'
+import { schematicLayout } from './schematicLayout'
+import { diagramLineName, EXPRESS_LOCAL_TEXT, schematicStations, terminalBadgeLines, transferBadges, virtualTransferBadges } from './diagramGrammar'
 import { profileIsStale, profileLabel, profileStopIds } from './operationsAnalysis'
+import { drawSchematicCard } from './schematicImage'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { textFreeStyle, type StationNameMode } from './editorView'
@@ -279,6 +282,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
         ctx.font = `${weight} ${fontSize}px ${CARD_FONTS.body}`
         return ctx.measureText(text).width
       }
+      else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure, express, request.scenario.routes))
       const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
       const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
       releaseCardCanvas(measurement)

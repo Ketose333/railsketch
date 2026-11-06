@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { drawSchematicCard } from './schematicImage'
+import { badgeTextPosition, drawSchematicLegend, SCHEMATIC_ATTRIBUTION, schematicMarkColor } from './diagramDraw'
 import { contrastRatio } from './colorContrast'
 import { schematicLayout } from './schematicLayout'
 import { cardLayout } from './routeImage'
