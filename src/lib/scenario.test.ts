@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { createEmptyRoute, parseScenario, routeColor } from './scenario'
 import type { Scenario } from '../types'
 
-const make = (): Scenario => ({ schemaVersion: 1, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
+const make = (): Scenario => ({ schemaVersion: 2, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
 
 it('round-trips a valid scenario', () => {
   const data = make()
@@ -70,4 +70,60 @@ it('strips unknown fields', () => {
   expect(result.routes[0].extra).toBeUndefined()
   expect(result.routes[0].stations[0].junk).toBeUndefined()
   expect(result.routes[0].stations[0]).not.toHaveProperty('connectsToStationId')
+})
+
+// #99 노선 분기(형식 2). 본선 A–B–C, B에서 긴 분기 B–D–E, D에서 지선 D–F(1호선 구로·병점형 트리).
+const on = (id: string, name: string, coordinate: [number, number], segment: number, t: number) => ({ id, name, coordinate, along: { segment, t } })
+const branched = (): Scenario => ({
+  schemaVersion: 2, id: 'b1', name: '분기', updatedAt: '2026-11-07T00:00:00.000Z', dataVersion: 'x',
+  routes: [{
+    id: 'r', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37], [127.02, 37]] },
+    stations: [on('a', 'A', [127, 37], 0, 0), on('b', 'B', [127.01, 37], 1, 0), on('c', 'C', [127.02, 37], 1, 1)],
+    branches: [
+      { id: 'long', name: '경인선', fromStationId: 'b', geometry: { type: 'LineString', coordinates: [[127.01, 37], [127.01, 37.01], [127.01, 37.02]] }, stations: [on('d', 'D', [127.01, 37.01], 0, 1), on('e', 'E', [127.01, 37.02], 1, 1)] },
+      { id: 'spur', fromStationId: 'd', geometry: { type: 'LineString', coordinates: [[127.01, 37.01], [127.02, 37.01]] }, stations: [on('f', 'F', [127.02, 37.01], 0, 1)] },
+    ],
+  }],
+})
+
+it('round-trips a branched route tree in schema 2 and reads schema 1 files as unbranched schema 2 (#99)', () => {
+  const data = branched()
+  expect(parseScenario(JSON.parse(JSON.stringify(data)))).toEqual(data)
+  expect(JSON.stringify(parseScenario(JSON.parse(JSON.stringify(data))))).toBe(JSON.stringify(data))
+  const legacy = { ...make(), schemaVersion: 1 }
+  const read = parseScenario(structuredClone(legacy))
+  expect(read.schemaVersion).toBe(2)
+  expect(read.routes[0]).not.toHaveProperty('branches')
+  expect(read).toEqual({ ...legacy, schemaVersion: 2 })
+  // 빈 분기 배열은 저장하지 않는다.
+  const empty = branched(); empty.routes[0].branches = []
+  expect(parseScenario(empty).routes[0]).not.toHaveProperty('branches')
+})
+
+it('rejects invalid branch trees with explicit messages (#99)', () => {
+  const cases: [string, (s: Scenario) => void, RegExp][] = [
+    ['branches in schema 1', s => { (s as { schemaVersion: number }).schemaVersion = 1 }, /형식 2에서만/],
+    ['unknown junction', s => { s.routes[0].branches![0].fromStationId = 'zz' }, /선 위 역에서 시작/],
+    ['off-line junction', s => { delete s.routes[0].stations[1].along }, /선 위 역에서 시작/],
+    ['junction from a later branch', s => { s.routes[0].branches!.reverse() }, /선 위 역에서 시작/],
+    ['first point away from the junction', s => { s.routes[0].branches![0].geometry.coordinates[0] = [127.011, 37] }, /첫 점이 분기역/],
+    ['station id reused across sections', s => { s.routes[0].branches![1].stations[0].id = 'a' }, /중복된 역 ID/],
+    ['duplicate branch id', s => { s.routes[0].branches![1].id = 'long' }, /중복된 분기 ID/],
+    ['too many branches', s => { s.routes[0].branches = Array.from({ length: 9 }, (_, k) => ({ ...structuredClone(s.routes[0].branches![1]), id: `x${k}`, fromStationId: 'b', geometry: { type: 'LineString', coordinates: [[127.01, 37], [127.02, 37.01]] }, stations: [] })) }, /8개까지/],
+    ['virtual interchange on a branch station', s => { s.routes[0].branches![0].stations[0].interchangeId = 'g' }, /환승 연결할 수 없습니다/],
+    ['branch along mismatch', s => { s.routes[0].branches![0].stations[0].along = { segment: 0, t: 0.5 } }, /선 위 위치와 역 좌표/],
+    ['single-point branch', s => { s.routes[0].branches![1].geometry.coordinates = [[127.01, 37.01]] }, /분기 형식/],
+  ]
+  for (const [label, mutate, message] of cases) {
+    const s = branched(); mutate(s)
+    expect(() => parseScenario(JSON.parse(JSON.stringify(s))), label).toThrow(message)
+  }
+})
+
+it('counts branch points toward the per-route alignment limit (#99)', () => {
+  const s = branched()
+  const many = Array.from({ length: 1995 }, (_, k): [number, number] => [127.02 + k * 1e-5, 37.01])
+  s.routes[0].branches![1].geometry.coordinates = [[127.01, 37.01], ...many]
+  s.routes[0].branches![1].stations = []
+  expect(() => parseScenario(JSON.parse(JSON.stringify(s)))).toThrow(/분기를 합친 노선 하나의 선형 점/)
 })

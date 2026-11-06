@@ -109,7 +109,7 @@
 
 ## 사용자 시나리오 파일
 
-JSON 객체 `{schemaVersion:1, id, name, updatedAt, dataVersion, routes:[...]}`. 각 가상 노선은 `{id, name, geometry:GeoJSON LineString, stations:[...]}`을 갖고, 역은 `{id, name, coordinate:[longitude,latitude], connectsToStationId?:string, along?:{segment:number, t:number}}`을 갖는다. 선택 필드 `along`의 의미와 검증은 아래 "가상 노선 정차역 선형 연동 계약 (#68)"을 따른다. 원본 기준망과 사용자 시나리오는 분리한다. 가져오기 시 스키마·좌표 범위·배열 크기를 검증하고 잘못된 파일은 저장하지 않는다.
+JSON 객체 `{schemaVersion:2, id, name, updatedAt, dataVersion, routes:[...]}`(형식 1 파일도 분기 없는 형식 2로 읽는다, 아래 #108 절). 각 가상 노선은 `{id, name, geometry:GeoJSON LineString, stations:[...]}`을 갖고, 역은 `{id, name, coordinate:[longitude,latitude], connectsToStationId?:string, along?:{segment:number, t:number}}`을 갖는다. 선택 필드 `along`의 의미와 검증은 아래 "가상 노선 정차역 선형 연동 계약 (#68)"을 따른다. 원본 기준망과 사용자 시나리오는 분리한다. 가져오기 시 스키마·좌표 범위·배열 크기를 검증하고 잘못된 파일은 저장하지 않는다.
 
 ## 경고 계약
 
@@ -510,4 +510,13 @@ OpenFreeMap dark/positron 스타일은 기존 `transformMapStyle` 경로에서 �
 - **지도 중앙 역 추가 제거**: #85의 `지도 중앙에 역 추가` 버튼과 십자표를 없앴다. 역은 지도 클릭으로 추가한다(선·앵커 근처면 붙는 규칙은 그대로). #85 절의 해당 항목은 이 절로 대체한다.
 - **편집 안내**: 선 그리기·역 추가 도구의 지도 아래 안내(`빈 곳: 선 이어 그리기 · 선 위: 앵커 추가`, `역 추가 · 앵커 근처에서는 정확히 붙습니다`)를 없애고, 환승 연결 도구의 선택 안내만 남긴다.
 - **안내 문구**: 제안 설계 대화상자(GeoJSON 형식, 수요 비교, 직선거리 한계)와 도로 따라 잇기·제안 선형 편차·수요 집계·역 위치 추천 설명을 전문 용어(WGS84·EPSG·O/D·종단 구배 등) 없이 쉬운 문장으로 바꾸고, 가운뎃점으로 이어 붙인 긴 나열을 쉼표 문장으로 풀어 어절 단위로 줄이 바뀌게 했다. 계산·검증 규칙과 오류 메시지는 바뀌지 않는다.
+
+## 시나리오 형식 2와 노선 분기 (#108, #99 1단계, 2026-11-07)
+
+설계: `docs/audit/branch-network-99.md`. 사용자 결정으로 노선 내부 트리 분기(B안).
+
+- **형식**: 시나리오 `schemaVersion`은 2다. 형식 1 파일은 분기 없는 형식 2로 그대로 읽으며(필드·키 순서 보존, `schemaVersion`만 2), 저장·내보내기는 형식 2로만 한다. 형식 1 파일에 `branches`가 있으면 거부한다. 이전 앱 버전은 형식 2 파일을 열지 못한다.
+- **분기(`ScenarioRoute.branches?: RouteBranch[]`)**: `{id, name?, fromStationId, geometry:LineString, stations, alignment?}`. 본선(`geometry`·`stations`)은 기존 필드 그대로다. 분기는 본선 또는 **배열에서 앞선** 분기의 선 위(`along`이 있는) 정차역(`fromStationId`)에서만 갈라지는 트리이며, 재합류·순환은 없다. 선형 첫 점은 분기역 좌표와 약 1m 안이어야 하고(2점 이상), `stations`는 분기역을 빼고 분기역에서 먼 쪽 순서다. 분기의 `alignment`·`along`은 본선과 같은 규칙으로 그 분기 선형 기준으로 검사한다.
+- **식별자·상한**: 역 ID는 노선 전체(본선+분기)에서 고유, 분기 ID는 노선 안에서 고유. 노선당 분기 8개, 본선+분기 합계 선형 점 2000·역 500, 시나리오 전체 선형 점 20000(분기 포함). 빈 분기 배열은 저장하지 않는다.
+- **1단계 제한**: 분기 역의 가상 환승(`interchangeId`)은 받지 않는다(기존 역 연결 `connectsToStationId`는 보존). 편집기는 분기를 같은 노선색 선과 읽기 전용 역으로 표시하며(`branch-station`, 선택·끌기 대상 아님), 분기 추가·편집과 분기역 보호는 2단계다. 그 전에 분기역을 지우거나 옮기면 저장 검증이 거부한다(조용히 저장하지 않음). 운행 분석·노선도·이미지 내보내기는 아직 본선만 쓴다(3~5단계).
 

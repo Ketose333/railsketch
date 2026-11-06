@@ -216,13 +216,13 @@ describe('scenario file along compatibility (#68)', () => {
   it('reads legacy files without along unchanged and adds no fields', () => {
     const legacy = { schemaVersion: 1, id: 's', name: '시험', updatedAt: '2026-10-03T00:00:00.000Z', dataVersion: 'x', routes: [{ id: 'r', name: 'r', geometry: { type: 'LineString', coordinates: [A, B] }, stations: [{ id: 'a', name: 'a', coordinate: [127.004, 37.6] }] }] }
     const parsed = parseScenario(structuredClone(legacy))
-    expect(parsed).toEqual(legacy)
+    expect(parsed).toEqual({ ...legacy, schemaVersion: 2 })
     expect('along' in parsed.routes[0].stations[0]).toBe(false)
   })
 
   it('round-trips a file with along and preserves station order and fields', () => {
     const data = file(valid())
-    expect(parseScenario(structuredClone(data))).toEqual(data)
+    expect(parseScenario(structuredClone(data))).toEqual({ ...data, schemaVersion: 2 })
     expect(data.routes[0].stations.map((s: ScenarioStation) => s.id)).toEqual(['a', 'm', 'b', 'off'])
   })
 
@@ -330,7 +330,7 @@ describe('more follow and file cases (#68 P2-2)', () => {
     const route = curvedAndRoad()
     const data = JSON.parse(JSON.stringify({ schemaVersion: 1, id: 's', name: '시험', updatedAt: '2026-10-03T00:00:00.000Z', dataVersion: 'x', routes: [route] }))
     const parsed = parseScenario(structuredClone(data))
-    expect(parsed).toEqual(data)
+    expect(parsed).toEqual({ ...data, schemaVersion: 2 })
     expect(parsed.routes[0].stations).toEqual(route.stations)
     expect(parsed.routes[0].alignment!.paths).toEqual([null, road, null])
   })

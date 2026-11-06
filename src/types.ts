@@ -14,6 +14,12 @@ export type StationAlong = { segment: number; t: number }
 export type ScenarioStation = { id: string; name: string; coordinate: Coordinate; connectsToStationId?: string; interchangeId?: string; along?: StationAlong }
 /** 구간별 직선·2차 곡선·S자(3차) 곡선·참고 polyline. controls/cubicControls/paths는 구간마다 하나만 활성화한다. */
 export type RouteAlignment = { anchors: Coordinate[]; controls: (Coordinate | null)[]; cubicControls?: ([Coordinate, Coordinate] | null)[]; paths?: (Coordinate[] | null)[] }
-export type ScenarioRoute = { id: string; name: string; geometry: LineGeometry; stations: ScenarioStation[]; alignment?: RouteAlignment; color?: string; generatedFrom?: import('./lib/legacyRouteReference').GeneratedReference; proposalReference?: import('./lib/proposalPlanning').ProposalReference; stationProposalRuns?: import('./lib/proposalPlanning').StationProposalRun[]; costStudy?: import('./lib/proposalCosts').RouteCostStudy }
-export type Scenario = { schemaVersion: 1; id: string; name: string; updatedAt: string; dataVersion: string; routes: ScenarioRoute[]; demandStudy?: import('./lib/proposalPlanning').DemandStudy; operationalStudy?: import('./lib/operationsAnalysis').OperationsStudy }
+/**
+ * 노선 분기(#99, schemaVersion 2). 본선(ScenarioRoute 의 geometry·stations) 또는 배열에서 앞선 분기의 선 위 정차역(fromStationId)에서 갈라지는 트리 구간.
+ * 선형 첫 점은 분기역 좌표이고, stations 는 분기역을 빼고 분기역에서 먼 쪽 순서다. 역 ID 는 노선 전체에서 고유하다.
+ */
+export type RouteBranch = { id: string; name?: string; fromStationId: string; geometry: LineGeometry; stations: ScenarioStation[]; alignment?: RouteAlignment }
+export type ScenarioRoute = { id: string; name: string; geometry: LineGeometry; stations: ScenarioStation[]; alignment?: RouteAlignment; branches?: RouteBranch[]; color?: string; generatedFrom?: import('./lib/legacyRouteReference').GeneratedReference; proposalReference?: import('./lib/proposalPlanning').ProposalReference; stationProposalRuns?: import('./lib/proposalPlanning').StationProposalRun[]; costStudy?: import('./lib/proposalCosts').RouteCostStudy }
+/** schemaVersion 2 부터 노선 분기(branches)를 담는다. 1 파일은 분기 없는 2로 그대로 읽는다(#99). */
+export type Scenario = { schemaVersion: 1 | 2; id: string; name: string; updatedAt: string; dataVersion: string; routes: ScenarioRoute[]; demandStudy?: import('./lib/proposalPlanning').DemandStudy; operationalStudy?: import('./lib/operationsAnalysis').OperationsStudy }
 export type Warning = { id: string; type: 'sharp_turn' | 'planar_crossing' | 'insufficient_data'; severity: 'caution' | 'review' | 'unknown'; location: Coordinate | null; message: string; evidence: string }

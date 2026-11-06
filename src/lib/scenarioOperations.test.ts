@@ -14,13 +14,13 @@ describe('운행 분석 저장 호환', () => {
   it('round-trips all assumptions, immutable baseline and provenance in schemaVersion 1', () => {
     const input = fixture()
     const parsed = parseScenario(JSON.parse(JSON.stringify(input)))
-    expect(parsed).toEqual(input)
+    expect(parsed).toEqual({ ...input, schemaVersion: 2 })
     input.operationalStudy.profiles[0].segments[0].forwardSeconds = 999
     expect((parsed as unknown as ReturnType<typeof fixture>).operationalStudy.profiles[0].segments[0].forwardSeconds).toBe(240)
   })
   it('accepts old files without adding fabricated analysis inputs', () => {
     const { operationalStudy: _study, ...legacy } = fixture()
-    expect(parseScenario(legacy)).toEqual(legacy)
+    expect(parseScenario(legacy)).toEqual({ ...legacy, schemaVersion: 2 })
     expect(parseScenario(legacy)).not.toHaveProperty('operationalStudy')
   })
   it.each([
