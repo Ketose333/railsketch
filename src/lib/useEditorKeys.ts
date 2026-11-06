@@ -3,7 +3,7 @@ import type { Map as MapInstance } from 'maplibre-gl'
 
 export function shortcutBlocked(event: KeyboardEvent): boolean {
   const target = event.target instanceof Element ? event.target : null
-  return event.defaultPrevented || event.isComposing || event.keyCode === 229 || !!target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [inert]') || !!document.querySelector('[role="dialog"], dialog[open]')
+  return event.defaultPrevented || event.isComposing || event.keyCode === 229 || !!target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="menu"], [aria-haspopup="menu"], [inert]') || !!document.querySelector('[role="dialog"], dialog[open]')
 }
 
 type Mode = 'select' | 'draw' | 'station' | 'connect'

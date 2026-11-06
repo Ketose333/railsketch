@@ -615,10 +615,123 @@ describe('정차역 삭제 이후 편집 상태 (#49)', () => {
     await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
     const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
     expect(saved.routes[0].stations.some(station => station.id === selectedId)).toBe(false)
-    await run(() => (container.querySelector('button[title="작업 열기"]') as HTMLButtonElement).click())
+    await run(() => (container.querySelector('button[title="파일"]') as HTMLButtonElement).click())
+    await run(() => (document.querySelector('[role="menuitem"][title="작업 열기"]') as HTMLButtonElement).click())
     await run(() => container.querySelector<HTMLButtonElement>('.saved-row button')!.click())
     expect(map.scenario).toEqual(saved)
     expect(route().stations.some(station => station.id === selectedId)).toBe(false)
     expect(route().geometry).toEqual(geometry)
+  })
+})
+
+describe('editor status and file menu (#85)', () => {
+  const statusText = () => container.querySelector('.save-status')?.textContent ?? ''
+  it('shows nothing for an untouched new scenario, unsaved changes after an edit, and saved time only after a real save', async () => {
+    expect(container.querySelector('.save-status')).toBeNull()
+    await run(() => map.onAddVertex(A))
+    expect(statusText()).toBe('저장 안 된 변경')
+    await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
+    expect(statusText()).toMatch(/^저장됨 · \d{1,2}:\d{2}$/)
+    await run(() => map.onAddVertex(B))
+    expect(statusText()).toBe('저장 안 된 변경')
+    await undo()
+    expect(statusText()).toMatch(/^저장됨 · /)
+  })
+
+  it('keeps the unsaved state when saving fails', async () => {
+    const { saveScenario } = await import('./lib/storage')
+    await run(() => map.onAddVertex(A))
+    vi.mocked(saveScenario).mockRejectedValueOnce(Error('브라우저 저장 공간이 부족합니다.'))
+    await run(() => (container.querySelector('button[title="저장"]') as HTMLButtonElement).click())
+    expect(statusText()).toBe('저장 안 된 변경')
+  })
+
+  it('groups open, import and exports under one keyboard-operable file menu while save stays separate', async () => {
+    const trigger = container.querySelector('button[title="파일"]') as HTMLButtonElement
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+    expect(container.querySelector('button[title="저장"]')).not.toBeNull()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    await run(() => trigger.click())
+    const items = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+    expect(items.map(item => item.textContent)).toEqual(['작업 열기', '가져오기', 'JSON 내보내기', '이미지로 내보내기'])
+    expect(document.activeElement).toBe(items[0])
+    const menu = document.querySelector('[role="menu"]') as HTMLElement
+    await run(() => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })))
+    expect(document.activeElement).toBe(items[3])
+    await run(() => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    await run(() => trigger.click())
+    await run(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    await run(() => trigger.click())
+    await run(() => (document.querySelector('[role="menuitem"][title="작업 열기"]') as HTMLButtonElement).click())
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.body.textContent).toContain('저장된 작업')
+  })
+
+  it('opens the menu with ArrowDown on the trigger and returns focus on Tab or after choosing an item (review #85)', async () => {
+    const trigger = container.querySelector('button[title="파일"]') as HTMLButtonElement
+    trigger.focus()
+    await run(() => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })))
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    expect(trigger.getAttribute('aria-controls')).toBe('file-menu-list')
+    await run(() => document.querySelector('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.getAttribute('aria-controls')).toBeNull()
+    await run(() => trigger.click())
+    await run(() => (document.querySelector('[role="menuitem"][title="가져오기"]') as HTMLButtonElement).click())
+    expect(document.activeElement).toBe(trigger)
+    await run(() => trigger.click())
+    await run(() => window.dispatchEvent(new Event('resize')))
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it('does not move the map under a station that starts being dragged, but reveals a hidden one that was only selected (review #85)', async () => {
+    await run(() => map.onAddVertex(A))
+    await run(() => map.onAddVertex(B))
+    await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
+    await run(() => map.onAddStation(A, () => false))
+    const flyTo = vi.fn()
+    const box = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 1440, bottom: 1000, width: 1440, height: 1000 }), clientWidth: 1440, clientHeight: 1000 }
+    map.mapRef.current = { flyTo, getZoom: () => 15, getContainer: () => box, project: () => ({ x: 100, y: 400 }) } as unknown as MapInstance
+    document.querySelectorAll<HTMLElement>('.panel').forEach((panel, index) => { panel.getBoundingClientRect = () => ({ left: index ? 1076 : 16, right: index ? 1424 : 328, top: 80, bottom: 984, width: index ? 348 : 312, height: 904 }) as DOMRect })
+    const index = route().stations.length - 1
+    await run(() => { map.onSelect({ kind: 'station', index }); map.onDragStart() })
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    expect(flyTo).not.toHaveBeenCalled()
+    await run(() => map.onDragEnd())
+    await run(() => map.onSelect({ kind: 'station', index }))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    expect(flyTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows station, alignment-point and route limits next to the stop list', async () => {
+    await run(() => map.onAddVertex(A))
+    await run(() => map.onAddVertex(B))
+    const meter = container.querySelector('.limit-meter')!
+    expect(meter.textContent).toContain('역 ')
+    expect(meter.textContent).toContain(`선형 점 2/${MAX_ALIGNMENT_POINTS}`)
+    expect(meter.textContent).toContain('노선 1/50')
+  })
+
+  it('adds a station at the map centre from the station tool and moves list selections clear of the panels', async () => {
+    await run(() => map.onAddVertex(A))
+    await run(() => map.onAddVertex(B))
+    const flyTo = vi.fn(), panelLeft = { left: 16, top: 80, right: 328, bottom: 984, width: 312, height: 904 }
+    const container2 = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 1440, bottom: 1000, width: 1440, height: 1000 }), clientWidth: 1440, clientHeight: 1000 }
+    map.mapRef.current = { flyTo, getZoom: () => 15, getContainer: () => container2, getCenter: () => ({ lng: 127.005, lat: 37.5 }), project: (point: Coordinate | { lng: number; lat: number }) => { const [x, y] = Array.isArray(point) ? point : [point.lng, point.lat]; return { x: (x - 127) * 100000, y: (y - 37.5) * 100000 } } } as unknown as MapInstance
+    const panels = [...document.querySelectorAll<HTMLElement>('.panel')]
+    panels.forEach((panel, index) => { panel.getBoundingClientRect = () => (index === 0 ? panelLeft : { ...panelLeft, left: 1076, right: 1424, width: 348 }) as DOMRect })
+    expect(container.querySelector('.center-add')).toBeNull()
+    await run(() => (container.querySelector('[aria-label="역 추가"]') as HTMLButtonElement).click())
+    const before = route().stations.length
+    await run(() => (container.querySelector('.center-add') as HTMLButtonElement).click())
+    expect(route().stations.length).toBe(before + 1)
+    expect(route().stations.some(station => Math.abs(station.coordinate[0] - 127.005) < 1e-9)).toBe(true)
+    const first = [...container.querySelectorAll<HTMLButtonElement>('.station-list button')][0]
+    await run(() => first.click())
+    expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 15, offset: [(344 - 380) / 2, 0] }))
   })
 })
