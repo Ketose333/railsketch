@@ -294,3 +294,52 @@ describe('schematic layout (#75)', () => {
     expect(() => schematicLayout(linked, many, { x: 0, y: 0, width: 900, height: 600 }, 16, measure)).toThrow('정차역이나 환승 노선이 많아')
   })
 })
+
+describe('virtual interchange marks (#76)', () => {
+  const peer = (id: string, name: string, color: string | undefined, interchangeIds: (string | undefined)[]): ScenarioRoute => ({ ...route(interchangeIds.length), id, name, ...(color ? { color } : {}),
+    stations: route(interchangeIds.length).stations.map((station, i) => ({ ...station, id: `${id}-${i}`, ...(interchangeIds[i] ? { interchangeId: interchangeIds[i] } : {}) })) })
+  const area = { x: 0, y: 0, width: 900, height: 600 }
+
+  it('marks other virtual routes sharing the interchange with their color and diagram name', () => {
+    const input = route(3)
+    input.stations[1].interchangeId = 'x1'
+    const peers = [input, peer('b', '도심관통선', '#c2185b', [undefined, 'x1']), peer('c', '10호선', '#6a3fb5', ['x1', undefined]), peer('d', '무관선', '#123456', ['x9', undefined])]
+    const diagram = schematicLayout(input, baseline, area, 16, measure, [], peers)
+    const marks = diagram.stops[1].marks
+    expect(marks.map(mark => [mark.text, mark.color, mark.dashed, mark.filled])).toEqual([['도심관통선', '#c2185b', false, true], ['10', '#6a3fb5', false, true]])
+    expect(diagram.stops[1].markLabels.map(text => text.text)).toEqual(['도심관통', '10'])
+    expect(diagram.stops[0].marks).toEqual([]); expect(diagram.stops[2].marks).toEqual([])
+  })
+
+  it('lists existing-line marks before virtual ones, once per peer route, and ignores the route itself', () => {
+    const input = route(2)
+    input.stations[0].interchangeId = 'x1'
+    input.stations[0].connectsToStationId = 'linked'
+    const data = { stations: [{ id: 'linked', name: '기존역', lineIds: ['seoul-metro-1'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }], lines: [{ id: 'seoul-metro-1', name: '1호선', status: 'operating' }] as RailLine[] }
+    // 같은 노선 안의 다른 역이 같은 환승 묶음을 써도 자기 노선은 표식에 넣지 않는다. 한 노선의 두 역이 같은 묶음이면 표식은 하나다.
+    const self = { ...input, stations: [...input.stations, { id: 'loop', name: '순환', coordinate: [127, 37] as [number, number], interchangeId: 'x1' }] }
+    const diagram = schematicLayout(self, data, area, 16, measure, [], [self, peer('b', '연결선', undefined, ['x1', 'x1'])])
+    expect(diagram.stops[0].marks.map(mark => mark.text)).toEqual(['1', '연결선'])
+    expect(diagram.stops[0].marks[1].lineId).not.toBe(diagram.stops[0].marks[0].lineId)
+  })
+
+  it('skips peers that only list the station off their line, share the route name, or repeat a shown name', () => {
+    const input = route(2)
+    input.name = '서부순환선'
+    input.stations[0].interchangeId = 'x1'
+    input.stations[0].connectsToStationId = 'linked'
+    const data = { stations: [{ id: 'linked', name: '기존역', lineIds: ['seoul-metro-1'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }], lines: [{ id: 'seoul-metro-1', name: '1호선', status: 'operating' }] as RailLine[] }
+    const offLine = peer('off', '선밖선', undefined, [undefined, 'x1'])
+    delete offLine.stations[1].along
+    const peers = [input, offLine, peer('copy', '서부순환선', '#111111', ['x1', undefined]), peer('one', '1호선', '#222222', ['x1', undefined]),
+      peer('p1', '신분당선', '#333333', ['x1', undefined]), peer('p2', '신분당', '#444444', ['x1', undefined]), peer('ok', '남부선', '#555555', ['x1', undefined])]
+    const diagram = schematicLayout(input, data, area, 16, measure, [], peers)
+    expect(diagram.stops[0].marks.map(mark => [mark.text, mark.color])).toEqual([['1', LINE_COLORS['seoul-metro-1']?.color ?? diagram.stops[0].marks[0].color], ['신분당선', '#333333'], ['남부선', '#555555']])
+  })
+
+  it('keeps output unchanged when no peers are given', () => {
+    const input = route(3)
+    input.stations[1].interchangeId = 'x1'
+    expect(schematicLayout(input, baseline, area, 16, measure).stops[1].marks).toEqual([])
+  })
+})
