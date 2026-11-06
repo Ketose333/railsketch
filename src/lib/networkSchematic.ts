@@ -31,10 +31,11 @@ export function networkTopology(routes: readonly ScenarioRoute[]): NetworkTopolo
   for (const route of routes) {
     const stops = schematicStations(route)
     excludedStations += route.stations.length - stops.length
-    if (stops.length < 2) { excludedRoutes++; continue }
+    const idOf = (station: ScenarioStation) => station.interchangeId ? `interchange:${station.interchangeId}` : `station:${JSON.stringify([route.id, station.id])}`
+    // 연속한 같은 환승 묶음은 한 역이다. 서로 다른 역이 2개 미만이면 선을 그릴 수 없어 제외한다.
+    if (stops.length < 2 || stops.filter((station, k) => k === 0 || idOf(station) !== idOf(stops[k - 1])).length < 2) { excludedRoutes++; continue }
     const nodeIds = stops.map(station => {
-      const interchangeId = station.interchangeId
-      const id = interchangeId ? `interchange:${interchangeId}` : `station:${JSON.stringify([route.id, station.id])}`
+      const id = idOf(station)
       const existing = nodes.get(id)
       if (existing) {
         existing.stations.push(station)
@@ -123,25 +124,62 @@ function embedGrid(topology: NetworkTopology): Grid {
   for (const i of order) {
     const base = { x: Math.round(p[i].x), y: Math.round(p[i].y) }
     let best: Point | null = null, bestCost = Infinity
-    for (let r = 0; r <= 6 && !best; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+    for (let r = 0; !best; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
       const cell = { x: base.x + dx, y: base.y + dy }
       if (taken.has(`${cell.x},${cell.y}`)) continue
       const cost = length(sub(cell, p[i]))
       if (cost < bestCost) { bestCost = cost; best = cell }
     }
-    best ??= { x: base.x, y: base.y + n + i }
-    cells[i] = best; taken.add(`${best.x},${best.y}`)
+    cells[i] = best!; taken.add(`${best!.x},${best!.y}`)
   }
   // 0/45/90°가 아닌 구간만 한 번 꺾는다. 두 꺾는 방법 중 다른 역에서 더 먼 쪽을 고른다.
-  const routes = new Map<string, Point[]>()
-  for (const [a, b] of edges) {
+  const routeEdge = (a: number, b: number): Point[] => {
     const d = sub(cells[b], cells[a])
-    if (octilinear(d)) { routes.set(`${a}:${b}`, [cells[a], cells[b]]); continue }
+    if (octilinear(d)) return [cells[a], cells[b]]
     const m = Math.min(Math.abs(d.x), Math.abs(d.y)), diagonal = { x: Math.sign(d.x) * m, y: Math.sign(d.y) * m }
     const options = [[cells[a], add(cells[a], diagonal), cells[b]], [cells[a], sub(cells[b], diagonal), cells[b]]]
     const clearance = (points: Point[]) => Math.min(Infinity, ...cells.flatMap((cell, k) => k === a || k === b ? [] : [segmentDistance(cell, points[0], points[1]), segmentDistance(cell, points[1], points[2])]))
-    routes.set(`${a}:${b}`, clearance(options[0]) >= clearance(options[1]) ? options[0] : options[1])
+    return clearance(options[0]) >= clearance(options[1]) ? options[0] : options[1]
+  }
+  const routes = new Map<string, Point[]>(edges.map(([a, b]) => [`${a}:${b}`, routeEdge(a, b)]))
+  // 격자에 맞춘 뒤 선이 자기 역이 아닌 역을 지나거나 다른 구간과 같은 자리에 겹치면, 관련 역을 위반이 줄어드는 가까운 빈 칸으로 옮긴다.
+  const violations = (): { edge: [number, number]; node: number }[] => {
+    const found: { edge: [number, number]; node: number }[] = []
+    const pieces = edges.flatMap(edge => { const points = routes.get(`${edge[0]}:${edge[1]}`)!; return points.slice(0, -1).map((p, k) => ({ edge, a: p, b: points[k + 1] })) })
+    for (const piece of pieces) for (let k = 0; k < n; k++) if (k !== piece.edge[0] && k !== piece.edge[1] && segmentDistance(cells[k], piece.a, piece.b) < .3) found.push({ edge: piece.edge, node: k })
+    pieces.forEach((s, index) => pieces.slice(index + 1).forEach(t => {
+      const d1 = sub(s.b, s.a), d2 = sub(t.b, t.a)
+      const offset = sub(t.a, s.a)
+      if (Math.abs(d1.x * d2.y - d1.y * d2.x) > 1e-9 || Math.abs(d1.x * offset.y - d1.y * offset.x) > 1e-9) return
+      const u = unit(d1), along = (p: Point) => (p.x - s.a.x) * u.x + (p.y - s.a.y) * u.y
+      if (Math.min(Math.max(along(t.a), along(t.b)), length(d1)) - Math.max(Math.min(along(t.a), along(t.b)), 0) > 1e-6) found.push({ edge: s.edge, node: t.edge[0] })
+    }))
+    return found
+  }
+  const reroute = (k: number) => { for (const other of adjacent[k]) { const [a, b] = routes.has(`${k}:${other}`) ? [k, other] : [other, k]; routes.set(`${a}:${b}`, routeEdge(a, b)) } }
+  let remaining = violations()
+  for (let step = 0; step < n * 3 && remaining.length; step++) {
+    const { edge, node } = remaining[0]
+    let best: { count: number; mover: number; cell: Point } | null = null
+    for (const mover of [node, edge[0], edge[1]]) {
+      const original = cells[mover]
+      for (let r = 1; r <= 3; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+        const cell = { x: original.x + dx, y: original.y + dy }
+        if (taken.has(`${cell.x},${cell.y}`)) continue
+        cells[mover] = cell
+        reroute(mover)
+        const count = violations().length + r * .01
+        if (!best || count < best.count) best = { count, mover, cell }
+      }
+      cells[mover] = original
+      reroute(mover)
+    }
+    if (!best || best.count >= remaining.length) break
+    taken.delete(`${cells[best.mover].x},${cells[best.mover].y}`); cells[best.mover] = best.cell; taken.add(`${best.cell.x},${best.cell.y}`)
+    reroute(best.mover)
+    remaining = violations()
   }
   return { cells, routes }
 }
@@ -242,6 +280,7 @@ function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: n
   const routeSegments = lines.flatMap(segmentsOf)
   // 시·종점 배지는 마지막 구간의 바깥 방향부터 다른 선·역·배지와 닿지 않는 첫 방향에 두고 노선색으로 잇는다.
   const terminals: NetworkTerminal[] = [], used = new Map<number, number>()
+  let terminalConflicts = 0
   routed.forEach(({ path, ids }, pathIndex) => {
     const text = terminalBadgeLines(path.name), numbered = text.length === 1 && /^\d+$/.test(text[0])
     const size = numbered ? m.terminalRadius * (text[0].length > 1 ? 1.05 : 1.4) : Math.max(6, Math.min(m.terminalRadius * .62, m.terminalRadius * 1.45 / (text.length * 1.05)))
@@ -251,10 +290,11 @@ function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: n
       const outward = unit(sub(end.at, end.before)), angle = Math.atan2(outward.y, outward.x), count = used.get(end.node) ?? 0
       const distance = extent[end.node] + m.terminalRadius + F * .45
       const candidates = [0, 1, -1, 2, -2, 3, -3, 4].map(k => angle + (k + count * 2) * Math.PI / 4).map(a => add(end.at, { x: Math.cos(a) * distance, y: Math.sin(a) * distance }))
-      const free = (p: Point) => !routeSegments.some(s => segmentDistance(p, s.a, s.b) < m.terminalRadius + lineWidth / 2 + 1)
+      const free = (p: Point) => !routeSegments.some(s => segmentDistance(p, s.a, s.b) < m.terminalRadius + lineWidth / 2 + 1 || segmentsCross(end.at, p, s.a, s.b))
         && !stationBoxes.some((box, k) => k !== end.node && overlaps(box, circle(p, m.terminalRadius + 1)))
         && !terminals.some(other => length(sub(other, p)) < m.terminalRadius * 2 + 2)
       const position = candidates.find(free) ?? candidates[0]
+      if (!free(position)) terminalConflicts++
       used.set(end.node, count + 1)
       terminals.push({ ...position, routeId: path.id, color: path.color, radius: m.terminalRadius, size, lines: text, lineHeight: size * 1.05 })
       if (end.start) points.unshift(position); else points.push(position)
@@ -266,7 +306,21 @@ function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: n
   const fixed: { c: Point; r: number }[] = [...centers.map((c, k) => ({ c, r: extent[k] })), ...terminals.map(t => ({ c: t, r: t.radius + 1 }))]
   const boxHitsCircle = (box: Rect, o: { c: Point; r: number }) => length(sub(o.c, { x: Math.max(box.x, Math.min(o.c.x, box.x + box.width)), y: Math.max(box.y, Math.min(o.c.y, box.y + box.height)) })) < o.r
   const placedBoxes: Rect[] = [], placedBars: { a: Point; b: Point }[] = []
-  let conflicts = 0
+  // 선이 자기 역이 아닌 역을 지나거나, 다른 노선과 같은 자리에 겹치면 그 배치는 쓰지 않는다(교차는 허용).
+  let conflicts = terminalConflicts
+  for (const s of segments) for (let k = 0; k < centers.length; k++) {
+    const touches = (p: Point) => length(sub(p, centers[k])) <= symbol[k] + lineWidth
+    if (!touches(s.a) && !touches(s.b) && segmentDistance(centers[k], s.a, s.b) < extent[k] + lineWidth / 2) conflicts++
+  }
+  segments.forEach((s, index) => segments.slice(index + 1).forEach(t => {
+    if (s.routeId === t.routeId) return
+    const d1 = unit(sub(s.b, s.a)), d2 = unit(sub(t.b, t.a))
+    if (Math.abs(d1.x * d2.y - d1.y * d2.x) > 1e-6) return
+    const offset = Math.abs((t.a.x - s.a.x) * d1.y - (t.a.y - s.a.y) * d1.x)
+    const along = (p: Point) => (p.x - s.a.x) * d1.x + (p.y - s.a.y) * d1.y, sLength = length(sub(s.b, s.a))
+    const lo = Math.min(along(t.a), along(t.b)), hi = Math.max(along(t.a), along(t.b))
+    if (offset < lineWidth && Math.min(hi, sLength) - Math.max(lo, 0) > lineWidth) conflicts++
+  }))
   // 환승 표식이 많은 역, 환승역, 긴 역명 순으로 자리를 먼저 정한다.
   const order = prepared.map((_item, i) => i).sort((a, b) => prepared[b].badges.length - prepared[a].badges.length || Number(prepared[b].linked) - Number(prepared[a].linked) || prepared[b].width - prepared[a].width || a - b)
   const result: { label: Rect; align: LabelAlign; marks: TransferMark[]; markLabels: SchematicText[] }[] = Array(prepared.length)
@@ -275,7 +329,11 @@ function build(topology: NetworkTopology, grid: Grid, prepared: Prepared[], F: n
     const height = item.lines.length > 1 ? Math.ceil(F * 2.3) : m.labelHeight
     const rows: TransferMarkRow[] = transferMarkRows(item.badges, m, measure)
     const blockWidth = transferMarkRowsWidth(rows, F), blockHeight = transferMarkRowsHeight(rows)
-    const directions = segments.filter(s => incident(i, s)).map(s => unit(length(sub(s.a, c)) < length(sub(s.b, c)) ? sub(s.b, s.a) : sub(s.a, s.b)))
+    // 역에서 나가는 방향. 역을 그냥 지나는 선분은 양쪽 방향 모두다.
+    const directions = segments.filter(s => incident(i, s)).flatMap(s => {
+      const nearA = length(sub(s.a, c)) <= symbol[i] + 1e-6, nearB = length(sub(s.b, c)) <= symbol[i] + 1e-6
+      return [...(nearB ? [] : [unit(sub(s.b, s.a))]), ...(nearA ? [] : [unit(sub(s.a, s.b))])]
+    })
     let best: { cost: number; label: Rect; align: LabelAlign; marks: TransferMark[]; markLabels: SchematicText[]; boxes: Rect[]; bars: { a: Point; b: Point }[] } | null = null
     for (const tail of item.badges.length ? TAILS : [null]) {
       let tailCost = 0, marks: TransferMark[] = [], markLabels: SchematicText[] = [], block: Rect | null = null
@@ -372,7 +430,7 @@ export function networkSchematicLayout(routes: readonly ScenarioRoute[], baselin
   })
   const span = (axis: 'x' | 'y') => Math.max(...grid.cells.map(cell => cell[axis])) - Math.min(...grid.cells.map(cell => cell[axis]))
   const columns = span('x'), rows = span('y')
-  const smallest = Math.max(9, Math.round(fontSize * .55))
+  const smallest = Math.min(fontSize, Math.max(9, Math.round(fontSize * .55)))
   let widest = 0
   for (let F = fontSize; F >= smallest; F = F > smallest ? Math.max(smallest, Math.floor(F * .9)) : smallest - 1) {
     const prepared = prepare(F)

@@ -282,7 +282,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   if (request.mode === 'schematic') {
     const topology = network ? networkTopology(routes) : null
     if (topology) {
-      routes = routes.filter(item => schematicStations(item).length >= 2)
+      routes = routes.filter(item => topology.paths.some(path => path.id === item.id))
       info.stationCount = topology.nodes.length
       info.routeCount = routes.length
       info.excludedStationCount = topology.excludedStations
