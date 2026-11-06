@@ -420,3 +420,7 @@ OpenFreeMap dark/positron 스타일은 기존 `transformMapStyle` 경로에서 �
 - `src/lib/diagramDraw.ts`(그리기): 역 기호, 급행 정차, 둥근 경로, 범례, 환승 막대·노선명·역명·종점 배지, 테마별 색(역명 회색, 다크 대비 보정, 급행 색).
 
 `schematicLayout`/`schematicImage`는 단일 노선도의 세로 접힘 배치와 겹침 순서만, `networkSchematic*`는 전체망 배치만 맡는다. 전체망이 이 문법(45° 막대·약칭·역명 위치)으로 바뀌는 것은 3단계다.
+
+## 단일 노선도 양식 고정 회귀 기준 (#83, 2026-11-06)
+
+나무위키 참고 양식(#72)의 단일 노선도는 `src/lib/schematicGolden.dom.test.ts`가 대표 3시나리오(짧은 1열, 여러 열 접힘·두 줄 역명·기존/가상 환승, 4호선 번호 배지·급행 2계통) × 라이트·다크 SVG를 `src/lib/__snapshots__/single-diagram/`에 바이트 단위로 고정한다. 세로 접힘 직각 경로, 오른쪽 역명, 왼쪽 아래→오른쪽 위 45° 막대와 막대 왼쪽 약칭, 첫 역 위 시점 배지도 구조 단언으로 검사한다. 공통 문법·전체망 작업이 단일 노선도를 바꾸면 실패하며, 의도한 양식 변경만 `npx vitest run -u src/lib/schematicGolden.dom.test.ts`로 갱신하고 PR에 이유를 적는다.
