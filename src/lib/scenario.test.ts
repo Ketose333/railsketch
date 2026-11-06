@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createEmptyRoute, parseScenario, routeColor } from './scenario'
+import { BRANCH_JUNCTION_EDIT_MESSAGE, branchJunctionError, createEmptyRoute, parseScenario, routeColor, scenarioHasBranches } from './scenario'
 import type { Scenario } from '../types'
 
 const make = (): Scenario => ({ schemaVersion: 2, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
@@ -126,4 +126,22 @@ it('counts branch points toward the per-route alignment limit (#99)', () => {
   s.routes[0].branches![1].geometry.coordinates = [[127.01, 37.01], ...many]
   s.routes[0].branches![1].stations = []
   expect(() => parseScenario(JSON.parse(JSON.stringify(s)))).toThrow(/분기를 합친 노선 하나의 선형 점/)
+})
+
+it('refuses trunk edits that would cut a branch off its junction, so saves never fail later (#108 review P1)', () => {
+  expect(branchJunctionError(branched())).toBeNull()
+  expect(scenarioHasBranches(branched())).toBe(true)
+  expect(scenarioHasBranches(make())).toBe(false)
+  const removed = branched(); removed.routes[0].stations.splice(1, 1)
+  const moved = branched(); moved.routes[0].stations[1].coordinate = [127.0105, 37]
+  const offLine = branched(); delete offLine.routes[0].stations[1].along
+  const nested = branched(); nested.routes[0].branches![0].stations.splice(0, 1)
+  for (const broken of [removed, moved, offLine, nested]) {
+    expect(branchJunctionError(broken)).toBe(BRANCH_JUNCTION_EDIT_MESSAGE)
+    // 가드가 막는 상태는 실제로 저장 검증도 거부하는 상태다.
+    expect(() => parseScenario(JSON.parse(JSON.stringify(broken)))).toThrow()
+  }
+  // 분기와 무관한 본선 역 편집(끝 역 삭제)은 허용된다.
+  const unrelated = branched(); unrelated.routes[0].stations.splice(0, 1)
+  expect(branchJunctionError(unrelated)).toBeNull()
 })
