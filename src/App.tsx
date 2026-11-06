@@ -2,6 +2,7 @@ import { coverageContainsSegment } from './lib/coverageScope'
 import { parseRouteCostStudy, type RouteCostStudy } from './lib/proposalCosts'
 import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
 import ProposalDialog from './components/ProposalDialog'
+import MobilePanelTabs, { visibleMobilePanel, type MobilePanel } from './components/MobilePanelTabs'
 import { suggestDemandStations } from './lib/demandStationProposal'
 import { parseStationProposalRuns } from './lib/proposalPlanning'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -105,6 +106,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   const [leftCollapsed, setLeftCollapsed] = useState(false)
   const [rightCollapsed, setRightCollapsed] = useState(false)
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('map')
   const [tileStore] = useState(() => new ObstacleTileStore())
   // 도로 참고 자료는 '도로 따라가기'를 누를 때만 읽는다(초기 필수 로딩과 분리).
   const [roadStore] = useState(() => new RoadTileStore())
@@ -520,7 +522,9 @@ function App() {
 
   useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })
 
-  const shellClass = ['app-shell', leftCollapsed && 'left-collapsed', rightCollapsed && 'right-collapsed'].filter(Boolean).join(' ')
+  const shellClass = ['app-shell', leftCollapsed && 'left-collapsed', rightCollapsed && 'right-collapsed', `mobile-${visibleMobilePanel(mobilePanel, viewing)}`].filter(Boolean).join(' ')
+  // 좁은 화면의 전환 막대로 고른 패널은 데스크톱에서 접어 둔 상태여도 펼쳐 보인다(#89).
+  const changeMobilePanel = (panel: MobilePanel) => { setMobilePanel(panel); if (panel === 'layers') setLeftCollapsed(false); if (panel === 'route' || panel === 'selection') setRightCollapsed(false) }
   return <div className={shellClass}>
     {showOperations && <Suspense fallback={<Modal title="운행·대안 분석" closeLabel="분석 닫기" onClose={() => setShowOperations(false)}><p role="status">분석 화면을 여는 중입니다.</p></Modal>}><OperationsDialog scenario={storedHistory.current} onApply={applyOperations} onClose={() => setShowOperations(false)}/></Suspense>}
     <header className="topbar">
@@ -546,6 +550,7 @@ function App() {
       {!viewing && mode !== 'select' && <div className="editor-hint">{mode === 'draw' ? '빈 곳: 선 이어 그리기 · 선 위: 앵커 추가' : mode === 'station' ? '역 추가 · 앵커 근처에서는 정확히 붙습니다' : '연결할 기존 역 또는 다른 노선의 가상 역을 선택하세요'}</div>}
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
+    <MobilePanelTabs value={mobilePanel} onChange={changeMobilePanel} viewing={viewing} hasSelection={!!selected || !!selectedExistingStationId}/>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
     {!viewing && <InspectorPanel onAddRoute={addRoute} onDeleteRoute={deleteRoute} onSelectRoute={selectRoute} canAddRoute={scenario.routes.length < MAX_SCENARIO_ROUTES} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} onSelectStation={index => { const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); if (mapRef.current) reveal(station.coordinate, Math.max(mapRef.current.getZoom(), 14)) }} onSelectExistingStation={selectExistingStation} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => { if (selected?.kind === 'station') editRoute(current => ({ ...current, stations: current.stations.map((station, index) => index === selected.index ? { ...station, name } : station) })) }} onRemove={removeSelected} onSetCurved={changeCurved} onSetShape={changeShape} onInsertAnchor={() => { const index = selectedSegmentIndex(route, selected); if (index !== null) addMiddleAnchor(index, pointAtRatio(routeSegments(route)[index], .5)) }} onContinueDrawing={() => setMode('draw')} onLinkVirtual={linkVirtualStation} onUnlinkVirtual={unlinkVirtualStation} onConnectExisting={() => setMode('connect')} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) reveal(warning.location, 15) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
     {imageExport && <ExportImageDialog blockReason={exportBlockReason(route.geometry.coordinates)} schematicBlockReason={exportBlockReason(route.geometry.coordinates, 'schematic', route.stations)} excludedStationCount={route.stations.filter(station => !station.along).length} networkBlockReason={exportScopeBlockReason(scenario, 'network', 'map')} networkSchematicBlockReason={exportScopeBlockReason(scenario, 'network', 'schematic')} networkExcludedStationCount={scenario.routes.reduce((n, item) => n + item.stations.filter(station => !station.along).length, 0)} networkExcludedRouteCount={scenario.routes.filter(item => item.stations.filter(station => station.along).length < 2).length} routeCount={scenario.routes.length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onPreview={prepareImagePreview} onExport={(options, prepared) => { void handleImageExport(options, prepared) }} onClose={closeImageExport}/>}

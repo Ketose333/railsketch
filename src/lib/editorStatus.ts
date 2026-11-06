@@ -29,13 +29,19 @@ export function limitMeter(used: number, max: number) {
 type Box = { left: number; top: number; right: number; bottom: number; width: number; height: number }
 export type Padding = { top: number; bottom: number; left: number; right: number }
 
-/** 지도 위에 떠 있는 왼쪽·오른쪽 패널이 덮는 폭(가장자리 여유 16px 포함). 지도 밖 패널이나 지도 전체를 덮는 요소는 무시한다. */
+/** 지도 위에 떠 있는 왼쪽·오른쪽 패널이 덮는 폭(가장자리 여유 16px 포함). 지도 밖 패널이나 지도 전체를 덮는 요소는 무시한다.
+ *  좁은 화면의 하단 판(지도 폭에 가깝고 지도 아래 절반에 놓인 패널, #89)은 덮는 높이를 아래 여백으로 센다. */
 export function overlayPadding(container: Box, panels: readonly Box[], margin = 16): Padding {
   const padding = { top: 0, bottom: 0, left: 0, right: 0 }
   for (const panel of panels) {
     const overlapsX = Math.min(panel.right, container.right) - Math.max(panel.left, container.left)
     const overlapsY = Math.min(panel.bottom, container.bottom) - Math.max(panel.top, container.top)
-    if (overlapsX <= 0 || overlapsY <= 0 || panel.width >= container.width * .6) continue
+    if (overlapsX <= 0 || overlapsY <= 0) continue
+    if (panel.width >= container.width * .6) {
+      const sheet = (panel.top + panel.bottom) / 2 > (container.top + container.bottom) / 2 && panel.top > container.top && overlapsY < container.height * .75
+      if (sheet) padding.bottom = Math.max(padding.bottom, container.bottom - panel.top + margin)
+      continue
+    }
     const center = (panel.left + panel.right) / 2 - container.left
     if (center < container.width / 2) padding.left = Math.max(padding.left, panel.right - container.left + margin)
     else padding.right = Math.max(padding.right, container.right - panel.left + margin)
