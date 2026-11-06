@@ -20,6 +20,7 @@ const NOTICE = ['교차 검토와 도로 따라가기는 참고용입니다.', '
 /** 한 구(phrase)를 줄바꿈 단위로 묶는다. 화면이 좁아 한 구도 넘치면 그 안에서만 단어 단위로 접힌다. */
 const Phrases = ({ parts }: { parts: readonly ReactNode[] }) => <>{parts.map((part, index) => <Fragment key={index}>{index > 0 && ' '}<span className="phrase">{part}</span></Fragment>)}</>
 
+export default function Landing() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   useEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
   return <div className="landing">

@@ -2,6 +2,7 @@ import { coverageContainsSegment } from './lib/coverageScope'
 import { parseRouteCostStudy, type RouteCostStudy } from './lib/proposalCosts'
 import { activeRouteView, persistedRouteOrder } from './lib/activeRoute'
 import ProposalDialog from './components/ProposalDialog'
+import MobilePanelTabs, { visibleMobilePanel, type MobilePanel } from './components/MobilePanelTabs'
 import { suggestDemandStations } from './lib/demandStationProposal'
 import { parseStationProposalRuns } from './lib/proposalPlanning'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -98,6 +99,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   const [leftCollapsed, setLeftCollapsed] = useState(false)
   const [rightCollapsed, setRightCollapsed] = useState(false)
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('map')
   const [tileStore] = useState(() => new ObstacleTileStore())
   // 도로 참고 자료는 '도로 따라가기'를 누를 때만 읽는다(초기 필수 로딩과 분리).
   const [roadStore] = useState(() => new RoadTileStore())
@@ -493,6 +495,11 @@ function App() {
 
   useEditorKeys({ mapRef, undo, redo, canUndo: !!history.past.length, canRedo: !!history.future.length, viewing, dragging: dragOriginal, setMode, canDelete: !!selected || !!selectedExistingStationId, onDelete: removeSelected })
 
+  const shellClass = ['app-shell', leftCollapsed && 'left-collapsed', rightCollapsed && 'right-collapsed', `mobile-${visibleMobilePanel(mobilePanel, viewing)}`].filter(Boolean).join(' ')
+  // 좁은 화면의 전환 막대로 고른 패널은 데스크톱에서 접어 둔 상태여도 펼쳐 보인다.
+  // 내 노선 판에서 목록·검색 결과를 고르면 선택 속성 판으로 넘어가 결과를 바로 보인다(데스크톱에는 영향 없음).
+  const showSelectionSheet = () => setMobilePanel(panel => panel === 'route' ? 'selection' : panel)
+  const changeMobilePanel = (panel: MobilePanel) => { setMobilePanel(panel); if (panel === 'layers') setLeftCollapsed(false); if (panel === 'route' || panel === 'selection') setRightCollapsed(false) }
   return <div className={shellClass}>
     {showOperations && <Suspense fallback={<Modal title="운행·대안 분석" closeLabel="분석 닫기" onClose={() => setShowOperations(false)}><p role="status">분석 화면을 여는 중입니다.</p></Modal>}><OperationsDialog scenario={storedHistory.current} onApply={applyOperations} onClose={() => setShowOperations(false)}/></Suspense>}
     <header className="topbar">
@@ -509,11 +516,13 @@ function App() {
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
       <div className="editor-controls">
       <EditorToolbar viewing={viewing} canConnect={selected?.kind === 'station'} mode={mode} setMode={setMode} canUndo={!!history.past.length} canRedo={!!history.future.length} undo={undo} redo={redo}/>
+      <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) { road.cancel(ROAD_CANCEL_MESSAGE); setMobilePanel(panel => visibleMobilePanel(panel, true)) } resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
       {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
       </div>
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
+    <MobilePanelTabs value={mobilePanel} onChange={changeMobilePanel} viewing={viewing} hasSelection={!!selected || !!selectedExistingStationId}/>
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
     {showSaved && <Modal title="저장된 작업" description="이 브라우저에 저장된 시나리오입니다. 다른 기기에서는 JSON 파일을 가져오세요." onClose={() => setShowSaved(false)}>
       <button className="new-button modal-primary" onClick={() => { const blank = blankScenario(baseline.coverage?.asOf ?? 'unavailable'); replace(blank); setSaveBase({ key: scenarioKey(blank), savedAt: null, source: 'new' }); setShowSaved(false) }}><Plus size={16} aria-hidden="true"/>새 시나리오</button>

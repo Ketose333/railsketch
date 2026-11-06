@@ -25,3 +25,4 @@ export function existingStationPickAction(mode: string, selectedKind: string | n
   if (mode !== 'connect') return 'inspect'
   return selectedKind === 'station' ? 'connect' : 'select-virtual-first'
 }
+

@@ -8,12 +8,15 @@ import { decorativePunctuation, joinedSentences, textOf } from '../lib/koreanTex
 
 const base = import.meta.env.BASE_URL
 describe('landing page', () => {
+  it('renders the headline, three entry cards and a short notice without the baseline scale', () => {
     const html = renderToStaticMarkup(<Landing/>)
     expect(html).toContain('<h1 id="landing-title">어떤 노선을 그려 볼까요?</h1>')
     expect(html).toContain(`href="${base}editor"`)
     expect(html).toContain(`href="${base}editor?open=saved"`)
     expect(html).toContain(`href="${base}data-sources"`)
     for (const title of ['새 노선 그리기', '저장한 작업 열기', '자료 범위와 출처']) expect(html).toContain(`<h2>${title}</h2>`)
+    expect(html).not.toContain('landing-stats')
+    expect(html).not.toMatch(/노선 항목|선로 구간|\d{4}-\d{2}-\d{2} 기준/)
     expect(html).toContain('교차 검토와 도로 따라가기는 참고용입니다.')
     expect(html).toContain('작업은 이 브라우저에 저장되니 JSON으로 백업하세요.')
     expect(html).not.toMatch(/베타|beta/i)

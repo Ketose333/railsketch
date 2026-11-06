@@ -166,6 +166,9 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
         {mode === 'connect' && <p className="small-note">가상 역을 선택한 뒤 검색 결과를 누르면 해당 기존 역에 연결합니다.</p>}
         <label className="station-search"><Search size={15} aria-hidden="true"/><input type="search" value={stationQuery} onChange={event => setStationQuery(event.target.value)} placeholder="역 이름 또는 노선 검색" aria-label="기존 역 이름 또는 노선 검색"/></label>
         {stationQuery.trim() && <StationSearchResults stations={searchResults} lines={baseline.lines} selectedId={selectedExistingStationId} onSelect={onSelectExistingStation}/>}
+      </section>
+      {/* 모바일 '선택' 화면은 inspector-selection 묶음만 보여 준다. 데스크톱은 기존 순서 그대로다. */}
+      {existingStation && <section className="selected-card existing-detail inspector-selection" aria-label="선택한 기존 역 정보"><div className="section-title"><h3>{existingStation.name}</h3><span className="count-pill">기존 역</span></div><p className="small-note delete-scope-note">기준망 역은 읽기 전용이며 삭제할 수 없습니다.</p><dl>
           <dt>소속 노선</dt><dd>{lineNames(existingStation, baseline.lines).join(', ') || '소속 노선 미확인'}</dd>
           <dt>위치</dt><dd>{existingStation.coordinate ? '지도 위치 있음' : '좌표 없음(지도 위치 표시 불가)'}</dd>
           <dt>원천</dt><dd>{existingStation.sourceName}</dd>
@@ -181,6 +184,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
       <p className="small-note">선을 클릭해 앵커 추가와 곡선 편집을 선택하세요.</p>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.interchangeId ? '가상 환승역' : station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
       {/* 한도: 저장 검증에서 막히기 전에 남은 여유를 보여 준다. */}
+      {!selected && !existingStation && <p className="empty-note inspector-selection selection-empty">지도나 정차역 목록에서 역·선형 점·구간을 고르면 여기에 속성이 나타납니다.</p>}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}
