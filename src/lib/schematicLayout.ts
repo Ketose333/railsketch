@@ -105,7 +105,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
       const { x, y } = point(index), offset = labelOffset(columnOf(index))
       const height = stop.lines.length > 1 ? wrappedHeight : m.labelHeight
       const label = { x: x + offset, y: y - height / 2, width: stop.width, height }
-      const marks = stop.marks.map(mark => ({ ...mark, from: { x: x + mark.from.x, y: y + mark.from.y }, to: { x: x + mark.to.x, y: y + mark.to.y } }))
+      const marks = stop.marks.map(mark => clearOfLabel(mark, { left: offset - F * .15, half: height / 2 - F * .2 }, m.markWidth, m.transferRadius)).map(mark => ({ ...mark, from: { x: x + mark.from.x, y: y + mark.from.y }, to: { x: x + mark.to.x, y: y + mark.to.y } }))
       const markLabels = stop.rows.length ? placeTransferMarkRows(stop.rows, x + markRight(stop), y + blockBottom(stop) - stop.blockHeight, F) : []
       return { station: stop.station, x, y, linked: stop.linked, label, labelLines: stop.lines, marks, markLabels }
     })
@@ -139,7 +139,7 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     })
     // 번호 노선은 레퍼런스처럼 원 안에 큰 숫자 하나, 이름 노선은 작은 글자 여러 줄.
     const lines = terminalBadgeLines(route.name), numbered = lines.length === 1 && /^\d+$/.test(lines[0])
-    const terminalSize = numbered ? m.terminalRadius * (lines[0].length > 1 ? 1.05 : 1.4) : Math.max(6, Math.min(m.terminalRadius * .62, m.terminalRadius * 1.45 / (lines.length * 1.05)))
+    const terminalSize = numbered ? m.terminalRadius * (lines[0].length > 1 ? 1.05 : 1.4) : Math.max(6, Math.min(m.terminalRadius * .68, m.terminalRadius * 1.45 / (lines.length * 1.05)))
     const terminal = (p: Point): TerminalBadge => ({ ...p, radius: m.terminalRadius, size: terminalSize, lines, lineHeight: terminalSize * 1.05 })
     return { stops, excluded: route.stations.length - stations.length, columns, rows, step, radius: m.radius, transferRadius: m.transferRadius, lineWidth: m.lineWidth, fontSize, markWidth: m.markWidth, legend, path: [startTerminal, ...turns(0, last), endTerminal], corner: m.corner, terminals: [terminal(startTerminal), terminal(endTerminal)], express: expressLines, expressWidth: m.expressWidth, expressRadius: m.expressRadius }
   }
@@ -157,4 +157,27 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     return centerSingleSchematic(fits(spaced) ? spaced : diagram, content)
   }
   throw Error('정차역이나 환승 노선이 많아 이 크기의 노선도에 담을 수 없습니다. 다른 이미지 크기를 선택하거나 노선을 나눠 주세요.')
+}
+
+/**
+ * 막대 위쪽(오른쪽 위) 끝이 역명 상자에 들어가면 그 직전에서 자른다(#97). 참고 노선도는 막대가 역 중심 양쪽으로 같은 길이지만,
+ * 여러 노선 막대는 수직으로 나란히 밀려 아래쪽 막대의 위 끝이 역명에 닿는다. 역명은 글자 잉크 높이(상자 위아래 0.2F 안쪽)로 본다. 역 기호 밖으로는 최소한 나오게 둔다. 좌표는 역 중심 기준이다.
+ */
+function clearOfLabel(mark: TransferMark, label: { left: number; half: number }, width: number, minimum: number): TransferMark {
+  const length = Math.hypot(mark.to.x - mark.from.x, mark.to.y - mark.from.y)
+  if (!length) return mark
+  const u = { x: (mark.to.x - mark.from.x) / length, y: (mark.to.y - mark.from.y) / length }
+  const n = { x: -u.y * width / 2, y: u.x * width / 2 }
+  const inside = (p: Point) => p.x >= label.left && Math.abs(p.y) <= label.half
+  // 역 중심에 가장 가까운 막대 위 지점부터 바깥으로 훑는다.
+  const startAt = Math.max(0, -(mark.from.x * u.x + mark.from.y * u.y))
+  const stride = Math.max(.25, width / 8)
+  for (let t = startAt; t <= length; t += stride) {
+    const c = { x: mark.from.x + u.x * t, y: mark.from.y + u.y * t }
+    if ([c, { x: c.x + n.x, y: c.y + n.y }, { x: c.x - n.x, y: c.y - n.y }].some(inside)) {
+      const end = Math.max(t - stride, startAt + minimum)
+      return end >= length ? mark : { ...mark, to: { x: mark.from.x + u.x * end, y: mark.from.y + u.y * end } }
+    }
+  }
+  return mark
 }

@@ -9,7 +9,7 @@ export function schematicSpacing(fontSize: number): { gap: number; inset: number
 
 /** Outer painted extent: ordinary stops add a route-colour ring (plus a low-contrast outline), interchanges a black ring. */
 export function singleStationExtent(radius: number, linked: boolean): number {
-  return radius + (linked ? Math.max(3, radius * .47) : Math.max(1.5, radius * .4) + 1) / 2
+  return radius + (linked ? Math.max(3, radius * .42) : Math.max(1.5, radius * .47) + 1) / 2
 }
 
 const circleBox = (point: { x: number; y: number }, extent: number): Rect => ({ x: point.x - extent, y: point.y - extent, width: extent * 2, height: extent * 2 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BaselineStation, RailLine, ScenarioRoute, ScenarioStation } from '../types'
 import { exportedServiceLines, isOwnFamilyRoute, placeTransferMarkRows, schematicMetrics, stationTransferBadges, transferMarkRows, transferMarks, type TransferBadge } from './diagramGrammar'
-import { drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks } from './diagramDraw'
+import { badgeTextLines, drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks } from './diagramDraw'
 
 const source = { coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }
 const baseline = {
@@ -70,7 +70,7 @@ describe('diagram grammar (#78)', () => {
     const marks = transferMarks([badge('1'), { ...badge('신선'), dashed: true }], schematicMetrics(16))
     drawTransferMarks(ctx as unknown as CanvasRenderingContext2D, marks, 3, 'light')
     drawStationLabel(ctx as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 50, height: 40 }, ['디지털', '미디어시티'], true, 16, 'light')
-    expect(calls).toEqual(['dash:0', 'stroke:round', 'dash:2', 'stroke:butt', 'text:디지털:700', 'text:미디어시티:700'])
+    expect(calls).toEqual(['dash:0', 'stroke:butt', 'dash:2', 'stroke:butt', 'text:디지털:700', 'text:미디어시티:700'])
   })
 
   it('shares one baseline per mark-label row and picks readable terminal text', () => {
@@ -88,5 +88,20 @@ describe('diagram grammar (#78)', () => {
     drawTerminalBadge(ctx as unknown as CanvasRenderingContext2D, terminal, '#fff7c2', 'light', true)
     expect(texts.map(text => text.fill)).toEqual(['#ffffff', '#000000'])
     expect(strokes).toHaveLength(1)
+  })
+
+  it('stacks multi-line terminal badge text on shared baselines and centres the whole ink block (#97)', () => {
+    // '가상'은 받침 없는 글자처럼 아래 잉크가 얕고 '도심'은 깊다고 가정한다. 줄마다 자기 잉크로 가운데를 맞추면 기준선 간격이 달라진다.
+    const ink: Record<string, { a: number; d: number; l: number; r: number }> = { 가상: { a: 9, d: 1, l: 0, r: 20 }, 도심: { a: 8, d: 2.5, l: .5, r: 19 } }
+    const ctx = { measureText: (text: string) => ({ width: 20, actualBoundingBoxAscent: ink[text].a, actualBoundingBoxDescent: ink[text].d, actualBoundingBoxLeft: ink[text].l, actualBoundingBoxRight: ink[text].r }) as unknown as TextMetrics }
+    const [first, second] = badgeTextLines(ctx, ['가상', '도심'], 100, 50, 10, 10.5)
+    expect(second.y - first.y).toBeCloseTo(10.5, 8)
+    const top = first.y - ink.가상.a, bottom = second.y + ink.도심.d
+    expect((top + bottom) / 2).toBeCloseTo(50, 8)
+    expect(first.x).toBeCloseTo(100 - 10, 8)
+    expect(second.x).toBeCloseTo(100 + (.5 - 19) / 2, 8)
+    // 한 줄(번호 배지)은 기존과 같은 잉크 가운데 배치다.
+    const [one] = badgeTextLines({ measureText: () => ({ width: 10, actualBoundingBoxAscent: 7, actualBoundingBoxDescent: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 10 }) as unknown as TextMetrics }, ['4'], 0, 0, 10, 10.5)
+    expect(one).toMatchObject({ x: -5, y: 3.5 })
   })
 })

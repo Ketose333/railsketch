@@ -44,7 +44,7 @@ export const CARD_BASELINE_WIDTH = CARD_RAIL_LINE_WIDTH * .6
 /** 정차역 원의 바깥 반지름(CSS px, 테두리 포함). 역명은 이만큼 떨어뜨려 놓는다. */
 export const CARD_STATION_DOT_CSS = CARD_STATION_LABEL_GAP
 export const CARD_TRANSFER_RADIUS = CARD_STATION_RADIUS + 1
-export const CARD_TRANSFER_RING = Math.max(3, Math.round(CARD_TRANSFER_RADIUS * .47))
+export const CARD_TRANSFER_RING = Math.max(3, Math.round(CARD_TRANSFER_RADIUS * .42))
 export const CARD_TRANSFER_DOT_CSS = CARD_TRANSFER_RADIUS + CARD_TRANSFER_RING
 
 /** linked: 가상 환승 또는 기존 역 연결. 노선도 문법(#93)처럼 흰 원+검은 테와 굵은 역명으로 그린다. */
