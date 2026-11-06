@@ -306,6 +306,21 @@ describe('App 기존 역 연결과 이름 맞추기 (#74)', () => {
     expect(map.scenario).toBe(before)
   })
 
+  it('가까운 기존 역 제안은 자동 연결하지 않고 연결 버튼을 눌렀을 때만 연결한다 (#90)', async () => {
+    await run(() => add(A))
+    await run(() => add(B))
+    const before = map.scenario
+    const suggestion = container.querySelector('.nearest-existing')!
+    expect(suggestion.textContent).toContain('중간 역')
+    expect(suggestion.textContent).toContain('440m')
+    expect(route().stations[1].connectsToStationId).toBeUndefined()
+    await run(() => (container.querySelector('button[aria-label="가까운 기존 역 중간 역에 연결"]') as HTMLButtonElement).click())
+    expect(route().stations[1]).toEqual({ ...before.routes[0].stations[1], name: '중간 역', coordinate: [127.015, 37.5], connectsToStationId: 'existing-mid' })
+    expect(container.querySelector('.nearest-existing')).toBeNull()
+    await undo()
+    expect(map.scenario).toBe(before)
+  })
+
   it('연결 후 이름 편집은 연결을 유지하고 해제는 현재 이름을 유지한다', async () => {
     await run(() => add(A))
     await run(() => add(B))
