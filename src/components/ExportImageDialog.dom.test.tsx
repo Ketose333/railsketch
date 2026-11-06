@@ -99,6 +99,41 @@ describe('export image dialog (#65)', () => {
     expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'network', format: 'svg' })
   })
 
+  it('offers the highlight scope only for schematics of two or more routes and falls back to the selected route for maps (#93)', () => {
+    const { onExport } = render({ highlightBlockReason: null, routeCount: 2 })
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선택 노선만 노선색으로 강조')
+    act(() => button('SVG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'highlight', format: 'svg' })
+    act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+    expect((host.querySelector('input[value="route"]') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('reports network-wide exclusions for the highlight scope (#93 리뷰)', () => {
+    render({ routeCount: 3, highlightBlockReason: null, excludedStationCount: 0, networkExcludedStationCount: 2, networkExcludedRouteCount: 1 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
+    expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+  })
+
+  it('hides the highlight scope for a single route (#93)', () => {
+    render({ routeCount: 1 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+  })
+
+  it('shows the highlight block reason when it cannot be drawn (#93)', () => {
+    render({ routeCount: 3, highlightBlockReason: '강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.' })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.')
+    expect(button('SVG 저장').disabled).toBe(true)
+  })
+
   it('lets the user choose PNG for a schematic and resets map output to PNG', () => {
     const { onExport } = render()
     expect(host.querySelector('input[name="export-format"]')).toBeNull()

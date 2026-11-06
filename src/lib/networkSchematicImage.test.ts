@@ -3,7 +3,7 @@ import type { ScenarioRoute } from '../types'
 import { cardLayout, cardLegendLayout, type CardInfo } from './routeImage'
 import { networkSchematicLayout } from './networkSchematic'
 import { drawNetworkSchematicCard, traceNetworkLine } from './networkSchematicImage'
-import { schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
+import { schematicRouteCasing, SCHEMATIC_ATTRIBUTION, SCHEMATIC_LABEL, SCHEMATIC_MUTED } from './diagramDraw'
 
 function recorder() {
   const texts: string[] = [], strokes: string[] = [], arcs: [number, number, number][] = []
@@ -36,6 +36,52 @@ describe('whole network schematic rendering (#80)', () => {
       { id: 'b2', name: '북쪽', coordinate: [127, 38], along: { segment: 0, t: 1 } },
     ] },
   ]
+
+  it.each(['light', 'dark'] as const)('highlights only the chosen route over the same layout and mutes the others (#93, %s)', theme => {
+    const card = cardLayout(1200, 675)
+    const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
+    const info: CardInfo = { routeName: '남북선', color: '#0011ff', stationCount: 2, lengthKm: 10 }
+    const plain = recorder(), lit = recorder()
+    drawNetworkSchematicCard(plain.ctx, card, info, theme, graph, [])
+    drawNetworkSchematicCard(lit.ctx, card, info, theme, graph, [], 'b')
+    const muted = SCHEMATIC_MUTED[theme]
+    const routeStrokes = (paths: typeof lit.paths) => paths.filter(path => path.lineWidth === graph.lineWidth).map(path => path.color)
+    // 기본은 그대로, 강조는 다른 노선을 회색으로 먼저 그리고 강조 노선을 마지막에 둔다.
+    expect(routeStrokes(plain.paths)).toEqual(expect.arrayContaining(['#ff1100', '#0011ff']))
+    expect(routeStrokes(lit.paths)).not.toContain('#ff1100')
+    expect(routeStrokes(lit.paths)).toEqual([muted.line, '#0011ff'])
+    // 같은 배치: 역명과 역 기호 수는 같다.
+    expect(lit.arcs.length).toBe(plain.arcs.length)
+    for (const name of ['서쪽', '동쪽', '북쪽', '환승역']) expect(lit.texts).toContain(name)
+  })
+
+  it('paints muted terminal badges before the highlighted ones (#93 리뷰)', () => {
+    const card = cardLayout(1200, 675)
+    const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
+    const { ctx } = recorder()
+    const fills: string[] = []
+    const spy = ctx as unknown as { fill: () => void; fillStyle: string }
+    spy.fill = () => { fills.push(spy.fillStyle) }
+    drawNetworkSchematicCard(ctx, card, { routeName: '동서선', color: '#ff1100', stationCount: 3, lengthKm: 10 }, 'light', graph, [], 'a')
+    const muted = fills.lastIndexOf(SCHEMATIC_MUTED.light.line), lit = fills.lastIndexOf('#ff1100') // 첫 노선색 칠은 제목 띠다
+    expect(muted).toBeGreaterThanOrEqual(0)
+    expect(lit).toBeGreaterThan(muted)
+  })
+
+  it('keeps transfer marks and their line names only on the highlighted route (#93)', () => {
+    const card = cardLayout(1200, 675)
+    const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
+    const fills: string[] = []
+    const { ctx } = recorder()
+    const spy = ctx as unknown as { fillText: (text: string, x: number, y: number) => void; fillStyle: string }
+    const original = spy.fillText
+    spy.fillText = (text, x, y) => { fills.push(`${text}|${spy.fillStyle}`); original(text, x, y) }
+    drawNetworkSchematicCard(ctx, card, { routeName: '남북선', color: '#0011ff', stationCount: 2, lengthKm: 10 }, 'light', graph, [], 'b')
+    expect(fills).toContain(`서쪽|${SCHEMATIC_MUTED.light.label}`)
+    expect(fills).toContain(`동쪽|${SCHEMATIC_MUTED.light.label}`)
+    expect(fills).toContain(`북쪽|${SCHEMATIC_LABEL.light}`)
+    expect(fills).toContain(`환승역|${SCHEMATIC_LABEL.light}`)
+  })
 
   it('draws each route color through its stations, one shared interchange, terminal badges, names and the full attribution', () => {
     const card = cardLayout(1200, 675, 1)

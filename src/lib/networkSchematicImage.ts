@@ -1,7 +1,7 @@
 import { contrastRatio } from './colorContrast'
 import type { NetworkSchematicLayout } from './networkSchematic'
 import { CARD_THEME, drawRouteCard, type CardInfo, type CardLayout, type PlacedLegend } from './routeImage'
-import { drawSchematicLegend, drawSchematicStation, drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks, schematicRouteCasing, SCHEMATIC_ATTRIBUTION } from './diagramDraw'
+import { drawSchematicLegend, drawSchematicStation, drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks, schematicRouteCasing, SCHEMATIC_ATTRIBUTION, SCHEMATIC_MUTED } from './diagramDraw'
 import type { Point } from './diagramGrammar'
 import type { Theme } from './theme'
 
@@ -23,10 +23,21 @@ export function traceNetworkLine(ctx: Pick<CanvasRenderingContext2D, 'beginPath'
   ctx.lineTo(last.x, last.y)
 }
 
-/** 단일 노선도와 같은 겹침 순서: 노선(평행선) → 종점 배지 → 환승 막대 → 역 기호 → 역명·환승 노선명. */
-export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: NetworkSchematicLayout, legend: PlacedLegend[]) {
+/**
+ * 단일 노선도와 같은 겹침 순서: 노선(평행선) → 종점 배지 → 환승 막대 → 역 기호 → 역명·환승 노선명.
+ * highlightRouteId 가 있으면(#93 노선 강조) 배치는 그대로 두고 다른 노선·역·역명을 회색으로 낮춰 먼저 그리며,
+ * 기존 노선 환승 막대와 노선명은 강조 노선의 역에만 둔다.
+ */
+export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: CardLayout, info: CardInfo, theme: Theme, diagram: NetworkSchematicLayout, legend: PlacedLegend[], highlightRouteId: string | null = null) {
   drawRouteCard(ctx, card, info, theme, null, { attribution: SCHEMATIC_ATTRIBUTION, legend })
-  const colors = CARD_THEME[theme], { nodes, lines, fontSize, lineWidth, markWidth, corner } = diagram
+  const colors = CARD_THEME[theme], { fontSize, lineWidth, markWidth, corner } = diagram
+  const muted = SCHEMATIC_MUTED[theme]
+  const lit = (routeId: string) => !highlightRouteId || routeId === highlightRouteId
+  const litNode = (node: NetworkSchematicLayout['nodes'][number]) => !highlightRouteId || node.routeIds.includes(highlightRouteId)
+  // 회색 노선을 먼저, 강조 노선을 위에 그린다.
+  const lines = [...diagram.lines].sort((a, b) => Number(lit(a.routeId)) - Number(lit(b.routeId))).map(line => lit(line.routeId) ? line : { ...line, color: muted.line })
+  const terminals = [...diagram.terminals].sort((a, b) => Number(lit(a.routeId)) - Number(lit(b.routeId))).map(terminal => lit(terminal.routeId) ? terminal : { ...terminal, color: muted.line })
+  const nodes = [...diagram.nodes].sort((a, b) => Number(litNode(a)) - Number(litNode(b)))
   drawSchematicLegend(ctx, diagram.legend, theme, fontSize, colors.muted)
   ctx.save()
   ctx.beginPath()
@@ -49,12 +60,13 @@ export function drawNetworkSchematicCard(ctx: CanvasRenderingContext2D, card: Ca
     ctx.lineWidth = lineWidth
     ctx.stroke()
   }
-  for (const terminal of diagram.terminals) drawTerminalBadge(ctx, terminal, terminal.color, theme, faint(terminal.color))
-  for (const node of nodes) drawTransferMarks(ctx, node.marks, markWidth, theme)
-  for (const node of nodes) drawSchematicStation(ctx, node, node.symbolRadius, node.color, node.linked, theme)
+  for (const terminal of terminals) drawTerminalBadge(ctx, terminal, terminal.color, theme, faint(terminal.color))
+  for (const node of nodes) if (litNode(node)) drawTransferMarks(ctx, node.marks, markWidth, theme)
+  for (const node of nodes) litNode(node) ? drawSchematicStation(ctx, node, node.symbolRadius, node.color, node.linked, theme) : drawSchematicStation(ctx, node, node.symbolRadius, muted.line, false, theme)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   for (const node of nodes) {
+    if (!litNode(node)) { drawStationLabel(ctx, node.label, node.labelLines, false, fontSize, theme, node.labelAlign, muted.label); continue }
     drawStationLabel(ctx, node.label, node.labelLines, node.linked, fontSize, theme, node.labelAlign)
     drawTransferMarkLabels(ctx, node.markLabels, theme)
   }

@@ -34,3 +34,19 @@ it('omits stale express assumptions and the whole-network diagram rather than dr
   expect(await read((await exportRouteImage(stale)).blob)).not.toContain('급행 열차')
   expect(await read((await exportRouteImage({ ...request(), scope: 'network' })).blob)).not.toContain('급행 열차')
 })
+it('exports the network highlight diagram titled by the selected route, muting the other route without a legend (#93)', async () => {
+  const base = request()
+  const first = base.scenario.routes[0]
+  const other = { ...first, id: 'o', name: '외곽선', color: '#00aa55', operationalStudy: undefined, geometry: { type: 'LineString' as const, coordinates: [[127, 37.05], [127.1, 37.05]] as [number, number][] }, stations: ['라', '마'].map((name, i) => ({ id: name, name, coordinate: [127 + i * .1, 37.05] as [number, number], along: { segment: 0, t: i } })) }
+  const input: ExportRequest = { ...base, scope: 'highlight', scenario: { ...base.scenario, operationalStudy: undefined, routes: [{ ...first, color: '#1144ee' }, other] } }
+  const result = await exportRouteImage(input), xml = await read(result.blob)
+  expect(result.filename).toContain('도심선-전체망-강조-노선도')
+  expect(xml).toContain('도심선')
+  expect(xml).toMatch(/stroke="#1144ee"/)
+  expect(xml).not.toMatch(/stroke="#00aa55"/)
+  expect(xml).toMatch(/stroke="#c9cdd4"/)
+  // 강조 노선도에는 노선 범례(다른 노선 이름)를 두지 않는다. 역명은 회색으로 남는다.
+  expect(xml).toContain('라')
+  expect(xml).not.toContain('외곽선')
+  expect(xml).not.toContain('급행 열차')
+})

@@ -11,6 +11,8 @@ export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역', '급행 정차'
 export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(238, 241, 246, 0.45)' : 'rgba(17, 24, 39, 0.30)'
 /** 레퍼런스 노선도처럼 역명은 회색 한 색으로 두고 굵기로만 환승역을 구분한다. */
 export const SCHEMATIC_LABEL = { light: '#666666', dark: '#c5cad3' } as const
+/** 노선 강조 노선도(#93)에서 강조하지 않는 노선·역·역명의 회색. 배경 위 대비는 낮게 두되 형태는 보이게 한다. */
+export const SCHEMATIC_MUTED = { light: { line: '#c9cdd4', label: '#9aa0aa' }, dark: { line: '#4b5262', label: '#7d8492' } } as const
 const DARK_EXPRESS: Record<string, string> = { '#ff0000': '#ff4d4d', '#ff7a00': '#ff9a3c', '#00843d': '#3fbf6a', '#8b3fb5': '#b98ae0' }
 /** 어두운 배경에서는 같은 계통색을 밝게 바꿔 대비를 유지한다. */
 export const schematicExpressColor = (theme: Theme, color: string = EXPRESS_COLOR) => theme === 'dark' ? DARK_EXPRESS[color] ?? color : color
@@ -151,8 +153,8 @@ export function drawTransferMarks(ctx: CanvasRenderingContext2D, marks: readonly
 }
 
 /** 역명은 회색 한 색, 환승역만 굵게. 긴 역명은 참고 노선도처럼 두 줄로 쌓고 역 높이에 묶음 가운데를 맞춘다. */
-export function drawStationLabel(ctx: CanvasRenderingContext2D, label: Rect, lines: readonly string[], linked: boolean, fontSize: number, theme: Theme, align: 'left' | 'center' | 'right' = 'left') {
-  ctx.fillStyle = SCHEMATIC_LABEL[theme]
+export function drawStationLabel(ctx: CanvasRenderingContext2D, label: Rect, lines: readonly string[], linked: boolean, fontSize: number, theme: Theme, align: 'left' | 'center' | 'right' = 'left', color: string = SCHEMATIC_LABEL[theme]) {
+  ctx.fillStyle = color
   ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
   const lineHeight = label.height / lines.length
   lines.forEach((line, index) => {
