@@ -60,7 +60,8 @@ export function transferBadges(station: ScenarioStation, baseline: Pick<Baseline
  */
 export function virtualTransferBadges(station: ScenarioStation, routeId: string, routes: readonly ScenarioRoute[]): TransferBadge[] {
   if (!station.interchangeId) return []
-  return routes.filter(peer => peer.id !== routeId && peer.stations.some(item => item.interchangeId === station.interchangeId)).map(peer => ({
+  // 상대 노선의 선 위 정차역(along)만 본다. 선 밖 역은 그 노선의 노선도에도 없으므로 환승으로 표시하지 않는다.
+  return routes.filter(peer => peer.id !== routeId && schematicStations(peer).some(item => item.interchangeId === station.interchangeId)).map(peer => ({
     lineId: `scenario:${peer.id}`, text: (peer.name.trim() || '이름 없는 노선').replace(/^([0-9]+)호선$/, '$1'),
     color: peer.color ?? VIRTUAL_LINE_COLOR, dashed: false, official: false, filled: true,
   }))
@@ -203,7 +204,9 @@ export function schematicLayout(route: ScenarioRoute, baseline: Pick<Baseline, '
     // 연결한 기존 역이 이 노선 자신(종점 배지와 같은 표기)을 포함하면 환승 표식에서는 뺀다. 연결 자료는 그대로 둔다.
     const existing = transferBadges(station, baseline, exportedServices).filter((badge, index, all) => !(ownFamily && diagramLineName(badge) === ownName) && all.findIndex(item => family(item) === family(badge)) === index)
     // 기존 노선 다음에 같은 환승 묶음의 다른 가상 노선을 둔다(#76).
-    const badges = [...existing, ...virtualTransferBadges(station, route.id, routes)]
+    // 자기 노선과 같은 약칭(복제한 노선 등)이나 이미 그린 약칭과 겹치는 가상 노선은 한 번만 둔다.
+    const shown = new Set([ownName, ...existing.map(diagramLineName)])
+    const badges = [...existing, ...virtualTransferBadges(station, route.id, routes).filter(badge => { const name = diagramLineName(badge); if (shown.has(name)) return false; shown.add(name); return true })]
     const marks = badges.map((badge, k) => {
       const shift = (k - (badges.length - 1) / 2) * m.markSpacing
       const base = { x: shift * DIAGONAL, y: shift * DIAGONAL }

@@ -323,6 +323,20 @@ describe('virtual interchange marks (#76)', () => {
     expect(diagram.stops[0].marks[1].lineId).not.toBe(diagram.stops[0].marks[0].lineId)
   })
 
+  it('skips peers that only list the station off their line, share the route name, or repeat a shown name', () => {
+    const input = route(2)
+    input.name = '서부순환선'
+    input.stations[0].interchangeId = 'x1'
+    input.stations[0].connectsToStationId = 'linked'
+    const data = { stations: [{ id: 'linked', name: '기존역', lineIds: ['seoul-metro-1'], coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }], lines: [{ id: 'seoul-metro-1', name: '1호선', status: 'operating' }] as RailLine[] }
+    const offLine = peer('off', '선밖선', undefined, [undefined, 'x1'])
+    delete offLine.stations[1].along
+    const peers = [input, offLine, peer('copy', '서부순환선', '#111111', ['x1', undefined]), peer('one', '1호선', '#222222', ['x1', undefined]),
+      peer('p1', '신분당선', '#333333', ['x1', undefined]), peer('p2', '신분당', '#444444', ['x1', undefined]), peer('ok', '남부선', '#555555', ['x1', undefined])]
+    const diagram = schematicLayout(input, data, area, 16, measure, [], peers)
+    expect(diagram.stops[0].marks.map(mark => [mark.text, mark.color])).toEqual([['1', LINE_COLORS['seoul-metro-1']?.color ?? diagram.stops[0].marks[0].color], ['신분당선', '#333333'], ['남부선', '#555555']])
+  })
+
   it('keeps output unchanged when no peers are given', () => {
     const input = route(3)
     input.stations[1].interchangeId = 'x1'
