@@ -39,6 +39,10 @@ describe('map occlusion (#85)', () => {
     expect(overlayPadding(container, [left, right])).toEqual({ top: 0, bottom: 0, left: 328 + 16, right: 1440 - 1076 + 16 })
     expect(overlayPadding(container, [{ left: 0, top: 1100, right: 390, bottom: 1500, width: 390, height: 400 }])).toEqual({ top: 0, bottom: 0, left: 0, right: 0 })
     expect(overlayPadding(container, [{ left: 0, top: 0, right: 1440, bottom: 1000, width: 1440, height: 1000 }])).toEqual({ top: 0, bottom: 0, left: 0, right: 0 })
+    // #89 좁은 화면 하단 판: 지도 아래쪽을 덮는 높이만큼 아래 여백을 둔다(숨긴 패널의 0 상자는 무시).
+    const phone = { left: 10, top: 124, right: 380, bottom: 780, width: 370, height: 656 }
+    expect(overlayPadding(phone, [{ left: 10, top: 460, right: 380, bottom: 774, width: 370, height: 314 }, { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }])).toEqual({ top: 0, bottom: 780 - 460 + 16, left: 0, right: 0 })
+    expect(overlayPadding(phone, [{ left: 10, top: 130, right: 380, bottom: 780, width: 370, height: 650 }])).toEqual({ top: 0, bottom: 0, left: 0, right: 0 })
   })
   it('finds the centre of the uncovered area and whether a point hides under a panel', () => {
     const padding = overlayPadding(container, [left, right])
