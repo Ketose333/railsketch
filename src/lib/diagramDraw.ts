@@ -150,6 +150,7 @@ export function drawTransferMarks(ctx: CanvasRenderingContext2D, marks: readonly
   ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
   const lineHeight = label.height / lines.length
   lines.forEach((line, index) => {
+    const position = textBoxPosition(ctx, line, { ...label, y: label.y + index * lineHeight, height: lineHeight }, fontSize, { horizontal: align })
     ctx.fillText(line, position.x, position.y)
   })
 }

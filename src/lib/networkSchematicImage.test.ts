@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ScenarioRoute } from '../types'
 import { cardLayout, cardLegendLayout, type CardInfo } from './routeImage'
 import { networkSchematicLayout } from './networkSchematic'
+import { drawNetworkSchematicCard, traceNetworkLine } from './networkSchematicImage'
 
 function recorder() {
   const texts: string[] = [], strokes: string[] = [], arcs: [number, number, number][] = []
@@ -22,6 +23,7 @@ function recorder() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, textPositions, strokes, arcs, paths }
 }
 
+describe('whole network schematic rendering', () => {
   const routes: ScenarioRoute[] = [
     { id: 'a', name: '동서선', color: '#ff1100', geometry: { type: 'LineString', coordinates: [[126, 37], [128, 37]] }, stations: [
       { id: 'a1', name: '서쪽', coordinate: [126, 37], along: { segment: 0, t: 0 } },
@@ -33,16 +35,57 @@ function recorder() {
       { id: 'b2', name: '북쪽', coordinate: [127, 38], along: { segment: 0, t: 1 } },
     ] },
   ]
+
+  it('draws each route color through its stations, one shared interchange, terminal badges, names and the full attribution', () => {
     const card = cardLayout(1200, 675, 1)
     const graph = networkSchematicLayout(routes, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
     const info: CardInfo = { routeName: '전체 가상망', color: '#ff1100', routeCount: 2, stationCount: 4, lengthKm: 25 }
+    const { ctx, texts, strokes, arcs, paths } = recorder()
     const legend = cardLegendLayout(routes.map(route => ({ id: route.id, name: route.name, color: route.color! })), card.map.width, 16, text => [...text].length * 12)
     drawNetworkSchematicCard(ctx, card, info, 'light', graph, legend.items)
     const hub = graph.nodes.find(node => node.id === 'interchange:hub')!
+    expect(graph.nodes.filter(node => node.name === '환승역')).toHaveLength(1)
+    expect(texts.filter(text => text === '환승역')).toHaveLength(2) // 역명 1회 + 기호 범례 1회
+    expect(texts).toEqual(expect.arrayContaining(['동서선', '남북선', '서쪽', '동쪽', '북쪽', '일반역', SCHEMATIC_ATTRIBUTION]))
+    expect(strokes).toEqual(expect.arrayContaining(['#ff1100', '#0011ff', '#000000']))
+    // 노선마다 한 경로(종점 배지까지)로 그리고, 그 경로는 모든 정차역 중심을 지난다.
+    for (const line of graph.lines) {
+      const drawn = paths.filter(path => path.color === line.color && path.lineWidth === graph.lineWidth)
+      expect(drawn).toHaveLength(1)
+      const ids = graph.paths.find(path => path.id === line.routeId)!.nodeIds
+      for (const id of ids) {
+        const node = graph.nodes.find(item => item.id === id)!
+        expect(line.points.some(point => Math.hypot(point.x - node.x, point.y - node.y) < 1e-6) || line.points.some((point, k) => k > 0 && Math.abs((point.x - line.points[k - 1].x) * (node.y - point.y) - (point.y - line.points[k - 1].y) * (node.x - point.x)) < 1e-6)).toBe(true)
+      }
+    }
+    expect(graph.terminals).toHaveLength(4)
+    for (const terminal of graph.terminals) expect(arcs.some(([x, y, r]) => x === terminal.x && y === terminal.y && r === terminal.radius)).toBe(true)
+    expect(arcs.some(([x, y, r]) => x === hub.x && y === hub.y && r === hub.symbolRadius)).toBe(true)
+    expect(graph.transferRadius).toBeGreaterThan(graph.radius)
     expect(texts.some(text => /거리 비례 아님|환승 정보:|기준망 자료|노선 \d+개|역 \d+개|약 .*km/.test(text))).toBe(false)
   })
 
+  it('protects a route color that disappears into the card with a casing', () => {
+    const faint: ScenarioRoute[] = [{ ...routes[0], color: '#ffffff' }, routes[1]]
     const card = cardLayout(1200, 675, 1)
+    const graph = networkSchematicLayout(faint, { stations: [], lines: [] }, card.map, card.labelSize, (text, size) => [...text].length * size)
     const { ctx, paths } = recorder()
+    drawNetworkSchematicCard(ctx, card, { routeName: '전체 가상망', color: '#ffffff', stationCount: 4, lengthKm: 1 }, 'light', graph, [])
+    const white = paths.find(path => path.color === '#ffffff' && path.lineWidth === graph.lineWidth)!
+    const casing = paths.find(path => path.color === schematicRouteCasing('light') && JSON.stringify(path.points) === JSON.stringify(white.points))!
+    expect(casing.lineWidth).toBeGreaterThan(white.lineWidth)
+    expect(paths.some(path => path.color === schematicRouteCasing('light') && path.points.length > 1 && JSON.stringify(path.points) !== JSON.stringify(white.points) && path.lineWidth > graph.lineWidth)).toBe(false)
+  })
+
+  it('rounds 45° and 90° bends with a short curve and passes straight through collinear points', () => {
+    const calls: string[] = []
+    const ctx = { beginPath() { calls.push('begin') }, moveTo(x: number, y: number) { calls.push(`M${x},${y}`) }, lineTo(x: number, y: number) { calls.push(`L${x},${y}`) }, quadraticCurveTo(cx: number, cy: number, x: number, y: number) { calls.push(`Q${cx},${cy},${x},${y}`) } }
+    traceNetworkLine(ctx, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }], 4)
+    expect(calls).toEqual(['begin', 'M0,0', 'L10,0', 'L16,0', 'Q20,0,20,4', 'L20,20'])
+    calls.length = 0
+    traceNetworkLine(ctx, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 10 }], 100)
+    // 꺾임 반경은 앞뒤 구간 절반을 넘지 않는다.
+    expect(calls[2]).toBe('L5,0')
+    expect(calls[3]).toMatch(/^Q10,0,/)
   })
 })

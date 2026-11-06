@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { RailLine, ScenarioRoute } from '../types'
 import { schematicLayout } from './schematicLayout'
 import { schematicAreas } from './diagramGrammar'
+import { networkSchematicArtworkBounds, networkSchematicLayout } from './networkSchematic'
+import { centerSingleSchematic, schematicSpacing, singleSchematicArtworkBounds, singleStationExtent } from './schematicSpacing'
 import type { Rect } from './routeImage'
 
 const baseline = { stations: [], lines: [] }
@@ -54,8 +56,15 @@ describe('consistent schematic spacing and painted bounds', () => {
     }
     balanced(singleSchematicArtworkBounds(diagram), schematicAreas(frame, 19).content)
   })
+  it('keeps every network name beside its own painted symbol and nearer to it than to any other station', () => {
     const input = network(); input[0].stations[0].connectsToStationId = 'baseline'
+    const diagram = networkSchematicLayout(input, linkedData, { ...frame, height: 700 }, 19, measure)
+    const gapTo = (node: { x: number; y: number }, box: Rect) => Math.hypot(Math.max(box.x - node.x, node.x - box.x - box.width, 0), Math.max(box.y - node.y, node.y - box.y - box.height, 0))
     for (const node of diagram.nodes) {
+      const own = gapTo(node, node.label)
+      expect(own).toBeGreaterThanOrEqual(singleStationExtent(node.symbolRadius, node.linked) - 1e-7)
+      expect(own).toBeLessThanOrEqual(diagram.fontSize * 2.6)
+      for (const other of diagram.nodes) if (other !== node) expect(gapTo(other, node.label)).toBeGreaterThan(own)
     }
     balanced(networkSchematicArtworkBounds(diagram), schematicAreas({ ...frame, height: 700 }, 19).content)
   })
@@ -79,6 +88,7 @@ describe('consistent schematic spacing and painted bounds', () => {
     balanced(networkSchematicArtworkBounds(diagram), content)
     expect(JSON.stringify(input)).toBe(saved)
   })
+  it('centers single-route artwork by one rigid translation while keeping sizes and geometry intact', () => {
     const single = schematicLayout(route(13), baseline, frame, 19, measure)
     const centeredSingle = centerSingleSchematic(single, schematicAreas(frame, 19).content)
     centeredSingle.path.forEach((point, index) => { expect(point.x).toBeCloseTo(single.path[index].x, 8); expect(point.y).toBeCloseTo(single.path[index].y, 8) })
