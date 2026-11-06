@@ -47,8 +47,11 @@ describe('nearest existing station (#90)', () => {
   const stations = [station('far', '먼 역', [], [127.1, 37.5]), station('near', '가까운 역', [], [127.003, 37.5]), station('none', '좌표 없음', [], null), station('tie-b', '동점 B', [], [126.997, 37.5])]
   it('picks the closest station with coordinates inside the limit and breaks ties by id', () => {
     const result = nearestExistingStation(stations, [127, 37.5])!
-    expect(['near', 'tie-b']).toContain(result.station.id)
     expect(result.station.id).toBe('near')
+    // 거리가 정확히 같으면 입력 순서와 무관하게 역 ID 순.
+    const same = [station('b', '나', [], [127.003, 37.5]), station('a', '가', [], [127.003, 37.5])]
+    expect(nearestExistingStation(same, [127, 37.5])!.station.id).toBe('a')
+    expect(nearestExistingStation([...same].reverse(), [127, 37.5])!.station.id).toBe('a')
     expect(result.metres).toBeGreaterThan(250)
     expect(result.metres).toBeLessThan(280)
     expect(nearestExistingStation(stations, [128, 38])).toBeNull()

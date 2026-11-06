@@ -288,3 +288,21 @@ describe('경고 요약과 유형별 묶음', () => {
     expect(summaryOf(find(/^outside-/, outside))).toContain('자료의 조사 범위를 벗어났습니다')
   })
 })
+
+describe('nearest existing station suggestion (#90)', () => {
+  const near: Baseline = { ...baseline, stations: [{ ...baseline.stations[0], id: 'near', name: '근처 역', coordinate: [127.004, 37.5] }, { ...baseline.stations[0], id: 'far', name: '먼 역', coordinate: [128, 38] }] }
+  const render = (station: Partial<Scenario['routes'][number]['stations'][number]>, onConnect?: (id: string) => void) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={{ ...scenario, routes: [{ ...scenario.routes[0], stations: [{ id: 's', name: '새 역', coordinate: [127, 37.5], ...station }] }] }} baseline={near} mode="select" selected={{ kind: 'station', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}} onConnectExistingStation={onConnect}/>)
+  it('shows the closest station with its distance and an explicit connect button', () => {
+    const html = render({}, () => {})
+    expect(html).toContain('role="group" aria-label="가까운 기존 역"')
+    expect(html).toMatch(/<strong>근처 역<\/strong><span class="nearest-distance">350m<\/span>/)
+    expect(html).toContain('aria-label="가까운 기존 역 근처 역에 연결"')
+    expect(html).not.toContain('먼 역')
+    expect(render({})).toMatch(/<button type="button" class="line-action" disabled="" aria-label="가까운 기존 역 근처 역에 연결"/)
+  })
+  it('hides the suggestion for connected, interchange or far stations', () => {
+    expect(render({ connectsToStationId: 'near' }, () => {})).not.toContain('nearest-existing')
+    expect(render({ interchangeId: 'x' }, () => {})).not.toContain('nearest-existing')
+    expect(render({ coordinate: [129, 35] }, () => {})).not.toContain('nearest-existing')
+  })
+})
