@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BaselineStation, RailLine, ScenarioRoute, ScenarioStation } from '../types'
 import { exportedServiceLines, isOwnFamilyRoute, placeTransferMarkRows, schematicMetrics, stationTransferBadges, transferMarkRows, transferMarks, type TransferBadge } from './diagramGrammar'
-import { drawStationLabel, drawTransferMarks } from './diagramDraw'
+import { drawStationLabel, drawTerminalBadge, drawTransferMarkLabels, drawTransferMarks } from './diagramDraw'
 
 const source = { coordinate: null, sourceName: '기관', sourceUrl: 'https://example.org', sourceDate: null }
 const baseline = {
@@ -71,5 +71,22 @@ describe('diagram grammar (#78)', () => {
     drawTransferMarks(ctx as unknown as CanvasRenderingContext2D, marks, 3, 'light')
     drawStationLabel(ctx as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 50, height: 40 }, ['디지털', '미디어시티'], true, 16, 'light')
     expect(calls).toEqual(['dash:0', 'stroke:round', 'dash:2', 'stroke:butt', 'text:디지털:700', 'text:미디어시티:700'])
+  })
+
+  it('shares one baseline per mark-label row and picks readable terminal text', () => {
+    const texts: { text: string; y: number; fill: string }[] = [], strokes: string[] = []
+    const ctx = { font: '', fillStyle: '', strokeStyle: '', lineWidth: 1, textAlign: 'left', textBaseline: 'alphabetic', beginPath() {}, arc() {}, fill() {}, stroke() { strokes.push(ctx.strokeStyle) },
+      measureText: (text: string) => ({ width: [...text].length * 10, actualBoundingBoxLeft: 0, actualBoundingBoxRight: [...text].length * 10, actualBoundingBoxAscent: text === '1' ? 9 : 7, actualBoundingBoxDescent: 1 }),
+      fillText(text: string, _x: number, y: number) { texts.push({ text, y, fill: ctx.fillStyle }) } }
+    const rows = transferMarkRows([badge('1', '#0052a4'), badge('2', '#00a84d')], schematicMetrics(16), measure)
+    drawTransferMarkLabels(ctx as unknown as CanvasRenderingContext2D, placeTransferMarkRows(rows, 100, 0, 16), 'light')
+    expect(texts.map(text => [text.text, text.fill])).toEqual([['1', '#0052a4'], ['2', '#00a84d']])
+    expect(texts[0].y).toBe(texts[1].y)
+    texts.length = 0
+    const terminal = { x: 0, y: 0, radius: 12, size: 12, lines: ['서부'], lineHeight: 12 }
+    drawTerminalBadge(ctx as unknown as CanvasRenderingContext2D, terminal, '#0052a4', 'light', false)
+    drawTerminalBadge(ctx as unknown as CanvasRenderingContext2D, terminal, '#fff7c2', 'light', true)
+    expect(texts.map(text => text.fill)).toEqual(['#ffffff', '#000000'])
+    expect(strokes).toHaveLength(1)
   })
 })
