@@ -306,3 +306,16 @@ describe('nearest existing station suggestion (#90)', () => {
     expect(render({ coordinate: [129, 35] }, () => {})).not.toContain('nearest-existing')
   })
 })
+
+describe('mobile selection markers (#89)', () => {
+  const base = { ...routeManagement, scenario, baseline, warnings: [], canRetryTiles: false, onRetryTiles: () => {}, onSelectStation: () => {}, onSelectExistingStation: () => {}, onChangeScenarioName: () => {}, onChangeRouteName: () => {}, onChangeStationName: () => {}, onRemove: () => {}, onDisconnect: () => {}, onWarningClick: () => {}, collapsed: false, onToggleCollapsed: () => {} }
+  const markers = (html: string) => [...html.matchAll(/class="([^"]*inspector-selection[^"]*)"/g)].map(match => match[1])
+  it('marks the empty note, existing-station card and selected card for the mobile selection sheet', () => {
+    expect(markers(renderToStaticMarkup(<InspectorPanel {...base} mode="select" selected={null} selectedExistingStationId={null}/>))).toEqual(['empty-note inspector-selection selection-empty'])
+    const existing = renderToStaticMarkup(<InspectorPanel {...base} mode="select" selected={null} selectedExistingStationId="station-a"/>)
+    expect(markers(existing)).toEqual(['selected-card existing-detail inspector-selection'])
+    // 선택 화면은 panel-body 의 직계 자식만 보이므로 기존 역 카드는 검색 구역 밖에 있어야 한다.
+    expect(existing).toMatch(/<\/section><section class="selected-card existing-detail inspector-selection"/)
+    expect(markers(renderToStaticMarkup(<InspectorPanel {...base} mode="select" selected={{ kind: 'station', index: 0 }} selectedExistingStationId={null}/>))).toEqual(['selected-card inspector-selection'])
+  })
+})
