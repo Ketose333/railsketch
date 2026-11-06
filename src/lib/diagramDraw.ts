@@ -151,12 +151,12 @@ export function drawTransferMarks(ctx: CanvasRenderingContext2D, marks: readonly
 }
 
 /** 역명은 회색 한 색, 환승역만 굵게. 긴 역명은 참고 노선도처럼 두 줄로 쌓고 역 높이에 묶음 가운데를 맞춘다. */
-export function drawStationLabel(ctx: CanvasRenderingContext2D, label: Rect, lines: readonly string[], linked: boolean, fontSize: number, theme: Theme) {
+export function drawStationLabel(ctx: CanvasRenderingContext2D, label: Rect, lines: readonly string[], linked: boolean, fontSize: number, theme: Theme, align: 'left' | 'center' | 'right' = 'left') {
   ctx.fillStyle = SCHEMATIC_LABEL[theme]
   ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
   const lineHeight = label.height / lines.length
   lines.forEach((line, index) => {
-    const position = textBoxPosition(ctx, line, { ...label, y: label.y + index * lineHeight, height: lineHeight }, fontSize, { horizontal: 'left' })
+    const position = textBoxPosition(ctx, line, { ...label, y: label.y + index * lineHeight, height: lineHeight }, fontSize, { horizontal: align })
     ctx.fillText(line, position.x, position.y)
   })
 }

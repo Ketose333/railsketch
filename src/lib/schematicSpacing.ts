@@ -1,4 +1,3 @@
-import type { NetworkSchematicLayout } from './networkSchematic'
 import type { Rect } from './routeImage'
 import type { SchematicLayout } from './schematicLayout'
 
@@ -12,12 +11,7 @@ export function schematicSpacing(fontSize: number): { gap: number; inset: number
 export function singleStationExtent(radius: number, linked: boolean): number {
   return radius + (linked ? Math.max(3, radius * .47) : Math.max(1.5, radius * .4) + 1) / 2
 }
-export function networkStationExtent(radius: number, linked: boolean, shared: boolean): number {
-  const outline = radius + (linked ? Math.max(3, radius * .45) : Math.max(2, radius * .4)) / 2
-  return shared ? Math.max(outline, radius + Math.max(2, radius * .2) + Math.max(2, radius * .3) / 2) : outline
-}
 
-const padded = (box: Rect, x: number, y = x): Rect => ({ x: box.x - x, y: box.y - y, width: box.width + x * 2, height: box.height + y * 2 })
 const circleBox = (point: { x: number; y: number }, extent: number): Rect => ({ x: point.x - extent, y: point.y - extent, width: extent * 2, height: extent * 2 })
 function union(boxes: Rect[]): Rect {
   const left = Math.min(...boxes.map(box => box.x)), top = Math.min(...boxes.map(box => box.y))
@@ -43,12 +37,6 @@ export function singleSchematicArtworkBounds(diagram: SchematicLayout): Rect {
     ]),
   ])
 }
-export function networkSchematicArtworkBounds(diagram: NetworkSchematicLayout): Rect {
-  return union([...diagram.edges.map(edge => lineBox(edge.points, edge.lineWidth)), ...diagram.nodes.flatMap(node => {
-    const shared = node.routeIds.length > 1, linked = shared || node.stations.some(station => station.connectsToStationId)
-    return [circleBox(node, networkStationExtent(linked ? diagram.radius : diagram.normalRadius, linked, shared)), padded(node.label, 3, 2), ...node.badges.map(badge => padded(badge.box, 1))]
-  })])
-}
 
 function centerDelta(bounds: Rect, content: Rect): { x: number; y: number } {
   if (bounds.width > content.width + 1e-7 || bounds.height > content.height + 1e-7) throw Error('노선도 여백을 확보할 수 없습니다. 더 큰 이미지 크기를 선택해 주세요.')
@@ -64,12 +52,5 @@ export function centerSingleSchematic(diagram: SchematicLayout, content: Rect): 
     stops: diagram.stops.map(stop => ({ ...move(stop), label: shifted(stop.label, delta), marks: stop.marks.map(mark => ({ ...mark, from: move(mark.from), to: move(mark.to) })), markLabels: stop.markLabels.map(text => ({ ...text, box: shifted(text.box, delta) })) })),
     path: diagram.path.map(move), terminals: diagram.terminals.map(move),
     express: diagram.express.map(line => ({ ...line, vertices: line.vertices.map(move), ...(line.entry && { entry: line.entry.map(move) }), ...(line.exit && { exit: line.exit.map(move) }), stops: line.stops.map(move), labels: line.labels.map(label => ({ ...label, box: shifted(label.box, delta) })) })),
-  }
-}
-export function centerNetworkSchematic(diagram: NetworkSchematicLayout, content: Rect): NetworkSchematicLayout {
-  const delta = centerDelta(networkSchematicArtworkBounds(diagram), content)
-  return { ...diagram,
-    nodes: diagram.nodes.map(node => ({ ...node, x: node.x + delta.x, y: node.y + delta.y, cell: shifted(node.cell, delta), label: shifted(node.label, delta), badges: node.badges.map(badge => ({ ...badge, box: shifted(badge.box, delta) })) })),
-    edges: diagram.edges.map(edge => ({ ...edge, points: edge.points.map(point => ({ x: point.x + delta.x, y: point.y + delta.y })) })),
   }
 }
