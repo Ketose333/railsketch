@@ -57,7 +57,7 @@ describe('whole network map shared stations', () => {
     } as unknown as MapInstance
     const stationData = cardMapStationData(sharedScenario, 'network')
     const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
-    addCardOverlay(map, { theme, includeBaseline: false, baselineLines: empty, baselinePoints: empty, route: empty, stations: stationData.features })
+    addCardOverlay(map, { theme, includeBaseline: false, baselineLines: empty, route: empty, stations: stationData.features })
     const ring = layers.find(layer => layer.id === 'card-transfer-ring')!
     const normal = layers.find(layer => layer.id === 'card-stations')!
     expect(ring.type).toBe('circle')
