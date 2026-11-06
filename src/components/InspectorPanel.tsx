@@ -3,6 +3,9 @@ import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Baseline } from '../lib/baseline'
 import TransferEditor from './TransferEditor'
+import { MAX_SCENARIO_ROUTES, routeColor } from '../lib/scenario'
+import { MAX_ROUTE_STATIONS } from '../lib/stationEditing'
+import { limitMeter } from '../lib/editorStatus'
 import { contrastTextColor } from '../lib/colorContrast'
 import { VISUAL_TOKENS } from '../config'
 import type { Mode } from './EditorToolbar'
@@ -177,6 +180,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
         <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
       <p className="small-note">선을 클릭해 앵커 추가와 곡선 편집을 선택하세요.</p>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.interchangeId ? '가상 환승역' : station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
+      {/* 한도: 저장 검증에서 막히기 전에 남은 여유를 보여 준다. */}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}

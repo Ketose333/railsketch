@@ -345,3 +345,21 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .map-view-controls select { width: auto; min-width: 0; }
 @media (max-width: 1280px) { .key-hint { display: none; } }
+
+/* 파일 메뉴·저장 상태·한도·지도 중앙 역 추가 */
+.file-menu { position: relative; display: inline-flex; }
+.file-menu-caret { margin-left: -2px; opacity: .75; }
+.file-menu-list { position: fixed; z-index: 40; min-width: 220px; padding: 6px; display: grid; gap: 2px; border-radius: 10px; background: var(--surface-solid); border: 1px solid var(--border-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, .28); }
+.file-menu-list [role='menuitem'] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.file-menu-list [role='menuitem']:hover, .file-menu-list [role='menuitem']:focus-visible { background: var(--surface-3, var(--surface-2)); outline: none; }
+.file-menu-list [role='menuitem']:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.save-status-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-muted); }
+.save-status.saved .save-status-dot { background: #22c55e; }
+.save-status.dirty { color: var(--text); }
+.save-status.dirty .save-status-dot { background: var(--accent); }
+.save-status.unsaved .save-status-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--text-muted); }
+.limit-meter .warn { color: var(--accent-text, var(--accent)); font-weight: 600; }
+.limit-meter .full { color: var(--danger); font-weight: 700; }
+@media (max-width: 750px) {
+  .save-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
