@@ -159,12 +159,13 @@ function embedGrid(topology: NetworkTopology): Grid {
   }
   const reroute = (k: number) => { for (const other of adjacent[k]) { const [a, b] = routes.has(`${k}:${other}`) ? [k, other] : [other, k]; routes.set(`${a}:${b}`, routeEdge(a, b)) } }
   let remaining = violations()
-  for (let step = 0; step < n * 3 && remaining.length; step++) {
+  // 보정은 결정적인 상한(단계 90회·반경 2칸) 안에서만 한다. 큰 망에서 화면이 오래 멈추지 않게 한다.
+  for (let step = 0; step < Math.min(n * 3, 90) && remaining.length; step++) {
     const { edge, node } = remaining[0]
     let best: { count: number; mover: number; cell: Point } | null = null
     for (const mover of [node, edge[0], edge[1]]) {
       const original = cells[mover]
-      for (let r = 1; r <= 3; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      for (let r = 1; r <= 2; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
         const cell = { x: original.x + dx, y: original.y + dy }
         if (taken.has(`${cell.x},${cell.y}`)) continue
