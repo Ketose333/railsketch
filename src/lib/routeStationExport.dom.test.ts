@@ -44,10 +44,10 @@ for (const theme of ['dark', 'light'] as const) {
       expect((await exportRouteImage(request)).blob.type).toBe('image/png')
       const stops = instance.sources.get('card-stations')!.setData.mock.lastCall![0] as GeoJSON.FeatureCollection
       expect(stops.features.map(feature => feature.properties)).toMatchObject([
-        { name: '연결역', onLine: true, color: color ?? '#004A85' },
-        { name: '선 밖 역', onLine: false, color: color ?? '#004A85' },
+        { name: '연결역', onLine: true, color: color ?? '#004A85', linked: true },
+        { name: '선 밖 역', onLine: false, color: color ?? '#004A85', linked: false },
       ])
-      expect(instance.layers.get('card-stations')!.paint).toMatchObject({ 'circle-stroke-color': ['get', 'color'], 'circle-color': THEME_PAINT[theme].stationFill, 'circle-opacity': ['case', ['==', ['get', 'onLine'], false], 0, 1] })
+      expect(instance.layers.get('card-stations')!.paint).toMatchObject({ 'circle-stroke-color': ['get', 'color'], 'circle-color': '#ffffff', 'circle-opacity': ['case', ['==', ['get', 'onLine'], false], 0, 1] })
       expect(instance.layers.get('card-baseline-stations')!.paint).toMatchObject({ 'circle-color': THEME_PAINT[theme].stationFill, 'circle-stroke-color': THEME_PAINT[theme].stationStroke })
       expect(instance.layers.get('card-baseline-stations')!.paint).toMatchObject({ 'circle-radius': CARD_STATION_RADIUS, 'circle-stroke-width': STATION_STROKE_WIDTH })
       expect(instance.layers.get('card-stations')!.paint).toMatchObject({ 'circle-radius': CARD_STATION_RADIUS, 'circle-stroke-width': STATION_STROKE_WIDTH })

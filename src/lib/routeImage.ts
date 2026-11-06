@@ -114,18 +114,25 @@ export function routeImageFilename(routeName: string, size: Size, format: Export
 
 /** 이미지로 만들 수 있는지: 선형 점이 2개 이상이어야 한다. 안 되면 사용자에게 보일 이유를 돌려준다. */
 export type ExportMode = 'map' | 'schematic'
-export type ExportScope = 'route' | 'network'
+/** highlight: 전체망 배치 위에 선택 노선만 노선색으로 강조한 노선도(#93). 노선도에서만 쓴다. */
+export type ExportScope = 'route' | 'network' | 'highlight'
 export type ExportFormat = 'png' | 'svg'
 
 /** App이 선택 노선을 첫 항목에 두며, 전체 범위는 저장된 모든 비어 있지 않은 노선을 읽는다. */
 export function exportScopeRoutes(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route'): ScenarioRoute[] {
-  return scope === 'network' ? scenario.routes.filter(route => route.geometry.coordinates.length || route.stations.length) : scenario.routes.slice(0, 1)
+  return scope !== 'route' ? scenario.routes.filter(route => route.geometry.coordinates.length || route.stations.length) : scenario.routes.slice(0, 1)
 }
 
 /** 전체 노선도에는 선 위 정차역이 2개 이상인 노선을 담는다. */
 export function exportScopeBlockReason(scenario: Pick<Scenario, 'routes'>, scope: ExportScope = 'route', mode: ExportMode = 'map'): string | null {
   const routes = exportScopeRoutes(scenario, scope)
   if (scope === 'route') return exportBlockReason(routes[0]?.geometry.coordinates ?? [], mode, routes[0]?.stations)
+  if (scope === 'highlight') {
+    if (mode !== 'schematic') return '노선 강조는 노선도에서만 만들 수 있습니다.'
+    const active = scenario.routes[0]
+    if (!active || exportBlockReason(active.geometry.coordinates, mode, active.stations)) return '강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.'
+    return routes.filter(route => !exportBlockReason(route.geometry.coordinates, mode, route.stations)).length >= 2 ? null : '노선 강조에는 선 위 정차역이 2개 이상인 노선이 둘 이상 필요합니다.'
+  }
   if (mode === 'schematic') return routes.some(route => !exportBlockReason(route.geometry.coordinates, mode, route.stations)) ? null : '전체 노선도에는 선 위 정차역이 2개 이상인 노선이 필요합니다.'
   return routes.some(route => !exportBlockReason(route.geometry.coordinates)) ? null : '전체 가상망에 그려진 노선이 있어야 이미지를 만들 수 있습니다.'
 }
@@ -187,8 +194,9 @@ export function fitText(ctx: Pick<CardContext, 'measureText'>, text: string, max
   return `${chars.slice(0, low).join('').trimEnd()}…`
 }
 
-export type StationLabel = { name: string; x: number; y: number }
-export type PlacedLabel = { name: string; text: string; box: Rect; baseline: number }
+/** linked: 환승·기존 역 연결 역. 노선도와 같이 역명을 굵게(700, 일반 500) 쓴다(#93). */
+export type StationLabel = { name: string; x: number; y: number; linked?: boolean }
+export type PlacedLabel = { name: string; text: string; box: Rect; baseline: number; linked?: boolean }
 /** 역명 자리 후보 순서: 아래, 위, 오른쪽, 왼쪽. */
 const LABEL_SIDES = ['below', 'above', 'right', 'left'] as const
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -218,7 +226,7 @@ export function placeStationLabels(stations: StationLabel[], measure: (text: str
     const box = LABEL_SIDES.map(side => boxes[side]).find(candidate => within(candidate, usable) && !taken.some(other => overlaps(candidate, other)))
     if (!box) continue
     taken.push(box)
-    placed.push({ name: station.name, text, box, baseline: box.y + Math.round(fontSize * 1.0) })
+    placed.push({ name: station.name, text, box, baseline: box.y + Math.round(fontSize * 1.0), linked: station.linked })
   }
   return placed
 }
@@ -242,7 +250,8 @@ export function cardLegendLayout(items: CardLegend[], width: number, fontSize: n
   return { items: placed, rows: placed.length ? row + 1 : 0 }
 }
 
-export type CardExtras = { labels?: StationLabel[]; dotRadius?: number; attribution?: string; legend?: PlacedLegend[] }
+/** labelColor: 지도 카드 역명 색. 주면 노선도 문법(회색 한 색, 굵기로 환승 구분)을 쓴다(#93). */
+export type CardExtras = { labels?: StationLabel[]; dotRadius?: number; attribution?: string; legend?: PlacedLegend[]; labelColor?: string }
 
 /** 카드 전체를 그린다. 지도 그림은 이미 정확한 크기로 캡처된 것(캔버스·이미지)을 지도 칸에 맞춰 넣는다. */
 export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardInfo, theme: Theme, mapImage: CanvasImageSource | null, extras: CardExtras = {}) {
@@ -301,8 +310,10 @@ export function drawRouteCard(ctx: CardContext, layout: CardLayout, info: CardIn
     ctx.lineJoin = 'round'
     ctx.lineWidth = Math.max(3, Math.round(layout.labelSize * 0.3))
     ctx.strokeStyle = colors.background
-    ctx.fillStyle = colors.text
+    ctx.fillStyle = extras.labelColor ?? colors.text
     for (const label of placed) {
+      // 자리는 굵은 글꼴(700) 너비로 잡고, 노선도 문법이면 일반역만 500으로 쓴다.
+      if (extras.labelColor) ctx.font = `${label.linked ? 700 : 500} ${layout.labelSize}px ${CARD_FONTS.body}`
       const text = fitText(ctx, label.text, label.box.width + 1)
       ctx.strokeText(text, label.box.x, label.baseline)
       ctx.fillText(text, label.box.x, label.baseline)

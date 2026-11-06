@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardLayout, drawRouteCard, exportBlockReason, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
+import { cardLayout, drawRouteCard, exportBlockReason, exportScopeBlockReason, exportScopeRoutes, fitText, formatKm, MAP_ATTRIBUTION, MAX_IMAGE_SIDE, PRESETS, presetSize, routeBounds, routeImageFilename, routeLengthKm, SITE_NAME, SITE_URL, placeStationLabels, presetNote, type CardContext, type CardInfo } from './routeImage'
 import type { Coordinate } from '../types'
 
 /** 2D 캔버스 호출을 기록하는 가짜. 글자 폭은 글자 수 × 글꼴 크기 × 0.6 으로 어림한다. */
@@ -209,6 +209,18 @@ describe('station labels drawn with card fonts (#65)', () => {
       expect(item.y).toBeLessThan(layout.map.y + layout.map.height)
     }
   })
+  it('uses the diagram label grammar when a label colour is given: one grey, 700 for linked and 500 for plain stations (#93)', () => {
+    const { ctx, texts } = recorder()
+    const layout = cardLayout(1200, 675)
+    const fills: string[] = []
+    const spy = ctx as unknown as { fillText: (text: string, x: number, y: number) => void; fillStyle: string }
+    const original = spy.fillText
+    spy.fillText = (text, x, y) => { if (text.startsWith('역')) fills.push(spy.fillStyle); original(text, x, y) }
+    drawRouteCard(ctx, layout, info, 'light', null, { labels: [{ name: '역 환승', x: layout.map.x + 200, y: layout.map.y + 150, linked: true }, { name: '역 일반', x: layout.map.x + 600, y: layout.map.y + 200 }], dotRadius: 13, labelColor: '#666666' })
+    expect(texts.find(item => item.text === '역 환승')!.font).toMatch(/^700 /)
+    expect(texts.find(item => item.text === '역 일반')!.font).toMatch(/^500 /)
+    expect(fills).toEqual(['#666666', '#666666'])
+  })
 })
 
 describe('high-resolution preset note (#65)', () => {
@@ -216,5 +228,17 @@ describe('high-resolution preset note (#65)', () => {
     expect(presetNote('x', { width: 1366, height: 768 })).toBe('16:9')
     expect(presetNote('hires', { width: 1366, height: 768 })).toBe('현재 비율 2배')
     expect(presetNote('hires', { width: 3000, height: 1600 })).toBe(`현재 비율, 긴 변 최대 ${MAX_IMAGE_SIDE}px`)
+  })
+})
+
+describe('network highlight scope (#93)', () => {
+  const route = (id: string, stops: number) => ({ id, name: id, geometry: { type: 'LineString' as const, coordinates: [[127, 37], [127.1, 37]] as Coordinate[] }, stations: Array.from({ length: stops }, (_, index) => ({ id: `${id}${index}`, name: `${id}${index}`, coordinate: [127 + index * .01, 37] as Coordinate, along: { segment: 0, t: index / 2 } })) })
+  it('uses every drawn route like the whole network and blocks maps, a short active route or a single eligible route', () => {
+    const scenario = { routes: [route('a', 2), route('b', 2), { ...route('empty', 0), geometry: { type: 'LineString' as const, coordinates: [] } }] }
+    expect(exportScopeRoutes(scenario, 'highlight').map(item => item.id)).toEqual(['a', 'b'])
+    expect(exportScopeBlockReason(scenario, 'highlight', 'schematic')).toBeNull()
+    expect(exportScopeBlockReason(scenario, 'highlight', 'map')).toBe('노선 강조는 노선도에서만 만들 수 있습니다.')
+    expect(exportScopeBlockReason({ routes: [route('a', 1), route('b', 2), route('c', 2)] }, 'highlight', 'schematic')).toBe('강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.')
+    expect(exportScopeBlockReason({ routes: [route('a', 2), route('b', 1)] }, 'highlight', 'schematic')).toBe('노선 강조에는 선 위 정차역이 2개 이상인 노선이 둘 이상 필요합니다.')
   })
 })

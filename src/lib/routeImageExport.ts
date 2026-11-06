@@ -7,7 +7,7 @@ import { schematicLayout } from './schematicLayout'
 import { diagramLineName, EXPRESS_LOCAL_TEXT, schematicStations, terminalBadgeLines, transferBadges, virtualTransferBadges } from './diagramGrammar'
 import { profileIsStale, profileLabel, profileStopIds } from './operationsAnalysis'
 import { drawSchematicCard } from './schematicImage'
-import { SCHEMATIC_ATTRIBUTION, SCHEMATIC_LEGEND_TEXTS } from './diagramDraw'
+import { SCHEMATIC_ATTRIBUTION, SCHEMATIC_LABEL, SCHEMATIC_LEGEND_TEXTS } from './diagramDraw'
 import { networkSchematicLayout, networkTopology } from './networkSchematic'
 import { drawNetworkSchematicCard } from './networkSchematicImage'
 import { textFreeStyle, type StationNameMode } from './editorView'
@@ -36,9 +36,12 @@ export type CardMapData = { theme: Theme; includeBaseline: boolean; baselineLine
 
 /** 정차역 원의 바깥 반지름(CSS px, 테두리 포함). 역명은 이만큼 떨어뜨려 놓는다. */
 export const CARD_STATION_DOT_CSS = CARD_STATION_LABEL_GAP
-export const CARD_TRANSFER_DOT_CSS = CARD_STATION_RADIUS + 4
+export const CARD_TRANSFER_RADIUS = CARD_STATION_RADIUS + 1
+export const CARD_TRANSFER_RING = Math.max(3, Math.round(CARD_TRANSFER_RADIUS * .47))
+export const CARD_TRANSFER_DOT_CSS = CARD_TRANSFER_RADIUS + CARD_TRANSFER_RING
 
-export type CardMapStation = { name: string; coordinate: Coordinate; selected: boolean }
+/** linked: 가상 환승 또는 기존 역 연결. 노선도 문법(#93)처럼 흰 원+검은 테와 굵은 역명으로 그린다. */
+export type CardMapStation = { name: string; coordinate: Coordinate; selected: boolean; linked: boolean }
 export type CardMapStationData = { features: GeoJSON.FeatureCollection; stations: CardMapStation[] }
 
 /** 카드의 피처·투영 좌표·역명을 같은 집합에서 읽는다. 전체망에서만 명시된 환승 그룹을 하나로 묶는다. */
@@ -53,10 +56,12 @@ export function cardMapStationData(scenario: Scenario, scope: ExportScope = 'rou
     const selected = properties.routeId === activeRouteId && properties.index === selectedStationIndex
     const interchangeId = scope === 'network' && typeof properties.interchangeId === 'string' ? properties.interchangeId : null
     const existing = interchangeId ? groups.get(interchangeId) : undefined
-    if (existing !== undefined) { stations[existing].selected ||= selected; continue }
+    const source = scopedScenario.routes.find(item => item.id === properties.routeId)?.stations[properties.index as number]
+    const linked = !!properties.interchange || !!source?.connectsToStationId
+    if (existing !== undefined) { stations[existing].selected ||= selected; stations[existing].linked ||= linked; continue }
     if (interchangeId) groups.set(interchangeId, stations.length)
-    features.push(feature)
-    stations.push({ name: String(properties.name ?? ''), coordinate: [feature.geometry.coordinates[0], feature.geometry.coordinates[1]], selected })
+    features.push({ ...feature, properties: { ...properties, linked } })
+    stations.push({ name: String(properties.name ?? ''), coordinate: [feature.geometry.coordinates[0], feature.geometry.coordinates[1]], selected, linked })
   }
   return { features: { type: 'FeatureCollection', features }, stations }
 }
@@ -74,9 +79,11 @@ export function addCardOverlay(map: MapInstance, data: CardMapData) {
   }
   map.addLayer({ id: 'card-route-casing', type: 'line', source: 'card-route', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': paint.casing, 'line-opacity': Math.max(0.5, paint.casingOpacity), 'line-width': CARD_RAIL_CASING_WIDTH } })
   map.addLayer({ id: 'card-route', type: 'line', source: 'card-route', layout: RAIL_LINE_LAYOUT, paint: { 'line-color': color, 'line-width': CARD_RAIL_LINE_WIDTH } })
-  map.addLayer({ id: 'card-transfer-ring', type: 'circle', source: 'card-stations', filter: is('interchange', true), paint: { 'circle-radius': CARD_STATION_RADIUS + 3, 'circle-color': paint.stationFill, 'circle-stroke-color': data.theme === 'dark' ? '#ffffff' : '#172033', 'circle-stroke-width': 2 } })
+  // 노선도 문법(#93, diagramDraw.drawSchematicStation): 환승·기존 역 연결은 흰 원+검은 테(어두운 테마는 바깥 흰 테), 일반역은 흰 원+노선색 테.
+  if (data.theme === 'dark') map.addLayer({ id: 'card-transfer-halo', type: 'circle', source: 'card-stations', filter: is('linked', true), paint: { 'circle-radius': CARD_TRANSFER_RADIUS + CARD_TRANSFER_RING, 'circle-opacity': 0, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } })
+  map.addLayer({ id: 'card-transfer-ring', type: 'circle', source: 'card-stations', filter: is('linked', true), paint: { 'circle-radius': CARD_TRANSFER_RADIUS, 'circle-color': '#ffffff', 'circle-stroke-color': '#000000', 'circle-stroke-width': CARD_TRANSFER_RING } })
   // 역명은 지도 글리프(Noto Sans) 대신 카드 2D 캔버스에 Pretendard 로 그린다(drawRouteCard).
-  map.addLayer({ id: 'card-stations', type: 'circle', source: 'card-stations', paint: virtualStationCirclePaint(data.theme, { radius: CARD_STATION_RADIUS }) })
+  map.addLayer({ id: 'card-stations', type: 'circle', source: 'card-stations', filter: is('linked', false), paint: { ...virtualStationCirclePaint(data.theme, { radius: CARD_STATION_RADIUS }), 'circle-color': '#ffffff' } })
   const set = (id: typeof CARD_SOURCES[number], value: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource).setData(value)
   if (data.includeBaseline) { set('card-baseline-lines', data.baselineLines); set('card-baseline-points', data.baselinePoints) }
   set('card-route', data.route)
@@ -265,13 +272,15 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
   if (blocked) throw Error(blocked)
   const size = presetSize(request.preset, request.viewport)
   let layout = cardLayout(size.width, size.height)
-  const network = scope === 'network'
+  // highlight 는 전체망과 같은 노선·배치를 쓰되 제목·색은 선택 노선, 범례 없이 선택 노선만 강조한다(#93).
+  const highlight = scope === 'highlight'
+  const network = scope === 'network' || highlight
   const allStations = routes.flatMap(item => item.stations)
   const stationData = request.mode === 'schematic' ? null : cardMapStationData(request.scenario, scope, request.selectedStationIndex ?? null)
   const stationCount = stationData?.stations.length ?? allStations.length
-  const info: CardInfo = { routeName: network ? '전체 가상망' : route.name, color: routeColor(route), stationCount, lengthKm: routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0), ...(network ? { routeCount: routes.length } : {}) }
+  const info: CardInfo = { routeName: network && !highlight ? '전체 가상망' : route.name, color: routeColor(route), stationCount, lengthKm: routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0), ...(network ? { routeCount: routes.length } : {}) }
   const prepareLegend = (ctx: CanvasRenderingContext2D): PlacedLegend[] => {
-    if (!network) return []
+    if (!network || highlight) return []
     const fontSize = Math.max(12, Math.round(layout.metaSize * .85))
     ctx.font = `700 ${fontSize}px ${CARD_FONTS.body}`
     const legend = cardLegendLayout(routes.map(item => ({ id: item.id, name: item.name.trim() || '이름 없는 노선', color: routeColor(item) })), size.width - layout.pad * 2, fontSize, text => ctx.measureText(text).width, { markerSpace: layout.textX - layout.pad, itemGap: layout.sectionGap })
@@ -288,6 +297,7 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
       info.excludedStationCount = topology.excludedStations
       info.excludedRouteCount = topology.excludedRoutes
       info.lengthKm = routes.reduce((total, item) => total + routeLengthKm(item.geometry.coordinates), 0)
+      if (highlight) { info.stationCount = schematicStations(route).length; info.lengthKm = routeLengthKm(route.geometry.coordinates); delete info.routeCount }
     } else info.stationCount = schematicStations(route).length
     const stops = routes.flatMap(item => schematicStations(item))
     // 급행은 같은 물리 노선의 현재 운행 가정만 그린다. 오래된 가정은 재검토 전까지 표시하지 않는다.
@@ -305,16 +315,17 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
         ctx.font = `${weight} ${fontSize}px ${CARD_FONTS.body}`
         return ctx.measureText(text).width
       }
-      if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend)
+      if (network) drawNetworkSchematicCard(ctx, layout, info, request.theme, networkSchematicLayout(routes, request.baseline, layout.map, layout.labelSize, measure), legend, highlight ? route.id : null)
       else drawSchematicCard(ctx, layout, info, request.theme, schematicLayout(route, request.baseline, layout.map, layout.labelSize, measure, express, request.scenario.routes))
       const fonts = await abortable(embedSvgFonts(scene.texts, signal, format === 'svg'), signal)
       const svg = new Blob([scene.serialize(fonts)], { type: 'image/svg+xml' })
       releaseCardCanvas(measurement)
-      if (format === 'svg') return { blob: svg, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+      const name = `${info.routeName}-${highlight ? '전체망-강조-' : ''}노선도`
+      if (format === 'svg') return { blob: svg, filename: routeImageFilename(name, size, format), size }
       raster = createCardRaster(size)
       await abortable(drawSvgRaster(svg, raster, signal), signal)
       const blob = await rasterPng(raster, signal)
-      return { blob, filename: routeImageFilename(`${info.routeName}-노선도`, size, format), size }
+      return { blob, filename: routeImageFilename(name, size, format), size }
     } finally { releaseCardCanvas(measurement); releaseCardCanvas(raster?.canvas) }
   }
   const bounds = exportScopeBounds(request.scenario, scope)!
@@ -344,9 +355,9 @@ export async function exportRouteImage(request: ExportRequest, signal?: AbortSig
     // 높은 해상도의 지도 점도 원래 카드 좌표로 돌려 역 원과 역명을 함께 스케일한다.
     const points = capture.points.map(point => cardRasterPoint(point, raster.scale))
     const nameMode = request.stationNameMode ?? 'all'
-    const labels = stationData!.stations.map((station, index) => ({ name: station.name, x: layout.map.x + points[index].x, y: layout.map.y + points[index].y, selected: station.selected })).filter(label => nameMode === 'all' || (nameMode === 'selected' && label.selected))
-    const hasTransfer = stations.features.some(feature => feature.properties?.interchange === true)
-    drawRouteCard(ctx, layout, info, request.theme, capture.canvas, { labels, dotRadius: (hasTransfer ? CARD_TRANSFER_DOT_CSS : CARD_STATION_DOT_CSS) * layout.pixelRatio, legend })
+    const labels = stationData!.stations.map((station, index) => ({ name: station.name, x: layout.map.x + points[index].x, y: layout.map.y + points[index].y, selected: station.selected, linked: station.linked })).filter(label => nameMode === 'all' || (nameMode === 'selected' && label.selected))
+    const hasTransfer = stationData!.stations.some(station => station.linked)
+    drawRouteCard(ctx, layout, info, request.theme, capture.canvas, { labels, dotRadius: (hasTransfer ? CARD_TRANSFER_DOT_CSS : CARD_STATION_DOT_CSS) * layout.pixelRatio, legend, labelColor: SCHEMATIC_LABEL[request.theme] })
     releaseCardCanvas(capture.canvas)
     const blob = await rasterPng(raster, signal)
     return { blob, filename: routeImageFilename(info.routeName, size), size }

@@ -14,6 +14,8 @@ type Props = {
   networkSchematicBlockReason?: string | null
   networkExcludedStationCount?: number
   networkExcludedRouteCount?: number
+  /** 전체망 노선 강조 노선도(#93)를 만들 수 없는 이유. */
+  highlightBlockReason?: string | null
   routeCount?: number
   viewport: Size
   busy: boolean
@@ -24,14 +26,14 @@ type Props = {
 }
 
 /** 노선 이미지 내보내기 대화상자(#65): 범위·방식·크기와 기준망 표시 여부를 고른다. */
-export default function ExportImageDialog({ blockReason, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, routeCount = 1, viewport, busy, error, onPreview, onExport, onClose }: Props) {
+export default function ExportImageDialog({ blockReason, schematicBlockReason = null, excludedStationCount = 0, networkBlockReason = null, networkSchematicBlockReason = null, networkExcludedStationCount = 0, networkExcludedRouteCount = 0, highlightBlockReason = null, routeCount = 1, viewport, busy, error, onPreview, onExport, onClose }: Props) {
   const [scope, setScope] = useState<ExportScope>('route')
   const [mode, setMode] = useState<ExportMode>('map')
   const [format, setFormat] = useState<ExportFormat>('png')
   const [preset, setPreset] = useState<PresetId>('x')
   const [includeBaseline, setIncludeBaseline] = useState(true)
   const [zoom, setZoom] = useState(100), [retry, setRetry] = useState(0)
-  const activeBlockReason = scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicBlockReason)
+  const activeBlockReason = scope === 'highlight' ? highlightBlockReason : scope === 'network' ? (mode === 'map' ? networkBlockReason : networkSchematicBlockReason) : (mode === 'map' ? blockReason : schematicBlockReason)
   const excluded = scope === 'network' ? networkExcludedStationCount : excludedStationCount
   const options = useMemo<ExportImageOptions>(() => ({ preset, includeBaseline, mode, scope, format }), [preset, includeBaseline, mode, scope, format])
   const [preview, setPreview] = useState<{ options: ExportImageOptions; result: ExportResult; url: string } | null>(null)
@@ -66,10 +68,11 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
         <legend>범위</legend>
         <label><input type="radio" name="export-scope" value="route" checked={scope === 'route'} onChange={() => setScope('route')}/>선택 노선</label>
         <label><input type="radio" name="export-scope" value="network" checked={scope === 'network'} onChange={() => setScope('network')}/>전체 가상망 ({routeCount}개 노선)</label>
+        {mode === 'schematic' && routeCount > 1 && <label><input type="radio" name="export-scope" value="highlight" checked={scope === 'highlight'} onChange={() => setScope('highlight')}/>전체망에서 선택 노선 강조</label>}
       </fieldset>
       <fieldset className="export-options" disabled={busy}>
         <legend>방식</legend>
-        <label><input type="radio" name="export-mode" value="map" checked={mode === 'map'} onChange={() => { setMode('map'); setFormat('png') }}/>지도</label>
+        <label><input type="radio" name="export-mode" value="map" checked={mode === 'map'} onChange={() => { setMode('map'); setFormat('png'); if (scope === 'highlight') setScope('route') }}/>지도</label>
         <label><input type="radio" name="export-mode" value="schematic" checked={mode === 'schematic'} onChange={() => { setMode('schematic'); setFormat('svg') }}/>노선도</label>
       </fieldset>
       {mode === 'schematic' && <fieldset className="export-options" disabled={busy}>
@@ -77,7 +80,7 @@ export default function ExportImageDialog({ blockReason, schematicBlockReason = 
         <label><input type="radio" name="export-format" value="svg" checked={format === 'svg'} onChange={() => setFormat('svg')}/>SVG (확대·편집)</label>
         <label><input type="radio" name="export-format" value="png" checked={format === 'png'} onChange={() => setFormat('png')}/>PNG (이미지)</label>
       </fieldset>}
-      {mode === 'schematic' && <p className="export-note">{scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope === 'network' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</p>}
+      {mode === 'schematic' && <p className="export-note">{scope === 'highlight' ? '전체망 배치 위에 선택 노선만 노선색으로 강조하고 다른 노선은 회색으로 둡니다.' : scope === 'network' ? '여러 노선과 공유 환승역을 한 장에 표시합니다.' : '정차역 순서와 환승 노선을 표시합니다.'}{excluded > 0 && ` 선 밖 역 ${excluded}개는 제외합니다.`}{scope === 'network' && networkExcludedRouteCount > 0 && ` 정차역이 2개 미만인 노선 ${networkExcludedRouteCount}개는 제외합니다.`}</p>}
       <fieldset className="export-presets" disabled={busy}>
         <legend>크기</legend>
         {PRESETS.map(item => {

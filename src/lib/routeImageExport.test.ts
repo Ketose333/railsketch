@@ -62,12 +62,21 @@ describe('whole network map shared stations', () => {
     const normal = layers.find(layer => layer.id === 'card-stations')!
     expect(ring.type).toBe('circle')
     if (ring.type !== 'circle' || normal.type !== 'circle') throw Error('station layers must be circles')
-    expect(ring.filter).toEqual(['==', ['get', 'interchange'], true])
+    // #93 노선도 문법: 환승은 흰 원+검은 테(따로 그림), 일반역은 흰 원+노선색 테. 환승 위에 일반 원을 겹치지 않는다.
+    expect(ring.filter).toEqual(['==', ['get', 'linked'], true])
+    expect(normal.filter).toEqual(['==', ['get', 'linked'], false])
     expect(Number(ring.paint?.['circle-radius'])).toBeGreaterThan(Number(normal.paint?.['circle-radius']))
-    expect(ring.paint?.['circle-stroke-color']).toBe(theme === 'dark' ? '#ffffff' : '#172033')
-    expect(layers.indexOf(ring)).toBeLessThan(layers.indexOf(normal))
+    expect(ring.paint).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': '#000000' })
+    expect(Number(ring.paint?.['circle-stroke-width'])).toBeGreaterThanOrEqual(3)
+    expect(normal.paint).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'] })
+    const halo = layers.find(layer => layer.id === 'card-transfer-halo')
+    if (theme === 'dark') {
+      expect(halo?.type === 'circle' && halo.paint).toMatchObject({ 'circle-stroke-color': '#ffffff', 'circle-opacity': 0 })
+      expect(layers.indexOf(halo!)).toBeLessThan(layers.indexOf(ring))
+    } else expect(halo).toBeUndefined()
     expect(sources.get('card-stations')?.features).toHaveLength(5)
-    expect(sources.get('card-stations')?.features.filter(feature => feature.properties?.interchange === true)).toHaveLength(1)
+    expect(sources.get('card-stations')?.features.filter(feature => feature.properties?.linked === true)).toHaveLength(1)
+    expect(stationData.stations.filter(station => station.linked)).toHaveLength(1)
   })
 })
 
