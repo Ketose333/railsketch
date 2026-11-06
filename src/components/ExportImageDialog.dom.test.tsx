@@ -41,6 +41,7 @@ describe('export image dialog', () => {
     expect(presets).toEqual(['X(트위터)16:91200×675', '인스타그램 세로4:51080×1350', '정사각1:11080×1080', '고해상도현재 비율 2배2732×1536'])
     expect((host.querySelector('input[value="x"]') as HTMLInputElement).checked).toBe(true)
     const boxes = [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
+    expect(boxes.map(item => [item.parentElement!.textContent, item.checked])).toEqual([['기준망 함께 표시(회색)', true]])
     expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true')
     expect(host.textContent).not.toContain('시나리오 이름 표시')
   })
@@ -96,6 +97,41 @@ describe('export image dialog', () => {
     expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
     act(() => button('SVG 저장').click())
     expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'network', format: 'svg' })
+  })
+
+  it('offers the highlight scope only for schematics of two or more routes and falls back to the selected route for maps', () => {
+    const { onExport } = render({ highlightBlockReason: null, routeCount: 2 })
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선택 노선만 노선색으로 강조')
+    act(() => button('SVG 저장').click())
+    expect(onExport).toHaveBeenCalledWith({ preset: 'x', includeBaseline: true, mode: 'schematic', scope: 'highlight', format: 'svg' })
+    act(() => (host.querySelector('input[value="map"]') as HTMLInputElement).click())
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+    expect((host.querySelector('input[value="route"]') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('reports network-wide exclusions for the highlight scope', () => {
+    render({ routeCount: 3, highlightBlockReason: null, excludedStationCount: 0, networkExcludedStationCount: 2, networkExcludedRouteCount: 1 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('선 밖 역 2개는 제외합니다.')
+    expect(host.textContent).toContain('정차역이 2개 미만인 노선 1개는 제외합니다.')
+  })
+
+  it('hides the highlight scope for a single route', () => {
+    render({ routeCount: 1 })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    expect(host.querySelector('input[value="highlight"]')).toBeNull()
+  })
+
+  it('shows the highlight block reason when it cannot be drawn', () => {
+    render({ routeCount: 3, highlightBlockReason: '강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.' })
+    act(() => (host.querySelector('input[value="schematic"]') as HTMLInputElement).click())
+    act(() => (host.querySelector('input[value="highlight"]') as HTMLInputElement).click())
+    expect(host.textContent).toContain('강조할 선택 노선에 선 위 정차역이 2개 이상 있어야 합니다.')
+    expect(button('SVG 저장').disabled).toBe(true)
   })
 
   it('lets the user choose PNG for a schematic and resets map output to PNG', () => {

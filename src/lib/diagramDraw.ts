@@ -11,6 +11,8 @@ export const SCHEMATIC_LEGEND_TEXTS = ['일반역', '환승역', '급행 정차'
 export const schematicRouteCasing = (theme: Theme) => theme === 'dark' ? 'rgba(238, 241, 246, 0.45)' : 'rgba(17, 24, 39, 0.30)'
 /** 레퍼런스 노선도처럼 역명은 회색 한 색으로 두고 굵기로만 환승역을 구분한다. */
 export const SCHEMATIC_LABEL = { light: '#666666', dark: '#c5cad3' } as const
+/** 노선 강조 노선도에서 강조하지 않는 노선·역·역명의 회색. 배경 위 대비는 낮게 두되 형태는 보이게 한다. */
+export const SCHEMATIC_MUTED = { light: { line: '#c9cdd4', label: '#9aa0aa' }, dark: { line: '#4b5262', label: '#7d8492' } } as const
 const DARK_EXPRESS: Record<string, string> = { '#ff0000': '#ff4d4d', '#ff7a00': '#ff9a3c', '#00843d': '#3fbf6a', '#8b3fb5': '#b98ae0' }
 /** 어두운 배경에서는 같은 계통색을 밝게 바꿔 대비를 유지한다. */
 export const schematicExpressColor = (theme: Theme, color: string = EXPRESS_COLOR) => theme === 'dark' ? DARK_EXPRESS[color] ?? color : color
@@ -35,6 +37,7 @@ export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: 
   ctx.fillStyle = '#ffffff'
   ctx.fill()
   if (linked) {
+    const ring = Math.max(3, radius * .42)
     ctx.strokeStyle = '#000000'
     ctx.lineWidth = ring
     ctx.stroke()
@@ -48,6 +51,7 @@ export function drawSchematicStation(ctx: CanvasRenderingContext2D, point: { x: 
     }
     return
   }
+  const stroke = Math.max(1.5, radius * .47)
   if (contrastRatio(color, '#ffffff') < 1.5) {
     ctx.strokeStyle = '#111827'
     ctx.lineWidth = stroke + 1
@@ -132,12 +136,14 @@ export function badgeTextPosition(ctx: Pick<CanvasRenderingContext2D, 'measureTe
   }
 }
 
+/** 45° 환승 막대. 참고 노선도처럼 끝은 각지게(butt) 자르고, 미개통 노선은 점선, 어두운 배경에서 대비가 낮은 색은 밝게 바꾼다. */
 export function drawTransferMarks(ctx: CanvasRenderingContext2D, marks: readonly TransferMark[], width: number, theme: Theme) {
   for (const mark of marks) {
     ctx.save()
     ctx.setLineDash(mark.dashed ? [width * 1.6, width * 1.2] : [])
     ctx.strokeStyle = schematicMarkColor(theme, mark.color)
     ctx.lineWidth = width
+    ctx.lineCap = 'butt'
     ctx.beginPath()
     ctx.moveTo(mark.from.x, mark.from.y)
     ctx.lineTo(mark.to.x, mark.to.y)
@@ -147,6 +153,8 @@ export function drawTransferMarks(ctx: CanvasRenderingContext2D, marks: readonly
 }
 
 /** 역명은 회색 한 색, 환승역만 굵게. 긴 역명은 참고 노선도처럼 두 줄로 쌓고 역 높이에 묶음 가운데를 맞춘다. */
+export function drawStationLabel(ctx: CanvasRenderingContext2D, label: Rect, lines: readonly string[], linked: boolean, fontSize: number, theme: Theme, align: 'left' | 'center' | 'right' = 'left', color: string = SCHEMATIC_LABEL[theme]) {
+  ctx.fillStyle = color
   ctx.font = `${linked ? 700 : 500} ${fontSize}px ${CARD_FONTS.body}`
   const lineHeight = label.height / lines.length
   lines.forEach((line, index) => {
@@ -184,5 +192,23 @@ export function drawTerminalBadge(ctx: CanvasRenderingContext2D, terminal: { x: 
   ctx.font = `700 ${terminal.size}px ${CARD_FONTS.body}`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
+  for (const line of badgeTextLines(ctx, terminal.lines, terminal.x, terminal.y, terminal.size, terminal.lineHeight)) ctx.fillText(line.text, line.x, line.y)
+}
+
+/**
+ * 배지 안 여러 줄 글자. 참고 노선도처럼 줄을 한 묶음으로 보고, 같은 간격의 기준선에 쌓은 뒤 묶음 전체의 잉크 상자를 원 중심에 둔다.
+ * 줄마다 자기 잉크로 세로 가운데를 맞추면 '가상/도심'처럼 글자 모양이 다른 줄의 기준선과 위아래 여백이 어긋난다. 가로는 줄마다 잉크 가운데다.
+ */
+export function badgeTextLines(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, lines: readonly string[], centerX: number, centerY: number, fontSize: number, lineHeight: number) {
+  if (lines.length <= 1) return lines.map(text => ({ text, ...badgeTextPosition(ctx, text, centerX, centerY, fontSize) }))
+  const measured = lines.map(text => ({ text, metrics: ctx.measureText(text) }))
+  const vertical = measured.every(({ metrics }) => Number.isFinite(metrics.actualBoundingBoxAscent) && Number.isFinite(metrics.actualBoundingBoxDescent))
+  // 첫 줄 기준선을 0으로 둔 묶음의 잉크 위·아래. 실측 값이 없으면 글꼴 크기 비율로 어림한다.
+  const top = Math.min(...measured.map(({ metrics }, index) => index * lineHeight - (vertical ? metrics.actualBoundingBoxAscent : fontSize * .8)))
+  const bottom = Math.max(...measured.map(({ metrics }, index) => index * lineHeight + (vertical ? metrics.actualBoundingBoxDescent : fontSize * .1)))
+  const firstBaseline = centerY - (top + bottom) / 2
+  return measured.map(({ text, metrics }, index) => {
+    const horizontal = Number.isFinite(metrics.actualBoundingBoxLeft) && Number.isFinite(metrics.actualBoundingBoxRight)
+    return { text, x: centerX + (horizontal ? (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2 : -metrics.width / 2), y: firstBaseline + index * lineHeight }
   })
 }
