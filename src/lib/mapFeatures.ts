@@ -2,6 +2,7 @@ import { curveHandle, routeAlignment, sampleAlignmentSegments } from './alignmen
 import { lineColor, UNASSIGNED_TRACK_COLOR } from '../config'
 import type { Baseline } from './baseline'
 import { routeColor } from './scenario'
+import { sectionBranchId } from './routeSections'
 import type { Coordinate, NetworkStatus, RailLine, Scenario, TrackSegment } from '../types'
 
 export type Visibility = Record<NetworkStatus, boolean>
@@ -237,7 +238,7 @@ export function selectedBaselinePointFeature(baseline: Baseline, stationId: stri
 export function scenarioLineFeatures(scenario: Scenario): Collection {
   const features: GeoJSON.Feature[] = []
   for (const route of scenario.routes) if (route.geometry.coordinates.length >= 2) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, name: route.name, color: routeColor(route) }, geometry: route.geometry })
-  // 노선 분기(#99)는 같은 노선의 같은 색 선이다. 편집은 다음 단계에서 지원하며, 선택은 노선 단위다.
+  // 노선 분기(#99)는 같은 노선의 같은 색 선이다. 편집 중이 아닌 구간(분기, 구간 뷰에서는 본선 표식)은 branchId 를 가지며 누르면 그 구간을 고른다.
   for (const route of scenario.routes) for (const branch of route.branches ?? []) features.push({ type: 'Feature', properties: { kind: 'virtual', id: route.id, branchId: branch.id, name: branch.name ?? route.name, color: routeColor(route) }, geometry: branch.geometry })
   return { type: 'FeatureCollection', features }
 }
@@ -248,22 +249,29 @@ export function proposalReferenceFeatures(scenario: Scenario): Collection {
   return { type: 'FeatureCollection', features: reference ? [{ type: 'Feature', properties: { kind: 'proposal-reference', name: reference.name }, geometry: reference.geometry }] : [] }
 }
 
+/**
+ * 편집점(앵커·손잡이·역)이 속한 편집 구간 키. 노선·구간(#99)을 바꾼 직후 지도에 아직 남은 이전 구간의 점을
+ * 지금 구간의 같은 번호로 오인해 끄는 일을 막는 데 쓴다.
+ */
+export const editSectionKey = (scenario: Scenario) => `${scenario.routes[0]?.id ?? ''}:${sectionBranchId(scenario) ?? ''}`
+
 export function scenarioPointFeatures(scenario: Scenario): Collection {
   const features: GeoJSON.Feature[] = []
   const route = scenario.routes[0]
   if (route) {
+    const section = editSectionKey(scenario)
     const alignment = routeAlignment(route)
     const color = routeColor(route)
-    alignment.anchors.forEach((coordinate, index) => features.push({ type: 'Feature', properties: { kind: 'vertex', index, color }, geometry: { type: 'Point', coordinates: coordinate } }))
+    alignment.anchors.forEach((coordinate, index) => features.push({ type: 'Feature', properties: { kind: 'vertex', index, color, section }, geometry: { type: 'Point', coordinates: coordinate } }))
     alignment.controls.forEach((_control, index) => {
       for (let handle = 0; handle < (alignment.cubicControls?.[index] ? 2 : 1); handle++) {
         const coordinate = curveHandle(alignment, index, handle)
-        if (coordinate) features.push({ type: 'Feature', properties: { kind: 'control', index, handle, color }, geometry: { type: 'Point', coordinates: coordinate } })
+        if (coordinate) features.push({ type: 'Feature', properties: { kind: 'control', index, handle, color, section }, geometry: { type: 'Point', coordinates: coordinate } })
       }
     })
-    route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: route.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
+    route.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, section, stationId: station.id, routeId: route.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   }
-  // 분기 역(#99)은 본선 역 번호(index)와 섞이지 않도록 별도 종류로 두며 편집기에서 고를 수 없다(읽기 전용 표시).
+  // 편집 중이 아닌 구간의 역(#99)은 편집 구간 역 번호(index)와 섞이지 않도록 별도 종류로 두며 끌 수 없다(누르면 그 구간을 고른다).
   scenario.routes.forEach((item, routeIndex) => { for (const branch of item.branches ?? []) for (const station of branch.stations) features.push({ type: 'Feature', properties: { kind: 'branch-station', stationId: station.id, routeId: item.id, branchId: branch.id, name: station.name, onLine: !!station.along, color: routeColor(item), ...(routeIndex > 0 && { inactive: true }) }, geometry: { type: 'Point', coordinates: station.coordinate } }) })
   for (const other of scenario.routes.slice(1)) other.stations.forEach((station, index) => features.push({ type: 'Feature', properties: { kind: 'station', index, stationId: station.id, routeId: other.id, interchange: !!station.interchangeId, ...(station.interchangeId && { interchangeId: station.interchangeId }), name: station.name, onLine: !!station.along, color: routeColor(other), inactive: true }, geometry: { type: 'Point', coordinates: station.coordinate } }))
   return { type: 'FeatureCollection', features }
