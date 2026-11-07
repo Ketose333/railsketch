@@ -382,6 +382,15 @@ select option { color: var(--text); background: var(--surface-solid); }
 .route-management-actions .text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; cursor: pointer; }
 .route-management-actions .text-button:disabled { opacity: .48; cursor: not-allowed; }
 .route-management .small-note { margin: 5px 0 0; }
+/* 노선 분기 구간 선택(#99 2단계). 긴 분기 이름은 줄여 보이고 전체 이름은 title 로 준다. */
+.section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.section-tabs button { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.section-tabs button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.branch-detail { margin-top: 10px; }
+.branch-detail .text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; }
+.branch-start { margin: 8px 0; }
+.branch-start .text-button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; }
+.branch-start .text-button:disabled { opacity: .48; cursor: not-allowed; }
 .station-search-section { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .curve-options { display: flex; gap: 6px; margin-bottom: 9px; }
 .curve-options button { flex: 1; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
@@ -403,9 +412,14 @@ select option { color: var(--text); background: var(--surface-solid); }
 @media (max-width: 750px) { .editor-hint { left: 10px; right: 50px; max-width: calc(100% - 60px); bottom: 64px; } }
 .road-follow { margin-bottom: 9px; }
 .road-follow .small-note { margin: 6px 0 0; }
+/* 곡선 반경(#114): 선택 구간 최소 반경과 노선 최소 반경 입력. 기준 미만은 경고 색. */
+.radius-note { margin: 0 0 8px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.warn-text { color: var(--cat-amber-fg); font-weight: 700; }
+.min-radius-field input { max-width: 160px; }
+.min-radius-field small { display: block; margin-top: 4px; font-weight: 400; }
 .road-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); font-weight: 600; }
 .road-button:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
-.road-button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.road-button.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
 .road-progress { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--text); font-size: 14px; }
 .road-progress span { flex: 1; }
 .road-progress .text-button { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
@@ -500,9 +514,3 @@ select option { color: var(--text); background: var(--surface-solid); }
   }
 
 /* #90 가까운 기존 역 제안(자동 연결 없음) */
-.nearest-existing { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 9px 10px; border: 1px dashed var(--border-strong); border-radius: 8px; background: var(--surface-2); }
-.nearest-existing p { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 14px; color: var(--text-muted); }
-.nearest-existing strong { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
-.nearest-distance { color: var(--text); font-variant-numeric: tabular-nums; }
-.nearest-existing small { flex-basis: 100%; font-size: 13px; color: var(--text-faint); overflow-wrap: anywhere; }
-.nearest-existing .line-action { flex: none; min-height: 36px; }

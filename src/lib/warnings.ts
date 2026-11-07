@@ -1,4 +1,6 @@
-import type { Coordinate, Obstacle, Scenario, TrackSegment, Warning } from '../types'
+import type { Coordinate, Obstacle, Scenario, ScenarioRoute, TrackSegment, Warning } from '../types'
+import { routeAlignment } from './alignment'
+import { isBelowMinRadius, routeMinCurveRadius, segmentMinRadius } from './roadCurve'
 import { OBSTACLE_KINDS, OBSTACLE_LABEL, segmentTileKeys, tileCenter, type ObstacleSnapshot } from './obstacleTiles'
 import { coverageContains, coverageContainsSegment, type CoverageExtent } from './coverageScope'
 
@@ -159,6 +161,19 @@ export function getWarnings(scenario: Scenario, tracks: TrackSegment[], obstacle
       if (++turns <= MAX_SHOWN) warnings.push({ id: `turn-${route.id}-${i}`, type: 'sharp_turn', severity: 'caution', location: points[i], message: `그린 선이 약 ${Math.round(180 - angle)}° 꺾입니다. 선형을 검토해 주세요.`, evidence: '연속한 세 점의 방향 변화만 계산했습니다. 곡선반경과 시공 가능성은 판정하지 않습니다.' })
     }
     if (turns > MAX_SHOWN) warnings.push(overflow(`turn-more-${route.id}`, 'sharp_turn', '급한 꺾임', turns - MAX_SHOWN, false, '꺾임이 많아 처음 일부만 목록에 표시합니다. 선형을 다듬어 다시 확인해 주세요.'))
+    // 곡선·S자 구간의 최소 곡률반경이 노선 기준보다 작으면 알린다(#114). 분기 구간도 같은 기준이다.
+    const minRadius = routeMinCurveRadius(route)
+    let tightCurves = 0
+    for (const [key, section] of [['main', route], ...(route.branches ?? []).map(branch => [branch.id, branch] as const)] as const) {
+      let alignment
+      try { alignment = routeAlignment(section as ScenarioRoute) } catch { continue }
+      for (let i = 0; i < alignment.controls.length; i++) {
+        const curve = segmentMinRadius(alignment, i)
+        if (!curve || !isBelowMinRadius(curve.radius, minRadius)) continue
+        if (++tightCurves <= MAX_SHOWN) warnings.push({ id: `radius-${route.id}-${key}-${i}`, type: 'sharp_turn', severity: 'caution', location: curve.at, message: `곡선 반경이 약 ${Math.round(curve.radius).toLocaleString('ko-KR')}m로 기준 ${minRadius.toLocaleString('ko-KR')}m보다 급합니다.`, evidence: `노선 최소 곡선 반경 ${minRadius}m 기준으로 곡선·S자 구간의 곡률반경을 계산했습니다. 완화곡선·캔트·설계속도는 따지지 않습니다.` })
+      }
+    }
+    if (tightCurves > MAX_SHOWN) warnings.push(overflow(`radius-more-${route.id}`, 'sharp_turn', '급한 곡선', tightCurves - MAX_SHOWN, false, '급한 곡선이 많아 처음 일부만 목록에 표시합니다.'))
     if (!baselineReady) continue
     const segments: { i: number; a: Coordinate; b: Coordinate }[] = []
     for (let i = 1; i < points.length; i++) if (segmentInScope(points[i - 1], points[i])) segments.push({ i, a: points[i - 1], b: points[i] })

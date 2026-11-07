@@ -290,6 +290,36 @@ export function applyRoadPath(route: ScenarioRoute, index: number, path: Coordin
   return withAlignment(route, alignment)
 }
 
+/** 구간을 대신할 조각 하나: 끝 앵커와 그 조각의 모양(직선 = 둘 다 null, 2차 곡선 control, S자 cubic). */
+export type SegmentPiece = { end: Coordinate; control: Coordinate | null; cubic: [Coordinate, Coordinate] | null }
+/**
+ * 구간 index 를 여러 조각으로 바꾼다(#114 도로에 맞춘 곡선). 마지막 조각의 끝은 원래 끝 앵커와 같아야 한다.
+ * 그 구간 위 역은 새 조각들에 다시 투영하고, 뒤 구간 역은 늘어난 구간 수만큼 번호를 민다. 그 구간의 도로 참고 경로는 없어진다.
+ */
+export function replaceSegment(route: ScenarioRoute, index: number, pieces: SegmentPiece[]): ScenarioRoute {
+  const alignment = routeAlignment(route)
+  requireIndex(index, alignment.controls.length)
+  if (!pieces.length || !same(pieces[pieces.length - 1].end, alignment.anchors[index + 1])) throw Error('바꿀 선형의 끝이 선택 구간과 맞지 않습니다.')
+  if (!pieces.every(piece => isCoordinate(piece.end) && (piece.control === null || isCoordinate(piece.control)) && (piece.cubic === null || piece.cubic.every(isCoordinate)) && !(piece.control && piece.cubic))) throw Error('바꿀 선형 정보가 올바르지 않습니다.')
+  if (alignment.anchors.length + pieces.length - 1 > MAX_ALIGNMENT_POINTS) throw Error(LIMIT_MESSAGE)
+  const count = pieces.length
+  const cubic = alignment.cubicControls ?? alignment.controls.map(() => null)
+  alignment.anchors.splice(index + 1, 0, ...pieces.slice(0, -1).map(piece => copy(piece.end)))
+  alignment.controls.splice(index, 1, ...pieces.map(piece => piece.control && copy(piece.control)))
+  cubic.splice(index, 1, ...pieces.map(piece => piece.cubic && [copy(piece.cubic[0]), copy(piece.cubic[1])] as [Coordinate, Coordinate]))
+  alignment.cubicControls = cubic
+  if (alignment.paths) alignment.paths.splice(index, 1, ...pieces.map(() => null))
+  const replaced = sampleAlignmentSegments(canonical(alignment)).slice(index, index + count)
+  return withAlignment(route, alignment, station => {
+    const along = station.along
+    if (!along) return null
+    if (along.segment < index) return along
+    if (along.segment > index) return { segment: along.segment + count - 1, t: along.t }
+    const projection = projectToSegments(replaced, station.coordinate)
+    return projection ? { segment: index + projection.along.segment, t: projection.along.t } : null
+  })
+}
+
 /** Pin a station to an anchor, adding an anchor when necessary and preserving station metadata. */
 export function pinStationToCoordinate(route: ScenarioRoute, index: number, coordinate: Coordinate, name?: string): ScenarioRoute {
   const selected = route.stations[index]

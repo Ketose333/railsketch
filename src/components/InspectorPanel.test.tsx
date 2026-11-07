@@ -170,19 +170,24 @@ describe('road follow control (#59)', () => {
   const routeWith = (paths?: ([number, number][] | null)[]) => ({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: paths?.[0] ?? [[127, 37], [127.02, 37]] as [number, number][] }, alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [null], ...(paths && { paths }) } })
   const render = (data: Scenario, roadStatus: { segment: number; phase: 'index' | 'tiles' | 'search' } | null = null) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={data} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} roadStatus={roadStatus} onFollowRoad={() => {}} onCancelRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
 
-  it('offers the road button for a selected segment with the honesty notice', () => {
+  it('offers road-guided curve drawing for a selected segment with the honesty notice (#114)', () => {
     const html = render({ ...scenario, routes: [routeWith()] })
-    expect(html).toMatch(/<button class="road-button" aria-pressed="false">.*도로 따라가기<\/button>/)
-    expect(html).toContain('실제로 열차가 다닐 수 있는 선형이라는 뜻은 아닙니다')
-    expect(html).toContain('일방통행, 도로 폭, 높낮이, 철도 곡선 반경은 따지지 않으므로')
+    expect(html).toMatch(/<button class="road-button">.*도로에 맞춰 곡선 그리기<\/button>/)
+    expect(html).toContain('최소 곡선 반경 이상의 곡선과 S자 곡선을 넣습니다')
+    expect(html).toContain('손잡이로 다듬을 수 있는 참고 형상')
     expect(html).toMatch(/aria-pressed="true"[^>]*>직선/)
+    // 직선 구간에는 반경 표시가 없다.
+    expect(html).not.toContain('class="radius-note')
   })
 
-  it('marks an applied road path and explains how to clear it', () => {
-    const html = render({ ...scenario, routes: [routeWith([[[127, 37], [127.01, 37.003], [127.02, 37]]])] })
-    expect(html).toMatch(/class="road-button" aria-pressed="true">.*도로 다시 따라가기/)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>직선/)
-    expect(html).toContain('직선이나 곡선을 누르면 해제됩니다')
+  it('shows the minimum radius of a selected curve against the route standard (#114)', () => {
+    const curved = (minCurveRadius?: number) => ({ ...scenario, routes: [{ ...routeWith(), ...(minCurveRadius && { minCurveRadius }), alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [[127.01, 37.003] as [number, number]] } }] })
+    const html = render(curved())
+    expect(html).toMatch(/class="radius-note[^"]*" role="status">최소 반경 약 [\d,]+m · 기준 250m (이상|보다 급합니다)/)
+    expect(render(curved(5000))).toContain('class="radius-note warn-text"')
+    expect(render(curved(5000))).toContain('기준 5,000m보다 급합니다')
+    expect(html).toContain('최소 곡선 반경(m)')
+    expect(html).toContain('placeholder="250"')
   })
 
   it('shows progress with a cancel button while searching', () => {
@@ -286,24 +291,6 @@ describe('경고 요약과 유형별 묶음', () => {
     expect(summaryOf(find(/^waterway-tiles-/))).toContain('읽기 실패 1개')
     expect(summaryOf(find(/^underground-unavailable/))).toContain('매설물 위치와 깊이 자료가 없습니다.')
     expect(summaryOf(find(/^outside-/, outside))).toContain('자료의 조사 범위를 벗어났습니다')
-  })
-})
-
-describe('nearest existing station suggestion (#90)', () => {
-  const near: Baseline = { ...baseline, stations: [{ ...baseline.stations[0], id: 'near', name: '근처 역', coordinate: [127.004, 37.5] }, { ...baseline.stations[0], id: 'far', name: '먼 역', coordinate: [128, 38] }] }
-  const render = (station: Partial<Scenario['routes'][number]['stations'][number]>, onConnect?: (id: string) => void) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={{ ...scenario, routes: [{ ...scenario.routes[0], stations: [{ id: 's', name: '새 역', coordinate: [127, 37.5], ...station }] }] }} baseline={near} mode="select" selected={{ kind: 'station', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}} onConnectExistingStation={onConnect}/>)
-  it('shows the closest station with its distance and an explicit connect button', () => {
-    const html = render({}, () => {})
-    expect(html).toContain('role="group" aria-label="가까운 기존 역"')
-    expect(html).toMatch(/<strong>근처 역<\/strong><span class="nearest-distance">350m<\/span>/)
-    expect(html).toContain('aria-label="가까운 기존 역 근처 역에 연결"')
-    expect(html).not.toContain('먼 역')
-    expect(render({})).toMatch(/<button type="button" class="line-action" disabled="" aria-label="가까운 기존 역 근처 역에 연결"/)
-  })
-  it('hides the suggestion for connected, interchange or far stations', () => {
-    expect(render({ connectsToStationId: 'near' }, () => {})).not.toContain('nearest-existing')
-    expect(render({ interchangeId: 'x' }, () => {})).not.toContain('nearest-existing')
-    expect(render({ coordinate: [129, 35] }, () => {})).not.toContain('nearest-existing')
   })
 })
 

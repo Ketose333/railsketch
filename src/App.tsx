@@ -9,14 +9,17 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import { parseOperationsStudy, type OperationsStudy } from './lib/operationsAnalysis'
 import { ChartNoAxesCombined, Moon, Plus, Route, Save, Sun } from 'lucide-react'
 import type { Map as MapInstance } from 'maplibre-gl'
-import { appendAnchor, prependAnchor, insertAnchor, routeSegments, setSegmentShape, applyRoadPath, connectStationToCoordinate, hasRoadPath, isCoordinate, moveAnchor, moveCurveHandle, removeAnchor, selectedSegmentIndex, setSegmentCurved, translateRoute } from './lib/alignment'
+import { appendAnchor, prependAnchor, insertAnchor, routeSegments, setSegmentShape, connectStationToCoordinate, hasRoadPath, isCoordinate, moveAnchor, moveCurveHandle, removeAnchor, selectedSegmentIndex, setSegmentCurved, translateRoute } from './lib/alignment'
 import { attachStation, moveStation, placeStation, remapStationSelection, stationIndexById, type NearTest, type StationPlacement } from './lib/stationEditing'
 import { isOccluded, overlayPadding, saveStatus, scenarioKey, type Padding, type SaveBase } from './lib/editorStatus'
 import FileMenu from './components/FileMenu'
 import { linkInterchange, unlinkInterchange, moveInterchangeStation, reconcileInterchanges } from './lib/interchanges'
 import { pointAtRatio } from './lib/stationAlong'
 import { pushHistory, previewDrag, redoHistory, undoHistory, type History } from './lib/history'
-import { blankScenario, branchJunctionError, cloneScenario, scenarioHasBranches, createEmptyRoute, MAX_SCENARIO_ROUTES, parseScenario, routeColor } from './lib/scenario'
+import { blankScenario, cloneScenario, scenarioHasBranches, createEmptyRoute, MAX_ROUTE_BRANCHES, MAX_SCENARIO_ROUTES, parseScenario, routeColor } from './lib/scenario'
+import { applyRoadCurves, isMinCurveRadius, roadCurveMessage, routeMinCurveRadius } from './lib/roadCurve'
+import { convertScenarioRoadPaths, roadPathConversionMessage } from './lib/legacyRoadPaths'
+import { addBranch, branchLabel, branchSubtree, persistSection, removeBranch, renameBranch, sectionBranchId, sectionView, settleBranches } from './lib/routeSections'
 import { loadBaseline, type Baseline } from './lib/baseline'
 import { stationDisplayCoordinate } from './lib/mapFeatures'
 import { getWarnings } from './lib/warnings'
@@ -71,15 +74,31 @@ function App() {
   // 저장 상태 표시(#85): 마지막으로 저장하거나 연 시나리오. 편집하면 updatedAt 이 바뀌어 '저장 안 된 변경'이 된다.
   const [saveBase, setSaveBase] = useState<SaveBase>(() => ({ key: scenarioKey(storedHistory.current), savedAt: null, source: 'new' }))
   const activeIdRef = useRef(activeRouteId); activeIdRef.current = activeRouteId
-  const history = useMemo(() => ({ ...storedHistory, current: activeRouteView(storedHistory.current, activeRouteId) }), [storedHistory, activeRouteId])
+  // 편집 중인 분기(#99 2단계). null 이면 본선. 편집 함수는 routes[0]만 고치므로 분기를 routes[0] 자리에 둔 구간 뷰로 편집한다.
+  const [activeBranchId, setActiveBranchId] = useState<string | null>(null)
+  const activeBranchRef = useRef(activeBranchId); activeBranchRef.current = activeBranchId
+  // 노선 순서만 바꾼 뷰(저장 형태 그대로). 내보내기·분석·검토는 이것을 쓴다.
+  const routeScenario = useMemo(() => activeRouteView(storedHistory.current, activeRouteId), [storedHistory, activeRouteId])
+  // 편집이 만든 뷰를 저장 형태에 묶어 두어, 다음 화면에서도 같은 객체가 history.current 가 되게 한다
+  // (색상 선택처럼 객체 동일성으로 연속 입력을 한 undo 단계로 묶는 기능이 분기·다른 노선에서도 동작하도록).
+  const rememberedViews = useRef(new WeakMap<Scenario, { key: string; view: Scenario }>())
+  const history = useMemo(() => {
+    const remembered = rememberedViews.current.get(storedHistory.current)
+    const current = remembered?.key === `${activeRouteId}|${activeBranchId}` ? remembered.view : sectionView(routeScenario, activeBranchId)
+    return { ...storedHistory, current }
+  }, [storedHistory, routeScenario, activeRouteId, activeBranchId])
   const setHistory = useCallback((action: History | ((history: History) => History)) => {
     setStoredHistory(prev => {
-      const view = { ...prev, current: activeRouteView(prev.current, activeIdRef.current) }
+      const view = { ...prev, current: sectionView(activeRouteView(prev.current, activeIdRef.current), activeBranchRef.current) }
       const next = typeof action === 'function' ? action(view) : action
-      return { ...next, current: persistedRouteOrder(next.current, prev.current), past: next.past.map(s => persistedRouteOrder(s, prev.current)), future: next.future.map(s => persistedRouteOrder(s, prev.current)) }
+      const persist = (s: Scenario) => persistedRouteOrder(persistSection(s), prev.current)
+      const current = persist(next.current)
+      // 지금 고른 노선·구간의 뷰 모양일 때만 기억한다(undo 로 꺼낸 저장 형태 등은 다시 계산).
+      if (next.current !== current && next.current.routes[0]?.id === activeRouteView(current, activeIdRef.current).routes[0]?.id && sectionBranchId(next.current) === activeBranchRef.current) rememberedViews.current.set(current, { key: `${activeIdRef.current}|${activeBranchRef.current}`, view: next.current })
+      return { ...next, current, past: next.past.map(persist), future: next.future.map(persist) }
     })
   }, [])
-  const [analysisScenario, setAnalysisScenario] = useState<Scenario>(() => history.current)
+  const [analysisScenario, setAnalysisScenario] = useState<Scenario>(() => routeScenario)
   const dragOriginal = useRef<Scenario | null>(null)
   const dragRecorded = useRef(false)
   // 선 위 역을 끌면 정렬로 배열 위치가 바뀔 수 있어, 드래그 중인 역은 ID 로 따라간다(#68).
@@ -120,7 +139,7 @@ function App() {
     resetColorSession()
     setHistory(prev => pushHistory(prev, fn(prev.current)))
   }, [resetColorSession])
-  const replace = useCallback((scenario: Scenario) => { resetColorSession(); setHistory({ past: [], current: scenario, future: [] }); setSelected(null) }, [resetColorSession])
+  const replace = useCallback((scenario: Scenario, keepSection = false) => { resetColorSession(); if (!keepSection) { activeBranchRef.current = null; setActiveBranchId(null) } setHistory({ past: [], current: scenario, future: [] }); setSelected(null) }, [resetColorSession])
   const applyOperations = useCallback((study: OperationsStudy) => {
     const parsed = parseOperationsStudy(study)
     // 모달이 적용 성공을 표시하기 전에 파일 상한과 기존 저장 계약도 확인한다.
@@ -157,9 +176,28 @@ function App() {
   const applySaved = ({ items, skipped }: ScenarioList) => { setSaved(items); if (skipped) setMessage(`손상된 시나리오 ${skipped}개를 건너뛰었습니다.`) }
   const refreshSaved = async () => applySaved(await listScenarios())
   useEffect(() => { listScenarios().then(applySaved).catch(error => setMessage(error.message)) }, [])
-  useEffect(() => { const timer = setTimeout(() => setAnalysisScenario(history.current), 120); return () => clearTimeout(timer) }, [history.current])
+  useEffect(() => { const timer = setTimeout(() => setAnalysisScenario(routeScenario), 120); return () => clearTimeout(timer) }, [routeScenario])
 
   const scenario = history.current
+  // 실행 취소 등으로 고른 분기가 사라지면 본선으로 돌아간다.
+  const editingBranchId = sectionBranchId(scenario)
+  useEffect(() => { if (activeBranchId !== null && editingBranchId === null) { activeBranchRef.current = null; setActiveBranchId(null); setSelected(null) } }, [activeBranchId, editingBranchId])
+  const trunkRoute = routeScenario.routes[0]
+  // '여기서 분기 추가'를 누른 뒤 첫 클릭을 기다리는 분기역 ID. 그리기 도구를 벗어나면 취소된다.
+  const [pendingBranchFrom, setPendingBranchFrom] = useState<string | null>(null)
+  useEffect(() => { if (mode !== 'draw') setPendingBranchFrom(null) }, [mode])
+  const [confirmBranchDelete, setConfirmBranchDelete] = useState<string | null>(null)
+  // 실행 취소 등으로 지울 분기가 사라지면 확인 대화도 닫는다(같은 ID 가 되살아나도 다시 열리지 않게).
+  useEffect(() => { if (confirmBranchDelete && !trunkRoute.branches?.some(branch => branch.id === confirmBranchDelete)) setConfirmBranchDelete(null) }, [confirmBranchDelete, trunkRoute])
+  // 분기 시작 대기 중 Esc 는 대기를 취소한다.
+  useEffect(() => {
+    if (!pendingBranchFrom) return
+    const cancel = (event: KeyboardEvent) => { if (event.key === 'Escape') { setPendingBranchFrom(null); setMode('select'); setMessage('분기 추가를 취소했습니다.') } }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [pendingBranchFrom])
+  // 끄는 동안 같은 거부 안내를 반복해 알리지 않는다(#108 리뷰 P3).
+  const dragError = useRef<string | null>(null)
   const status = saveStatus(storedHistory.current, saveBase)
   // 지도 위에 떠 있는 좌우 패널 폭(#85). 지도 컨테이너를 알 수 없으면 null(기존처럼 가운데로 이동).
   const panelPadding = (): Padding | null => {
@@ -246,6 +284,7 @@ function App() {
     if (scenario.routes.length >= MAX_SCENARIO_ROUTES) { setMessage('시나리오에는 노선을 최대 50개까지 추가할 수 있습니다.'); return }
     const added = createEmptyRoute(scenario.routes)
     commit(s => updateRoute(s, draft => { draft.routes.push(added) }))
+    activeBranchRef.current = null; setActiveBranchId(null)
     setActiveRouteId(added.id)
     setSelected(null)
     setSelectedExistingStationId(null)
@@ -256,6 +295,7 @@ function App() {
     if (scenario.routes.length <= 1) { setMessage('시나리오에는 노선이 하나 이상 필요합니다.'); return }
     const removedName = route.name
     const nextRoute = scenario.routes.find(item => item.id !== route.id)!
+    activeBranchRef.current = null; setActiveBranchId(null)
     commit(s => reconcileInterchanges(s, updateRoute(s, draft => { draft.routes = draft.routes.filter(item => item.id !== route.id) }), route.id))
     setActiveRouteId(nextRoute.id)
     setSelected(null)
@@ -269,7 +309,17 @@ function App() {
     setSelected(null)
     setSelectedExistingStationId(null)
     setMode('select')
+    activeBranchRef.current = null; setActiveBranchId(null)
     setActiveRouteId(id)
+  }
+  /** 구간 선택 탭(#99): 본선(null) 또는 분기 ID. */
+  const selectSection = (branchId: string | null) => {
+    if (branchId === editingBranchId) return
+    resetColorSession()
+    setSelected(null)
+    setSelectedExistingStationId(null)
+    setMode('select')
+    activeBranchRef.current = branchId; setActiveBranchId(branchId)
   }
   const selectExistingStation = (id: string | null) => {
     setSelectedExistingStationId(id)
@@ -291,7 +341,8 @@ function App() {
       setBusy(true)
       const next = updateRoute(storedHistory.current, () => {})
       await saveScenario(next)
-      replace(next)
+      // 저장은 편집 중인 구간(분기)을 그대로 둔다.
+      replace(next, true)
       setSaveBase({ key: scenarioKey(next), savedAt: new Date().toISOString(), source: 'saved' })
       await refreshSaved()
       setMessage('이 브라우저에 저장했습니다. 별도 백업은 JSON 내보내기를 이용하세요.')
@@ -302,9 +353,11 @@ function App() {
     try {
       if (file.size > 4 * 1024 * 1024) throw Error('파일이 너무 큽니다. 4MB 이하만 가져올 수 있습니다.')
       const imported = parseScenario(JSON.parse(await file.text()))
-      replace(imported)
+      // 기존 도로 참고 꺾은선은 열 때 곡선으로 바꾼다(#114).
+      const converted = convertScenarioRoadPaths(imported)
+      replace(converted.scenario)
       setSaveBase({ key: scenarioKey(imported), savedAt: null, source: 'imported' })
-      setMessage('파일을 가져왔습니다. 브라우저에 보관하려면 저장을 누르세요.')
+      setMessage(`파일을 가져왔습니다. ${roadPathConversionMessage(converted) || '브라우저에 보관하려면 저장을 누르세요.'}`)
     } catch (error) { setMessage(error instanceof Error ? error.message : '파일을 읽지 못했습니다.') }
     if (fileRef.current) fileRef.current.value = ''
   }
@@ -318,9 +371,9 @@ function App() {
     if (signal.aborted) cancel()
     else signal.addEventListener('abort', cancel, { once: true })
     try {
-      return await withDeadline(inner => exportRouteImage({ scenario: history.current, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' ? selected.index : null, viewport: imageExport?.viewport ?? { width: 1200, height: 675 }, ...options }, inner), EXPORT_DEADLINE_MS, controller)
+      return await withDeadline(inner => exportRouteImage({ scenario: routeScenario, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' && !editingBranchId ? selected.index : null, viewport: imageExport?.viewport ?? { width: 1200, height: 675 }, ...options }, inner), EXPORT_DEADLINE_MS, controller)
     } finally { signal.removeEventListener('abort', cancel) }
-  }, [history.current, baseline, visible, soloLine?.id, theme, stationNameMode, selected, imageExport?.viewport])
+  }, [routeScenario, editingBranchId, baseline, visible, soloLine?.id, theme, stationNameMode, selected, imageExport?.viewport])
   const handleImageExport = async (options: ExportImageOptions, prepared?: ExportResult) => {
     if (!imageExport || imageExport.busy) return
     exportAbort.current?.abort()
@@ -328,7 +381,7 @@ function App() {
     exportAbort.current = controller
     setImageExport(prev => prev && { ...prev, busy: true, error: null })
     try {
-      const result = prepared ?? await withDeadline(signal => exportRouteImage({ scenario, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' ? selected.index : null, viewport: imageExport.viewport, ...options }, signal), EXPORT_DEADLINE_MS, controller)
+      const result = prepared ?? await withDeadline(signal => exportRouteImage({ scenario: routeScenario, baseline, visible, soloLineId: soloLine?.id ?? null, theme, stationNameMode, selectedStationIndex: selected?.kind === 'station' && !editingBranchId ? selected.index : null, viewport: imageExport.viewport, ...options }, signal), EXPORT_DEADLINE_MS, controller)
       if (controller.signal.aborted || exportAbort.current !== controller) return
       downloadBlob(result.blob, result.filename)
       setImageExport(null)
@@ -346,15 +399,20 @@ function App() {
     exportAbort.current = null
     setImageExport(null)
   }
-  const editScenario = (edit: (scenario: Scenario) => Scenario, dragging = false) => {
+  /** branchAfter 를 주면 편집 뒤 그 구간(null=본선)을 편집 대상으로 삼는다(분기 추가·삭제). */
+  const editScenario = (edit: (scenario: Scenario) => Scenario, dragging = false, branchAfter?: string | null) => {
     resetColorSession()
     try {
       const previousRoute = historyRef.current.current.routes[0]
       const before = historyRef.current.current
-      const next = reconcileInterchanges(before, { ...edit(before), updatedAt: new Date().toISOString() }, previousRoute.id)
-      // 1단계(#108): 본선 편집이 분기역을 지우거나 옮기면 분기가 끊겨 저장이 실패하므로 편집 자체를 거부한다.
-      const branchError = branchJunctionError(next)
-      if (branchError) throw Error(branchError)
+      // 구간 뷰를 저장 형태로 되돌려 환승·분기 트리를 맞춘다(뷰에서는 본선 역이 표식 분기 안에 숨어 있다).
+      const beforeStored = persistSection(before)
+      const edited = persistSection({ ...edit(before), updatedAt: new Date().toISOString() })
+      // 분기역이 움직이면 분기 시작점이 따라오고, 분기역을 지우거나 분기 시작점을 떼는 편집은 거부한다(#99 2단계).
+      const settled = settleBranches(beforeStored, reconcileInterchanges(beforeStored, edited, previousRoute.id))
+      const branchId = branchAfter === undefined ? activeBranchRef.current : branchAfter
+      const next = sectionView(settled, branchId)
+      if (branchAfter !== undefined) { activeBranchRef.current = branchAfter; setActiveBranchId(branchAfter) }
       // 편집 뒤 역 배열이 (구간, t) 순으로 다시 정렬되므로 선택한 역은 ID 로 다시 맞춘다.
       setSelected(selection => remapStationSelection(selection, previousRoute, next.routes[0]))
       if (dragging) {
@@ -369,11 +427,56 @@ function App() {
         setHistory(prev => pushHistory(prev, next))
       }
       return true
-    } catch (error) { setMessage(error instanceof Error ? error.message : '편집하지 못했습니다.'); return false }
+    } catch (error) {
+      const text = error instanceof Error ? error.message : '편집하지 못했습니다.'
+      if (dragging && dragError.current === text) return false
+      if (dragging) dragError.current = text
+      setMessage(text)
+      return false
+    }
+  }
+  const editStoredRoute = (edit: (route: ScenarioRoute) => ScenarioRoute, branchAfter?: string | null) => editScenario(current => {
+    const stored = persistSection(current)
+    return { ...stored, routes: [edit(stored.routes[0]), ...stored.routes.slice(1)] }
+  }, false, branchAfter)
+  const startBranch = () => {
+    if (selected?.kind !== 'station') return
+    const station = route.stations[selected.index]
+    if (!station?.along) { setMessage('분기는 선 위 정차역에서만 시작할 수 있습니다.'); return }
+    if ((trunkRoute.branches?.length ?? 0) >= MAX_ROUTE_BRANCHES) { setMessage(`노선 분기는 ${MAX_ROUTE_BRANCHES}개까지 둘 수 있습니다.`); return }
+    setMode('draw')
+    setPendingBranchFrom(station.id)
+    setMessage(`${station.name}에서 갈라질 방향으로 지도를 클릭하세요. Esc로 취소합니다.`)
+  }
+  const createBranch = (point: Coordinate) => {
+    const from = pendingBranchFrom
+    if (!from) return
+    if (!isCoordinate(point)) { setMessage('지원 범위 밖입니다. 지도 안의 위치를 선택해 주세요.'); return }
+    const id = crypto.randomUUID()
+    let label = ''
+    if (!editStoredRoute(current => { const added = addBranch(current, from, point, id); label = branchLabel(current, added.branch); return added.route }, id)) return
+    setPendingBranchFrom(null)
+    setSelected({ kind: 'vertex', index: 1 })
+    setMessage(`${label}를 만들었습니다. 지도를 계속 클릭하면 분기를 이어 그립니다.`)
+  }
+  const changeBranchName = (name: string) => {
+    const branchId = editingBranchId
+    if (branchId) editStoredRoute(current => renameBranch(current, branchId, name), branchId)
+  }
+  const deleteBranch = (branchId: string) => {
+    const branch = trunkRoute.branches?.find(item => item.id === branchId)
+    if (!branch) return
+    const nested = branchSubtree(trunkRoute, branchId).size - 1
+    if (editStoredRoute(current => removeBranch(current, branchId), null)) {
+      setSelected(null)
+      setMode('select')
+      setMessage(`${branchLabel(trunkRoute, branch)}${nested ? `와 하위 분기 ${nested}개` : ''}를 삭제했습니다. 실행 취소로 되돌릴 수 있습니다.`)
+    }
   }
   const editRoute = (edit: (route: ScenarioRoute) => ScenarioRoute, dragging = false) => editScenario(current => updateRoute(current, draft => { draft.routes[0] = edit(draft.routes[0]) }), dragging)
   const linkVirtualStation = (routeId: string, stationId: string) => {
     if (selected?.kind !== 'station') return
+    if (editingBranchId) { setMessage('분기 구간의 역은 아직 다른 가상 노선과 환승 연결할 수 없습니다.'); return }
     const source = route.stations[selected.index]
     if (source && editScenario(current => linkInterchange(current, route.id, source.id, routeId, stationId))) {
       setMode('select')
@@ -390,16 +493,19 @@ function App() {
     if (!target) return
     const index = stationIndexById(target, stationId)
     if (index < 0) return
-    resetColorSession(); setActiveRouteId(routeId); setSelected({ kind: 'station', index }); setMode('select'); setSelectedExistingStationId(null); setRightCollapsed(false)
+    resetColorSession(); activeBranchRef.current = null; setActiveBranchId(null); setActiveRouteId(routeId); setSelected({ kind: 'station', index }); setMode('select'); setSelectedExistingStationId(null); setRightCollapsed(false)
   }
   const addVertex = (point: Coordinate) => {
-    const atStart = selected?.kind === 'vertex' && selected.index === 0 && (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
+    if (pendingBranchFrom) { createBranch(point); return }
+    // 분기의 첫 점은 분기역이라 앞쪽으로 이어 그릴 수 없다.
+    const atStart = !editingBranchId && selected?.kind === 'vertex' && selected.index === 0 && (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
     if (editRoute(current => atStart ? prependAnchor(current, point) : appendAnchor(current, point))) {
       const count = historyRef.current.current.routes[0].alignment!.anchors.length
       setSelected({ kind: 'vertex', index: atStart ? 0 : count - 1 })
     }
   }
   const addMiddleAnchor = (index: number, point: Coordinate) => {
+    if (pendingBranchFrom) { createBranch(point); return }
     if (editRoute(current => insertAnchor(current, index, point))) {
       setSelected({ kind: 'vertex', index: index + 1 }); setMode('select'); setRightCollapsed(false)
       setMessage('선 중간에 앵커를 추가했습니다. 드래그해 선형을 조정하세요.')
@@ -491,9 +597,10 @@ function App() {
     find: (a, b, signal, onPhase) => findRoadPath(roadStore, a, b, signal, onPhase),
     apply: (index, path, base) => {
       if (historyRef.current.current !== base) return false
-      if (!editRoute(current => applyRoadPath(current, index, path))) return false
+      let message = ''
+      if (!editRoute(current => { const result = applyRoadCurves(current, index, path); message = roadCurveMessage(result.fit, routeMinCurveRadius(current), result.moved); return result.route })) return false
       setSelected({ kind: 'segment', index })
-      return true
+      return message
     },
     onMessage: setMessage,
   })
@@ -528,7 +635,7 @@ function App() {
     <header className="topbar">
       <div className="brand"><BrandHeader/></div>
       <div className="top-actions">
-        <button className="action" onClick={() => setShowGenerate(true)} title="제안 노선 설계"><Route size={16} aria-hidden="true"/><span>제안 노선 설계</span></button>
+        <button className="action" onClick={() => { selectSection(null); setShowGenerate(true) }} title="제안 노선 설계"><Route size={16} aria-hidden="true"/><span>제안 노선 설계</span></button>
         <button className="action" onClick={() => setShowOperations(true)} title="운행·대안 분석" aria-label="운행·대안 분석"><ChartNoAxesCombined size={16} aria-hidden="true"/><span>운행·대안 분석</span></button>
         <FileMenu onOpen={() => setShowSaved(true)} onImport={() => fileRef.current?.click()} onExportJson={() => downloadScenario(storedHistory.current)} onExportImage={openImageExport}/>
         {status.tone !== 'none' && <span className={`save-status ${status.tone}`} role="status" title={status.text}><span className="save-status-dot" aria-hidden="true"/><span className="save-status-text">{status.text}</span></span>}
@@ -538,23 +645,32 @@ function App() {
       </div>
     </header>
     <main className={soloLine ? 'map-stage solo' : 'map-stage'}>
-      <MapCanvas scenario={scenario} selected={selected} stationNameMode={stationNameMode} viewing={viewing} baseline={baseline} visible={visible} soloLineId={soloLine?.id ?? null} selectedLineId={visibleSelectedLineId} selectedExistingStationId={selectedExistingStationId} theme={theme} mode={mode} mapRef={mapRef} onAddVertex={addVertex} onInsertAnchor={addMiddleAnchor} onConnectVirtual={linkVirtualStation} onSelectVirtualStation={selectVirtualStation} onSelectRoute={selectRoute} onAddStation={addStation} onConnect={id => { connectExistingStation(id) }} onSelect={selection => { setSelected(selection); if (selection) { setSelectedExistingStationId(null); setRightCollapsed(false) } if (selection?.kind === 'station') revealSelectedStation(route.stations[selection.index]?.id) }} onSelectExistingStation={selectExistingStation} onDragStart={() => { dragCount.current++; dragOriginal.current = historyRef.current.current; dragRecorded.current = false; dragStationId.current = null }} onDragEnd={() => { dragOriginal.current = null; dragRecorded.current = false; dragStationId.current = null }} onDrag={dragSelection} onMessage={setMessage}/>
+      <MapCanvas scenario={scenario} selected={selected} stationNameMode={stationNameMode} viewing={viewing} baseline={baseline} visible={visible} soloLineId={soloLine?.id ?? null} selectedLineId={visibleSelectedLineId} selectedExistingStationId={selectedExistingStationId} theme={theme} mode={mode} mapRef={mapRef} onAddVertex={addVertex} onInsertAnchor={addMiddleAnchor} onConnectVirtual={linkVirtualStation} onSelectVirtualStation={selectVirtualStation} onSelectRoute={selectRoute} onSelectBranch={selectSection} onAddStation={addStation} onConnect={id => { connectExistingStation(id) }} onSelect={selection => { setSelected(selection); if (selection) { setSelectedExistingStationId(null); setRightCollapsed(false) } if (selection?.kind === 'station') revealSelectedStation(route.stations[selection.index]?.id) }} onSelectExistingStation={selectExistingStation} onDragStart={() => { dragCount.current++; dragOriginal.current = historyRef.current.current; dragRecorded.current = false; dragStationId.current = null; dragError.current = null }} onDragEnd={() => { dragOriginal.current = null; dragRecorded.current = false; dragStationId.current = null }} onDrag={dragSelection} onMessage={setMessage}/>
       <div className="editor-controls">
       <EditorToolbar viewing={viewing} canConnect={selected?.kind === 'station'} mode={mode} setMode={setMode} canUndo={!!history.past.length} canRedo={!!history.future.length} undo={undo} redo={redo}/>
       <MapViewControls stationNameMode={stationNameMode} onStationNameMode={setStationNameMode} viewing={viewing} scenario={scenario} onSelectRoute={selectRoute} onViewing={() => { if (!viewing) { road.cancel(ROAD_CANCEL_MESSAGE); setMobilePanel(panel => visibleMobilePanel(panel, true)) } resetColorSession(); setMode('select'); setViewing(value => !value) }}/>
       {soloLine && <SoloChip line={soloLine} onExit={() => setSoloLineId(null)}/>}
       </div>
+      {!viewing && pendingBranchFrom && <div className="editor-hint" role="status">분기가 갈라질 방향으로 지도를 클릭하세요 · Esc 취소</div>}
       {!viewing && mode === 'connect' && <div className="editor-hint">연결할 기존 역 또는 다른 노선의 가상 역을 선택하세요</div>}
       {message && <div className="status-toast" role="status" aria-live="polite">{message}</div>}
     </main>
     <LayerPanel baseline={baseline} virtualLineColor={routeColor(route)} visible={visible} toggle={() => {}} selectedLineId={selectedLineId} selectLine={selectLine} soloLineId={soloLine?.id ?? null} setSoloLine={setSoloLine} collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(value => !value)}/>
-    {!viewing && <InspectorPanel onAddRoute={addRoute} onDeleteRoute={deleteRoute} onSelectRoute={selectRoute} canAddRoute={scenario.routes.length < MAX_SCENARIO_ROUTES} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} onSelectStation={index => { showSelectionSheet(); const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); if (mapRef.current) reveal(station.coordinate, Math.max(mapRef.current.getZoom(), 14)) }} onSelectExistingStation={id => { showSelectionSheet(); selectExistingStation(id) }} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => { if (selected?.kind === 'station') editRoute(current => ({ ...current, stations: current.stations.map((station, index) => index === selected.index ? { ...station, name } : station) })) }} onRemove={removeSelected} onSetCurved={changeCurved} onSetShape={changeShape} onInsertAnchor={() => { const index = selectedSegmentIndex(route, selected); if (index !== null) addMiddleAnchor(index, pointAtRatio(routeSegments(route)[index], .5)) }} onContinueDrawing={() => setMode('draw')} onLinkVirtual={linkVirtualStation} onUnlinkVirtual={unlinkVirtualStation} onConnectExisting={() => setMode('connect')} onConnectExistingStation={id => { connectExistingStation(id) }} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) reveal(warning.location, 15) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
+    {!viewing && <InspectorPanel onChangeMinCurveRadius={radius => { if (radius === null || isMinCurveRadius(radius)) editRoute(current => { const { minCurveRadius: _old, ...rest } = current; return radius === null ? rest : { ...rest, minCurveRadius: radius } }) }} sections={{ branches: (trunkRoute.branches ?? []).map(branch => ({ id: branch.id, label: branchLabel(trunkRoute, branch), name: branch.name ?? '' })), activeBranchId: editingBranchId, pending: !!pendingBranchFrom, canAdd: (trunkRoute.branches?.length ?? 0) < MAX_ROUTE_BRANCHES, onSelect: selectSection, onStart: startBranch, onRename: changeBranchName, onDelete: () => { if (editingBranchId) setConfirmBranchDelete(editingBranchId) } }} onAddRoute={addRoute} onDeleteRoute={deleteRoute} onSelectRoute={selectRoute} canAddRoute={scenario.routes.length < MAX_SCENARIO_ROUTES} scenario={scenario} baseline={baseline} mode={mode} selected={selected} selectedExistingStationId={selectedExistingStationId} warnings={warnings} canRetryTiles={hasTileFailure(obstacles, tileSegments)} onRetryTiles={() => tileStore.retryFailed()} onApplyCostStudy={applyCostStudy} onSuggestStations={suggestStations} onSelectStation={index => { showSelectionSheet(); const station = route.stations[index]; setSelected({ kind: 'station', index }); setSelectedExistingStationId(null); if (mapRef.current) reveal(station.coordinate, Math.max(mapRef.current.getZoom(), 14)) }} onSelectExistingStation={id => { showSelectionSheet(); selectExistingStation(id) }} onChangeScenarioName={name => commit(s => updateRoute(s, draft => { draft.name = name }))} onChangeRouteName={name => commit(s => updateRoute(s, draft => { draft.routes[0].name = name }))} onChangeRouteColor={routeColorSession.change} onCommitRouteColor={resetColorSession} onChangeStationName={name => { if (selected?.kind === 'station') editRoute(current => ({ ...current, stations: current.stations.map((station, index) => index === selected.index ? { ...station, name } : station) })) }} onRemove={removeSelected} onSetCurved={changeCurved} onSetShape={changeShape} onInsertAnchor={() => { const index = selectedSegmentIndex(route, selected); if (index !== null) addMiddleAnchor(index, pointAtRatio(routeSegments(route)[index], .5)) }} onContinueDrawing={() => setMode('draw')} onLinkVirtual={linkVirtualStation} onUnlinkVirtual={unlinkVirtualStation} onConnectExisting={() => setMode('connect')} roadStatus={road.status} onFollowRoad={() => { void road.start() }} onCancelRoad={() => road.cancel(ROAD_CANCEL_MESSAGE)} onAttachStation={attachSelectedStation} onDisconnect={() => commit(s => updateRoute(s, draft => { if (selected?.kind === 'station') delete draft.routes[0].stations[selected.index].connectsToStationId }))} onWarningClick={(warning: Warning) => { if (warning.location) reveal(warning.location, 15) }} collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(value => !value)}/>}
     <MobilePanelTabs value={mobilePanel} onChange={changeMobilePanel} viewing={viewing} hasSelection={!!selected || !!selectedExistingStationId}/>
-    {imageExport && <ExportImageDialog blockReason={exportBlockReason(route.geometry.coordinates)} hasBranches={scenarioHasBranches(scenario)} schematicBlockReason={exportBlockReason(route.geometry.coordinates, 'schematic', route.stations)} excludedStationCount={route.stations.filter(station => !station.along).length} networkBlockReason={exportScopeBlockReason(scenario, 'network', 'map')} networkSchematicBlockReason={exportScopeBlockReason(scenario, 'network', 'schematic')} highlightBlockReason={exportScopeBlockReason(scenario, 'highlight', 'schematic')} networkExcludedStationCount={scenario.routes.reduce((n, item) => n + item.stations.filter(station => !station.along).length, 0)} networkExcludedRouteCount={scenario.routes.filter(item => item.stations.filter(station => station.along).length < 2).length} routeCount={scenario.routes.length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onPreview={prepareImagePreview} onExport={(options, prepared) => { void handleImageExport(options, prepared) }} onClose={closeImageExport}/>}
+    {imageExport && <ExportImageDialog blockReason={exportBlockReason(trunkRoute.geometry.coordinates)} hasBranches={scenarioHasBranches(routeScenario)} schematicBlockReason={exportBlockReason(trunkRoute.geometry.coordinates, 'schematic', trunkRoute.stations)} excludedStationCount={trunkRoute.stations.filter(station => !station.along).length} networkBlockReason={exportScopeBlockReason(routeScenario, 'network', 'map')} networkSchematicBlockReason={exportScopeBlockReason(routeScenario, 'network', 'schematic')} highlightBlockReason={exportScopeBlockReason(routeScenario, 'highlight', 'schematic')} networkExcludedStationCount={routeScenario.routes.reduce((n, item) => n + item.stations.filter(station => !station.along).length, 0)} networkExcludedRouteCount={routeScenario.routes.filter(item => item.stations.filter(station => station.along).length < 2).length} routeCount={routeScenario.routes.length} viewport={imageExport.viewport} busy={imageExport.busy} error={imageExport.error} onPreview={prepareImagePreview} onExport={(options, prepared) => { void handleImageExport(options, prepared) }} onClose={closeImageExport}/>}
     {showGenerate && <ProposalDialog baseline={baseline} scenario={scenario} onClose={() => setShowGenerate(false)} apply={(next, base) => { if (historyRef.current.current !== base) return false; const proposed = next.routes[base.routes.length]; commit(() => next); if (proposed) { setActiveRouteId(proposed.id); const points = proposed.geometry.coordinates; if (points.length) { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); mapRef.current?.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 80, duration: 500 }) } } setSelected(null); setMessage(proposed ? '원 제안 선형을 보존한 설계안을 추가했습니다.' : '수요 비교 자료와 역세권 가정을 적용했습니다.'); return true }}/>}
+    {confirmBranchDelete && (() => {
+      const branch = trunkRoute.branches?.find(item => item.id === confirmBranchDelete)
+      if (!branch) return null
+      const subtree = branchSubtree(trunkRoute, branch.id)
+      const stationCount = (trunkRoute.branches ?? []).filter(item => subtree.has(item.id)).reduce((n, item) => n + item.stations.length, 0)
+      const close = () => setConfirmBranchDelete(null)
+      return <Modal title="분기 삭제" description={`${branchLabel(trunkRoute, branch)}${subtree.size > 1 ? `와 여기서 갈라진 하위 분기 ${subtree.size - 1}개` : ''}, 그 안의 역 ${stationCount}개를 함께 지웁니다. 실행 취소로 되돌릴 수 있습니다.`} closeLabel="분기 삭제 취소" onClose={close} footer={<><button className="text-button" onClick={close}>취소</button><button className="danger-button" onClick={() => { close(); deleteBranch(branch.id) }}>분기 삭제</button></>}><p className="small-note">본선과 다른 분기는 그대로 남습니다.</p></Modal>
+    })()}
     {showSaved && <Modal title="저장된 작업" description="이 브라우저에 저장된 시나리오입니다. 다른 기기에서는 JSON 파일을 가져오세요." onClose={() => setShowSaved(false)}>
       <button className="new-button modal-primary" onClick={() => { const blank = blankScenario(baseline.coverage?.asOf ?? 'unavailable'); replace(blank); setSaveBase({ key: scenarioKey(blank), savedAt: null, source: 'new' }); setShowSaved(false) }}><Plus size={16} aria-hidden="true"/>새 시나리오</button>
-      {saved.length ? saved.map(item => <div className="saved-row" key={item.id}><span><strong>{item.name}</strong><small>{new Date(item.updatedAt).toLocaleString('ko-KR')}</small></span><button onClick={() => { replace(item); setSaveBase({ key: scenarioKey(item), savedAt: item.updatedAt, source: 'saved' }); setShowSaved(false) }}>열기</button><button onClick={async () => { const copy = cloneScenario(item); copy.id = crypto.randomUUID(); copy.name = `${copy.name} 복제`; copy.updatedAt = new Date().toISOString(); try { await saveScenario(copy); await refreshSaved(); replace(copy); setSaveBase({ key: scenarioKey(copy), savedAt: copy.updatedAt, source: 'saved' }); setShowSaved(false) } catch (error) { setMessage(error instanceof Error ? error.message : '복제에 실패했습니다.') } }}>복제</button></div>) : <p className="empty-note">저장된 작업이 없습니다.</p>}
+      {saved.length ? saved.map(item => <div className="saved-row" key={item.id}><span><strong>{item.name}</strong><small>{new Date(item.updatedAt).toLocaleString('ko-KR')}</small></span><button onClick={() => { const converted = convertScenarioRoadPaths(item); replace(converted.scenario); setSaveBase({ key: scenarioKey(item), savedAt: item.updatedAt, source: 'saved' }); setShowSaved(false); const note = roadPathConversionMessage(converted); if (note) setMessage(note) }}>열기</button><button onClick={async () => { const copy = cloneScenario(item); copy.id = crypto.randomUUID(); copy.name = `${copy.name} 복제`; copy.updatedAt = new Date().toISOString(); try { await saveScenario(copy); await refreshSaved(); replace(copy); setSaveBase({ key: scenarioKey(copy), savedAt: copy.updatedAt, source: 'saved' }); setShowSaved(false) } catch (error) { setMessage(error instanceof Error ? error.message : '복제에 실패했습니다.') } }}>복제</button></div>) : <p className="empty-note">저장된 작업이 없습니다.</p>}
     </Modal>}
   </div>
 }

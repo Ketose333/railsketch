@@ -1,10 +1,11 @@
 import CostReview from './CostReview'
 import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, CircleHelp, LoaderCircle, Plus, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, CircleHelp, GitBranch, LoaderCircle, Plus, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { Baseline } from '../lib/baseline'
-import { formatDistance, nearestExistingStation, searchStations } from '../lib/stationSearch'
-import { MAX_ALIGNMENT_POINTS, segmentShape, selectedSegmentIndex } from '../lib/alignment'
+import { searchStations } from '../lib/stationSearch'
+import { MAX_ALIGNMENT_POINTS, routeAlignment, segmentShape, selectedSegmentIndex } from '../lib/alignment'
+import { DEFAULT_MIN_CURVE_RADIUS, isBelowMinRadius, MIN_CURVE_RADIUS_RANGE, routeMinCurveRadius, segmentMinRadius } from '../lib/roadCurve'
 import TransferEditor from './TransferEditor'
 import { MAX_SCENARIO_ROUTES, routeColor } from '../lib/scenario'
 import { MAX_ROUTE_STATIONS } from '../lib/stationEditing'
@@ -20,7 +21,9 @@ import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coo
 export type PointDragTarget = { kind: 'vertex' | 'station' | 'control'; index: number; handle?: number }
 export type DragTarget = PointDragTarget | { kind: 'route'; origin: Coordinate }
 export type Selected = PointDragTarget | { kind: 'segment'; index: number } | null
-type Props = { scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; canAddRoute: boolean; onAddRoute: () => void; onDeleteRoute: () => void; onSelectRoute: (id: string) => void; onRetryTiles: () => void; onApplyCostStudy?: (study: RouteCostStudy) => void; onSuggestStations?: (settings: { maxStations: number; minSpacingMetres: number }) => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; onSetShape?: (shape: 'straight' | 'curve' | 's') => void; onInsertAnchor?: () => void; onContinueDrawing?: () => void; onLinkVirtual?: (routeId: string, stationId: string) => void; onUnlinkVirtual?: () => void; onConnectExisting?: () => void; onConnectExistingStation?: (id: string) => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
+/** 노선 분기 편집(#99 2단계) 조작. activeBranchId 가 null 이면 본선을 편집 중이다. */
+export type SectionControls = { branches: { id: string; label: string; name: string }[]; activeBranchId: string | null; pending: boolean; canAdd: boolean; onSelect: (branchId: string | null) => void; onStart: () => void; onRename: (name: string) => void; onDelete: () => void }
+type Props = { onChangeMinCurveRadius?: (radius: number | null) => void; sections?: SectionControls; scenario: Scenario; baseline: Baseline; mode: Mode; selected: Selected; selectedExistingStationId: string | null; warnings: Warning[]; canRetryTiles: boolean; canAddRoute: boolean; onAddRoute: () => void; onDeleteRoute: () => void; onSelectRoute: (id: string) => void; onRetryTiles: () => void; onApplyCostStudy?: (study: RouteCostStudy) => void; onSuggestStations?: (settings: { maxStations: number; minSpacingMetres: number }) => void; onSelectStation: (index: number) => void; onSelectExistingStation: (id: string) => void; onChangeScenarioName: (name: string) => void; onChangeRouteName: (name: string) => void; onChangeRouteColor?: (color: string) => void; onCommitRouteColor?: () => void; onChangeStationName: (name: string) => void; onRemove: () => void; onSetCurved?: (curved: boolean) => void; onSetShape?: (shape: 'straight' | 'curve' | 's') => void; onInsertAnchor?: () => void; onContinueDrawing?: () => void; onLinkVirtual?: (routeId: string, stationId: string) => void; onUnlinkVirtual?: () => void; onConnectExisting?: () => void; roadStatus?: RoadStatus; onFollowRoad?: () => void; onCancelRoad?: () => void; onAttachStation?: () => void; onDisconnect: () => void; onWarningClick: (warning: Warning) => void; collapsed: boolean; onToggleCollapsed: () => void }
 const lineNames = (station: BaselineStation, lines: RailLine[]) => station.lineIds.map(id => lines.find(line => line.id === id)?.name ?? '노선명 미확인')
 
 export function StationSearchResults({ stations, lines, selectedId, onSelect }: { stations: BaselineStation[]; lines: RailLine[]; selectedId: string | null; onSelect: (id: string) => void }) {
@@ -48,13 +51,38 @@ export function RouteColorField({ color, onChange, onCommit }: { color: string; 
     <code className="route-color-hex">{hex}</code>
   </span></label>
 }
+/** 분기 이름은 입력을 마칠 때(포커스 이동·Enter) 한 번에 바꿔 실행 취소가 글자마다 쌓이지 않게 한다. Esc 는 되돌린다. */
+export function BranchNameField({ name, placeholder, onRename }: { name: string; placeholder: string; onRename: (name: string) => void }) {
+  const [draft, setDraft] = useState(name)
+  useEffect(() => { setDraft(name) }, [name])
+  const commit = () => { if (draft.trim() !== name) onRename(draft) }
+  return <label className="field-label">분기 이름<input value={draft} maxLength={100} placeholder={placeholder} onChange={event => setDraft(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); else if (event.key === 'Escape') { setDraft(name); event.stopPropagation() } }}/></label>
+}
+/** 노선 최소 곡선 반경(#114). 입력을 마칠 때 한 번 바꾸고, 비우면 기본값으로 돌아간다. */
+export function MinCurveRadiusField({ value, onChange }: { value: number | undefined; onChange?: (radius: number | null) => void }) {
+  const text = value === undefined ? '' : String(value)
+  const [draft, setDraft] = useState(text)
+  const [error, setError] = useState(false)
+  useEffect(() => { setDraft(text); setError(false) }, [text])
+  const commit = () => {
+    const trimmed = draft.trim()
+    if (trimmed === text) return
+    const radius = trimmed === '' ? null : Number(trimmed)
+    if (radius !== null && !(Number.isFinite(radius) && radius >= MIN_CURVE_RADIUS_RANGE[0] && radius <= MIN_CURVE_RADIUS_RANGE[1])) { setError(true); return }
+    setError(false)
+    onChange?.(radius)
+  }
+  return <div className="min-radius-field"><label className="field-label">최소 곡선 반경(m)<input type="number" inputMode="numeric" min={MIN_CURVE_RADIUS_RANGE[0]} max={MIN_CURVE_RADIUS_RANGE[1]} step={1} value={draft} placeholder={String(DEFAULT_MIN_CURVE_RADIUS)} disabled={!onChange} aria-invalid={error} aria-describedby="min-radius-note" onChange={event => setDraft(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }}/></label>
+    <small id="min-radius-note" className={error ? 'small-note warn-text' : 'small-note'}>{error ? `${MIN_CURVE_RADIUS_RANGE[0]}~${MIN_CURVE_RADIUS_RANGE[1]}m 사이로 입력해 주세요.` : `비우면 ${DEFAULT_MIN_CURVE_RADIUS}m(전기동차전용선, 「철도의 건설기준에 관한 규정」 제6조). 곡선이 이보다 급하면 검토 결과에 알립니다.`}</small>
+  </div>
+}
 const ROAD_PHASE_LABEL = { index: '도로 색인 확인 중', tiles: '주변 도로 자료 읽는 중', search: '도로 경로 찾는 중' } as const
 /** 선택 구간을 주요도로에 맞추는 버튼(#59). 진행 중에는 단계와 취소를, 적용 뒤에는 한계 고지를 보여 준다. */
 export function RoadFollowControl({ active, busy, phase, onFollow, onCancel }: { active: boolean; busy: boolean; phase: keyof typeof ROAD_PHASE_LABEL | null; onFollow?: () => void; onCancel?: () => void }) {
   return <div className="road-follow">
     {busy ? <div className="road-progress" role="status"><LoaderCircle className="spin" size={14} aria-hidden="true"/><span>{phase ? ROAD_PHASE_LABEL[phase] : '준비 중'}…</span><button className="text-button" onClick={onCancel} disabled={!onCancel}><X size={13} aria-hidden="true"/>취소</button></div>
-      : <button className="road-button" aria-pressed={active} disabled={!onFollow} onClick={onFollow}><Signpost size={14} aria-hidden="true"/>{active ? '도로 다시 따라가기' : '도로 따라가기'}</button>}
-    <p className="small-note">두 앵커 사이를 주요 도로(OpenStreetMap, 2026-09-28 기준)를 따라 이은 참고용 모양입니다. 일방통행, 도로 폭, 높낮이, 철도 곡선 반경은 따지지 않으므로 실제로 열차가 다닐 수 있는 선형이라는 뜻은 아닙니다.</p>
+      : <button className={active ? 'road-button active' : 'road-button'} disabled={!onFollow} onClick={onFollow}><Signpost size={14} aria-hidden="true"/>도로에 맞춰 곡선 그리기</button>}
+    <p className="small-note">두 앵커 사이 주요 도로(OpenStreetMap, 2026-09-28 기준)를 안내선으로 삼아, 꺾이는 곳마다 노선의 최소 곡선 반경 이상의 곡선과 S자 곡선을 넣습니다. 결과는 손잡이로 다듬을 수 있는 참고 형상이며, 높낮이와 시공 가능성은 따지지 않습니다.</p>
   </div>
 }
 /** 선택한 가상 역이 선 위에 있는지 알리고, 선 밖 역이면 선에 붙이는 버튼을 준다(#68). 선이 없으면 버튼은 비활성. */
@@ -91,6 +119,7 @@ function warningGroup(warning: Warning): { key: string; label: string } {
     const building = warning.message.startsWith('건물') || warning.id.includes('-building')
     return { key: building ? 'building-crossing' : 'waterway-crossing', label: building ? '건물과 평면 교차' : '하천과 평면 교차' }
   }
+  if (warning.id.startsWith('radius-')) return { key: 'curve-radius', label: '최소 곡선 반경보다 급한 곡선' }
   if (warning.type === 'sharp_turn' || warning.id.startsWith('turn-')) return { key: 'sharp-turn', label: '급격한 방향 변화' }
   return { key: `${warning.type}:${warning.message}`, label: warning.message }
 }
@@ -128,7 +157,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
       <summary>{located.length ? '위치별로 보기' : '세부 내용'}</summary>
       <div className="warning-location-list" role="region" aria-label={`${group.label} ${located.length ? '위치 목록' : '세부 내용'}`} tabIndex={0}>
         {located.map((warning, index) => {
-          const detail = group.key === 'sharp-turn' ? warning.message : /\((\d+)개 선로 조각\)/.exec(warning.message)?.[1]?.concat('개 선로 조각')
+          const detail = group.key === 'sharp-turn' || group.key === 'curve-radius' ? warning.message : /\((\d+)개 선로 조각\)/.exec(warning.message)?.[1]?.concat('개 선로 조각')
           return <button key={warning.id} className="warning-location" onClick={() => onSelect(warning)}>위치 {index + 1} · {warning.location![0].toFixed(4)}, {warning.location![1].toFixed(4)}{detail && ` · ${detail}`}</button>
         })}
         {unlocated.map(warning => <p className="warning-location-note" key={warning.id}><strong>{warning.message}</strong>{warningSummary(warning.evidence) && <small>{warningSummary(warning.evidence)}</small>}</p>)}
@@ -137,7 +166,7 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
   </div>
 }
 
-export default function InspectorPanel({ scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, canAddRoute, onAddRoute, onDeleteRoute, onSelectRoute, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, onSetShape, onInsertAnchor, onContinueDrawing, onLinkVirtual, onUnlinkVirtual, onConnectExisting, onConnectExistingStation, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
+export default function InspectorPanel({ onChangeMinCurveRadius, sections, scenario, baseline, mode, selected, selectedExistingStationId, warnings, canRetryTiles, canAddRoute, onAddRoute, onDeleteRoute, onSelectRoute, onRetryTiles, onApplyCostStudy, onSuggestStations, onSelectStation, onSelectExistingStation, onChangeScenarioName, onChangeRouteName, onChangeRouteColor, onCommitRouteColor, onChangeStationName, onRemove, onSetCurved, onSetShape, onInsertAnchor, onContinueDrawing, onLinkVirtual, onUnlinkVirtual, onConnectExisting, roadStatus = null, onFollowRoad, onCancelRoad, onAttachStation, onDisconnect, onWarningClick, collapsed, onToggleCollapsed }: Props) {
   const [stationQuery, setStationQuery] = useState('')
   const warningGroups = useMemo(() => groupWarnings(warnings), [warnings])
   const hasPlanarWarnings = warnings.some(warning => warning.type === 'planar_crossing')
@@ -151,10 +180,15 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
   const shape = segmentIndex === null ? 'straight' : segmentShape(route, segmentIndex)
   const curved = shape === 'curve'
   const roadActive = segmentIndex !== null && !!route.alignment?.paths?.[segmentIndex]
+  // 선택한 곡선·S자 구간의 최소 곡률반경(#114). 계산할 수 없으면 표시하지 않는다.
+  const segmentRadius = useMemo(() => { if (segmentIndex === null) return null; try { return segmentMinRadius(routeAlignment(route), segmentIndex) } catch { return null } }, [route, segmentIndex])
+  const minRadius = routeMinCurveRadius(route)
   const roadBusy = roadStatus !== null && roadStatus.segment === segmentIndex
-  // #90 가까운 기존 역 제안: 기존 역·가상 환승에 묶이지 않은 선택 역만, 버튼으로만 연결한다(환승역은 좌표·이름이 바뀌면 상대 노선과 어긋날 수 있어 제외).
-  const nearest = useMemo(() => selectedStation && !selectedStation.connectsToStationId && !selectedStation.interchangeId ? nearestExistingStation(baseline.stations, selectedStation.coordinate) : null, [baseline.stations, selectedStation])
   const hasLine = (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
+  const activeBranch = sections?.activeBranchId ? sections.branches.find(branch => branch.id === sections.activeBranchId) ?? null : null
+  // 한도는 본선과 분기를 합친 노선 하나 기준이다(구간 뷰의 branches 에는 나머지 구간이 모두 들어 있다).
+  const routeStations = route.stations.length + (route.branches ?? []).reduce((n, branch) => n + branch.stations.length, 0)
+  const routePoints = route.geometry.coordinates.length + (route.branches ?? []).reduce((n, branch) => n + branch.geometry.coordinates.length, 0)
   return <aside className={collapsed ? 'panel right-panel collapsed' : 'panel right-panel'} aria-label="기존 역 조회 및 시나리오 편집">
     <div className="panel-heading">
       <RailIcon className="heading-tile" icon={Route} color={VISUAL_TOKENS.virtualIcon}/>
@@ -170,6 +204,15 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
           <button className="text-button danger route-delete-button" type="button" aria-label="선택한 노선 삭제" title={scenario.routes.length > 1 ? '선택한 노선을 삭제합니다. 실행 취소로 되돌릴 수 있습니다.' : '시나리오에는 노선이 하나 이상 필요합니다.'} disabled={scenario.routes.length <= 1} onClick={onDeleteRoute}><Trash2 size={14} aria-hidden="true"/>노선 삭제</button>
         </div>
         {scenario.routes.length <= 1 && <p className="small-note">노선은 하나 이상 남아 있어야 합니다.</p>}
+        {sections && sections.branches.length > 0 && <div className="section-tabs" role="group" aria-label="편집할 구간">
+          <button type="button" aria-pressed={!activeBranch} onClick={() => sections.onSelect(null)}>본선</button>
+          {sections.branches.map(branch => <button type="button" key={branch.id} aria-pressed={activeBranch?.id === branch.id} aria-label={`분기: ${branch.label}`} title={`분기: ${branch.label}`} onClick={() => sections.onSelect(branch.id)}><GitBranch size={13} aria-hidden="true"/>{branch.label}</button>)}
+        </div>}
+        {sections && activeBranch && <div className="branch-detail">
+          <BranchNameField key={activeBranch.id} name={activeBranch.name} placeholder={route.name} onRename={sections.onRename}/>
+          <button className="text-button danger" type="button" onClick={sections.onDelete} title="이 분기와 여기서 갈라진 하위 분기를 함께 지웁니다."><Trash2 size={14} aria-hidden="true"/>분기 삭제</button>
+          <p className="small-note">분기의 첫 점은 분기역에 고정됩니다. 분기역을 옮기면 분기가 따라옵니다.</p>
+        </div>}
       </section>
       <section className="station-search-section" aria-label="기존 역 검색">
         <div className="section-title station-search-heading"><h3>기존 역 찾기</h3><span className="count-pill">{baseline.stations.length}개</span></div>
@@ -189,15 +232,18 @@ export default function InspectorPanel({ scenario, baseline, mode, selected, sel
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
-      <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
-      <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
+      <MinCurveRadiusField value={route.minCurveRadius} onChange={onChangeMinCurveRadius}/>
+      {activeBranch ? <p className="small-note">수요·공사비 검토는 본선 기준입니다. 본선을 고르면 볼 수 있습니다.</p> : <>
+        <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
+        <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
+      </>}
       <p className="small-note">선을 클릭해 앵커 추가와 곡선 편집을 선택하세요.</p>
-      <div className="section-title"><h3>정차역</h3><span className="count-pill">{route.stations.length}개</span></div>
+      <div className="section-title"><h3>{activeBranch ? `${activeBranch.label} 정차역` : '정차역'}</h3><span className="count-pill">{route.stations.length}개</span></div>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.interchangeId ? '가상 환승역' : station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
       {/* 한도(#85): 저장 검증에서 막히기 전에 남은 여유를 보여 준다. */}
-      <p className="limit-meter" aria-label="편집 한도">{([['역', route.stations.length, MAX_ROUTE_STATIONS], ['선형 점', route.geometry.coordinates.length, MAX_ALIGNMENT_POINTS], ['노선', scenario.routes.length, MAX_SCENARIO_ROUTES]] as const).map(([label, used, max]) => { const meter = limitMeter(used, max); return <span key={label} className={meter.full ? 'full' : meter.warn ? 'warn' : undefined}>{label} {meter.text}</span> })}</p>
+      <p className="limit-meter" aria-label="편집 한도">{([['역', routeStations, MAX_ROUTE_STATIONS], ['선형 점', routePoints, MAX_ALIGNMENT_POINTS], ['노선', scenario.routes.length, MAX_SCENARIO_ROUTES]] as const).map(([label, used, max]) => { const meter = limitMeter(used, max); return <span key={label} className={meter.full ? 'full' : meter.warn ? 'warn' : undefined}>{label} {meter.text}</span> })}</p>
       {!selected && !existingStation && <p className="empty-note inspector-selection selection-empty">지도나 정차역 목록에서 역·선형 점·구간을 고르면 여기에 속성이 나타납니다.</p>}
-      {selected && <div className="selected-card inspector-selection"><div className="section-title"><h3>{selected.kind === 'station' ? '선택한 역' : selected.kind === 'control' ? '곡선 손잡이' : selected.kind === 'segment' ? `선택 구간 ${selected.index + 1}` : `앵커 ${selected.index + 1}`}</h3>{selected.kind !== 'segment' && <button className="danger-button" onClick={onRemove} aria-keyshortcuts="Delete" title={selected.kind === 'control' ? '해당 곡선을 직선으로 바꿉니다. 노선 전체는 삭제하지 않습니다.' : selected.kind === 'vertex' ? '연결된 곡선·도로 참고 경로에 영향을 줄 수 있습니다. 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} aria-label={selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선택한 선형 점 삭제' : '선택한 역 삭제'}><Trash2 size={13} aria-hidden="true"/>{selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선형 점 삭제' : '역 삭제'}</button>}</div>{selected.kind !== 'segment' ? <p className="small-note delete-scope-note">{selected.kind === 'control' ? '선택한 곡선만 직선으로 바꿉니다. 노선 전체를 삭제하지 않습니다.' : selected.kind === 'vertex' ? '선택한 선형 점만 제거합니다. 연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며, 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} Delete 키도 같은 작업을 합니다.</p> : <p className="small-note delete-scope-note">선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요. Delete 키를 누르면 안내가 표시됩니다.</p>}{selectedStation && <><label className="field-label">역 이름<input value={selectedStation.name} maxLength={100} onChange={event => onChangeStationName(event.target.value)}/></label>{selectedStation.connectsToStationId && <button className="text-button danger station-disconnect" onClick={onDisconnect}>기존 역 연결 해제</button>}{nearest && <div className="nearest-existing" role="group" aria-label="가까운 기존 역"><p><span>가까운 기존 역</span><strong>{nearest.station.name}</strong><span className="nearest-distance">{formatDistance(nearest.metres)}</span><small>{lineNames(nearest.station, baseline.lines).join(', ') || '소속 노선 미확인'}</small></p><button type="button" className="line-action" disabled={!onConnectExistingStation} onClick={() => onConnectExistingStation?.(nearest.station.id)} aria-label={`가까운 기존 역 ${nearest.station.name}에 연결`} title="이 역을 기존 역에 연결하고 역 이름을 맞춥니다. 자동으로 연결하지 않습니다."><Signpost size={13} aria-hidden="true"/>연결</button></div>}<StationLineStatus interchange={!!selectedStation.interchangeId} onLine={!!selectedStation.along} hasLine={hasLine} onAttach={onAttachStation}/><TransferEditor scenario={scenario} station={selectedStation} onLink={onLinkVirtual} onUnlink={onUnlinkVirtual} onConnectExisting={onConnectExisting}/></>}{selected.kind === 'vertex' && (selected.index === 0 || selected.index === (route.alignment?.anchors.length ?? route.geometry.coordinates.length) - 1) && <button className="text-button" onClick={onContinueDrawing} disabled={!onContinueDrawing}>이 끝에서 이어 그리기</button>}{segmentIndex !== null && <><button className="text-button insert-anchor" onClick={onInsertAnchor} disabled={!onInsertAnchor}><Plus size={13} aria-hidden="true"/>이 구간 중간에 앵커 추가</button><div className="curve-options" role="group" aria-label={`구간 ${segmentIndex + 1} 선형`}><button aria-pressed={shape === 'straight' && !roadActive} disabled={!onSetCurved && !onSetShape} onClick={() => onSetShape ? onSetShape('straight') : onSetCurved?.(false)}>직선</button><button aria-pressed={curved} disabled={!onSetCurved && !onSetShape} onClick={() => onSetShape ? onSetShape('curve') : onSetCurved?.(true)}>곡선</button><button aria-pressed={shape === 's'} disabled={!onSetShape} onClick={() => onSetShape?.('s')}>S자 곡선</button></div><RoadFollowControl active={roadActive} busy={roadBusy} phase={roadBusy ? roadStatus!.phase : null} onFollow={onFollowRoad} onCancel={onCancelRoad}/><p className="small-note">{roadActive ? '도로 참고 경로를 따르는 구간입니다. 직선이나 곡선을 누르면 해제됩니다.' : shape === 's' ? '두 손잡이를 각각 당겨 S자 모양을 바꾸세요.' : curved ? '손잡이를 당겨 곡선 모양을 바꾸세요.' : `구간 ${segmentIndex + 1}을 곡선으로 바꾸면 중점 손잡이가 나타납니다.`} 측량 선형이나 곡선반경 설계 인증은 아닙니다.</p></>}</div>}
+      {selected && <div className="selected-card inspector-selection"><div className="section-title"><h3>{selected.kind === 'station' ? '선택한 역' : selected.kind === 'control' ? '곡선 손잡이' : selected.kind === 'segment' ? `선택 구간 ${selected.index + 1}` : `앵커 ${selected.index + 1}`}</h3>{selected.kind !== 'segment' && <button className="danger-button" onClick={onRemove} aria-keyshortcuts="Delete" title={selected.kind === 'control' ? '해당 곡선을 직선으로 바꿉니다. 노선 전체는 삭제하지 않습니다.' : selected.kind === 'vertex' ? '연결된 곡선·도로 참고 경로에 영향을 줄 수 있습니다. 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} aria-label={selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선택한 선형 점 삭제' : '선택한 역 삭제'}><Trash2 size={13} aria-hidden="true"/>{selected.kind === 'control' ? '곡선 해제' : selected.kind === 'vertex' ? '선형 점 삭제' : '역 삭제'}</button>}</div>{selected.kind !== 'segment' ? <p className="small-note delete-scope-note">{selected.kind === 'control' ? '선택한 곡선만 직선으로 바꿉니다. 노선 전체를 삭제하지 않습니다.' : selected.kind === 'vertex' ? '선택한 선형 점만 제거합니다. 연결된 곡선이나 도로 참고 경로가 초기화될 수 있으며, 노선 전체는 삭제하지 않습니다.' : '선택한 역만 삭제합니다. 노선 전체는 삭제하지 않습니다.'} Delete 키도 같은 작업을 합니다.</p> : <p className="small-note delete-scope-note">선 구간은 삭제할 수 없습니다. 연속 경로를 유지하려면 선형 점을 선택해 제거하세요. Delete 키를 누르면 안내가 표시됩니다.</p>}{selectedStation && <><label className="field-label">역 이름<input value={selectedStation.name} maxLength={100} onChange={event => onChangeStationName(event.target.value)}/></label>{selectedStation.connectsToStationId && <button className="text-button danger station-disconnect" onClick={onDisconnect}>기존 역 연결 해제</button>}<StationLineStatus interchange={!!selectedStation.interchangeId} onLine={!!selectedStation.along} hasLine={hasLine} onAttach={onAttachStation}/>{sections && selectedStation.along && <div className="branch-start"><button className="text-button" type="button" disabled={!sections.canAdd || sections.pending} aria-describedby={sections.canAdd ? undefined : 'branch-limit-note'} onClick={sections.onStart} title="이 역에서 갈라지는 새 구간을 그립니다."><GitBranch size={13} aria-hidden="true"/>여기서 분기 추가</button>{!sections.canAdd && <p className="small-note" id="branch-limit-note">노선 하나에 분기는 8개까지 둘 수 있습니다.</p>}</div>}<TransferEditor scenario={scenario} station={selectedStation} onLink={activeBranch ? undefined : onLinkVirtual} onUnlink={onUnlinkVirtual} onConnectExisting={onConnectExisting}/>{activeBranch && <p className="small-note">분기 구간의 역은 아직 다른 가상 노선과 환승 연결할 수 없습니다. 기존 역 연결은 됩니다.</p>}</>}{selected.kind === 'vertex' && ((selected.index === 0 && !activeBranch) || selected.index === (route.alignment?.anchors.length ?? route.geometry.coordinates.length) - 1) && <button className="text-button" onClick={onContinueDrawing} disabled={!onContinueDrawing}>이 끝에서 이어 그리기</button>}{segmentIndex !== null && <><button className="text-button insert-anchor" onClick={onInsertAnchor} disabled={!onInsertAnchor}><Plus size={13} aria-hidden="true"/>이 구간 중간에 앵커 추가</button><div className="curve-options" role="group" aria-label={`구간 ${segmentIndex + 1} 선형`}><button aria-pressed={shape === 'straight' && !roadActive} disabled={!onSetCurved && !onSetShape} onClick={() => onSetShape ? onSetShape('straight') : onSetCurved?.(false)}>직선</button><button aria-pressed={curved} disabled={!onSetCurved && !onSetShape} onClick={() => onSetShape ? onSetShape('curve') : onSetCurved?.(true)}>곡선</button><button aria-pressed={shape === 's'} disabled={!onSetShape} onClick={() => onSetShape?.('s')}>S자 곡선</button></div>{segmentRadius && <p className={isBelowMinRadius(segmentRadius.radius, minRadius) ? 'radius-note warn-text' : 'radius-note'} role="status">최소 반경 약 {Math.round(segmentRadius.radius).toLocaleString('ko-KR')}m{isBelowMinRadius(segmentRadius.radius, minRadius) ? ` · 기준 ${minRadius.toLocaleString('ko-KR')}m보다 급합니다` : ` · 기준 ${minRadius.toLocaleString('ko-KR')}m 이상`}</p>}<RoadFollowControl active={roadActive} busy={roadBusy} phase={roadBusy ? roadStatus!.phase : null} onFollow={onFollowRoad} onCancel={onCancelRoad}/><p className="small-note">{roadActive ? '도로 참고 경로를 따르는 구간입니다. 직선이나 곡선을 누르면 해제됩니다.' : shape === 's' ? '두 손잡이를 각각 당겨 S자 모양을 바꾸세요.' : curved ? '손잡이를 당겨 곡선 모양을 바꾸세요.' : `구간 ${segmentIndex + 1}을 곡선으로 바꾸면 중점 손잡이가 나타납니다.`} 측량 선형이나 곡선반경 설계 인증은 아닙니다.</p></>}</div>}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">설계 적합 판정은 아닙니다.</p>
       {canRetryTiles && <button className="text-button retry-tiles" onClick={onRetryTiles}><RefreshCw size={13} aria-hidden="true"/>장애물 자료 다시 불러오기</button>}

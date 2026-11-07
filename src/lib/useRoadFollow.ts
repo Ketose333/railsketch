@@ -9,8 +9,8 @@ export type RoadFollowOptions = {
   segment: number | null
   theme: string
   find: (a: Coordinate, b: Coordinate, signal: AbortSignal, onPhase: (phase: RoadPhase) => void) => Promise<Coordinate[]>
-  /** 원 Scenario 참조(base)가 아직 현재일 때만 적용하고, 적용했으면 true. */
-  apply: (segment: number, path: Coordinate[], base: Scenario) => boolean
+  /** 원 Scenario 참조(base)가 아직 현재일 때만 적용한다. 적용했으면 true 또는 알릴 문구, 아니면 false. */
+  apply: (segment: number, path: Coordinate[], base: Scenario) => boolean | string
   onMessage: (message: string) => void
 }
 type Job = { controller: AbortController; scenario: Scenario; segment: number; theme: string }
@@ -69,7 +69,8 @@ export function useRoadFollow(options: RoadFollowOptions) {
       if (!isCurrent()) return
       job.current = null
       setStatus(null)
-      if (latest.current.apply(segment, path, scenario)) latest.current.onMessage(ROAD_APPLIED_MESSAGE)
+      const applied = latest.current.apply(segment, path, scenario)
+      if (applied) latest.current.onMessage(typeof applied === 'string' ? applied : ROAD_APPLIED_MESSAGE)
     } catch (error) {
       // 취소 여부를 먼저 판별한 뒤, 실패한 요청에 남은 하위 작업(다른 타일 fetch 등)을 중단한다.
       const cancelled = isRoadAbort(error, current.controller.signal)
