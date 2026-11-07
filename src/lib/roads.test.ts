@@ -236,7 +236,9 @@ describe('road graph and routing', () => {
     const store = new RoadTileStore(server(files(fx)), '/data/roads/')
     // 다리(7-8)에서 아래 도로로: 공유 노드가 없어 단절.
     await expect(findRoadPath(store, [127.2605, 37.0255], [127.2501, 37.0301], signal())).rejects.toThrow('이어진 경로')
-    await expect(findRoadPath(store, [127.2501, 37.0302], [127.2550, 37.0352], signal())).rejects.toThrow('100m')
+    await expect(findRoadPath(store, [127.2501, 37.0302], [127.2550, 37.0352], signal(), () => {}, limits({ snapMetres: 100 }))).rejects.toThrow('100m')
+    // 기본 탐색 반경은 300m다(#114 곡선 안내선).
+    expect(ROAD_LIMITS.snapMetres).toBe(300)
     await expect(findRoadPath(store, [127.2501, 37.0302], [127.2501, 37.0302], signal())).rejects.toThrow('같은 위치')
     await expect(findRoadPath(store, [121, 37], [121.01, 37], signal())).rejects.toThrow('범위')
     await expect(findRoadPath(store, [127, 39], [127.01, 39], signal())).rejects.toThrow('범위')

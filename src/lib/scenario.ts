@@ -6,6 +6,7 @@ import { isCoordinate, MAX_ALIGNMENT_POINTS, parseAlignment, routeAlignment, sam
 import { ALONG_TOLERANCE_METRES, alongCoordinate, isAlongInRange, planarDistance } from './stationAlong'
 import { VIRTUAL_LINE_COLOR } from '../config'
 import { validateInterchanges } from './interchanges'
+import { isMinCurveRadius, MIN_CURVE_RADIUS_RANGE } from './roadCurve'
 import type { Coordinate, LineGeometry, RouteAlignment, RouteBranch, Scenario, ScenarioRoute, ScenarioStation, StationAlong } from '../types'
 
 const MAX_POINTS = MAX_ALIGNMENT_POINTS
@@ -117,13 +118,14 @@ export function parseScenario(value: unknown): Scenario {
     const stationIds = new Set<string>()
     const stations = parseStations(route.stations, stationIds)
     if (route.color !== undefined && !isRouteColor(route.color)) throw Error('노선 색상은 #RRGGBB 형식이어야 합니다.')
+    if (route.minCurveRadius !== undefined && !isMinCurveRadius(route.minCurveRadius)) throw Error(`최소 곡선 반경은 ${MIN_CURVE_RADIUS_RANGE[0]}~${MIN_CURVE_RADIUS_RANGE[1]}m여야 합니다.`)
     const section = parseSection(route.geometry, route.alignment, stations)
     const branches = parseBranches(route.branches, stations, stationIds)
     if (branches) {
       const points = section.geometry.coordinates.length + branches.reduce((n, branch) => n + branch.geometry.coordinates.length, 0)
       if (points > MAX_POINTS || stationIds.size > MAX_STATIONS) throw Error(`분기를 합친 노선 하나의 선형 점은 ${MAX_POINTS}개, 역은 ${MAX_STATIONS}개까지입니다.`)
     }
-    return { id: route.id, name: route.name, geometry: section.geometry, stations, ...(section.alignment && { alignment: section.alignment }), ...(branches && branches.length > 0 && { branches }), ...(route.color !== undefined && { color: route.color as string }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }), ...(route.proposalReference !== undefined && { proposalReference: parseProposalReference(route.proposalReference) }), ...(route.stationProposalRuns !== undefined && { stationProposalRuns: parseStationProposalRuns(route.stationProposalRuns) }), ...(route.costStudy !== undefined && { costStudy: parseRouteCostStudy(route.costStudy) }) }
+    return { id: route.id, name: route.name, geometry: section.geometry, stations, ...(section.alignment && { alignment: section.alignment }), ...(branches && branches.length > 0 && { branches }), ...(route.color !== undefined && { color: route.color as string }), ...(route.minCurveRadius !== undefined && { minCurveRadius: route.minCurveRadius as number }), ...(route.generatedFrom !== undefined && { generatedFrom: parseGeneratedReference(route.generatedFrom) }), ...(route.proposalReference !== undefined && { proposalReference: parseProposalReference(route.proposalReference) }), ...(route.stationProposalRuns !== undefined && { stationProposalRuns: parseStationProposalRuns(route.stationProposalRuns) }), ...(route.costStudy !== undefined && { costStudy: parseRouteCostStudy(route.costStudy) }) }
   })
   // 형식 1 파일은 분기 없는 형식 2로 그대로 읽는다(#99). 저장은 형식 2로만 한다.
   const scenario: Scenario = { schemaVersion: SCENARIO_SCHEMA_VERSION, id: data.id, name: data.name, updatedAt: data.updatedAt, dataVersion: data.dataVersion, routes, ...(data.demandStudy !== undefined && { demandStudy: parseDemandStudy(data.demandStudy) }), ...(data.operationalStudy !== undefined && { operationalStudy: parseOperationsStudy(data.operationalStudy) }) }

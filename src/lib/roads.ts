@@ -11,7 +11,8 @@ import type { Coverage } from '../types'
  * 일방통행·통행허가·폭·고도·철도 곡률을 반영하지 않으며 철도 설계 적합·공식 선형이 아니다.
  */
 export const ROAD_LIMITS = {
-  snapMetres: 100,
+  // 앵커 근처 도로 탐색 반경. 결과는 곡선의 안내선으로만 쓰므로(#114) 100m에서 넓혔다.
+  snapMetres: 300,
   maxTiles: 25,
   maxBodyBytes: 4 * 1024 * 1024,
   maxIndexBytes: 1024 * 1024,

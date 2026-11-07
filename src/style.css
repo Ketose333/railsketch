@@ -412,9 +412,14 @@ select option { color: var(--text); background: var(--surface-solid); }
 @media (max-width: 750px) { .editor-hint { left: 10px; right: 50px; max-width: calc(100% - 60px); bottom: 64px; } }
 .road-follow { margin-bottom: 9px; }
 .road-follow .small-note { margin: 6px 0 0; }
+/* 곡선 반경(#114): 선택 구간 최소 반경과 노선 최소 반경 입력. 기준 미만은 경고 색. */
+.radius-note { margin: 0 0 8px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.warn-text { color: var(--cat-amber-fg); font-weight: 700; }
+.min-radius-field input { max-width: 160px; }
+.min-radius-field small { display: block; margin-top: 4px; font-weight: 400; }
 .road-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); font-weight: 600; }
 .road-button:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
-.road-button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.road-button.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
 .road-progress { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--text); font-size: 14px; }
 .road-progress span { flex: 1; }
 .road-progress .text-button { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
