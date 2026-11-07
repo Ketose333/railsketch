@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { createEmptyRoute, parseScenario, routeColor, scenarioHasBranches } from './scenario'
 import type { Scenario } from '../types'
 
 const make = (): Scenario => ({ schemaVersion: 2, id: 's1', name: '시험', updatedAt: '2026-09-29T00:00:00.000Z', dataVersion: '2026-09-29', routes: [{ id: 'r1', name: '가상 1호선', geometry: { type: 'LineString', coordinates: [[127, 37], [127.01, 37.01]] }, stations: [{ id: 'a', name: 'A', coordinate: [127, 37] }, { id: 'b', name: 'B', coordinate: [127.01, 37.01], connectsToStationId: 'x' }] }] })
@@ -127,6 +128,7 @@ it('counts branch points toward the per-route alignment limit', () => {
   expect(() => parseScenario(JSON.parse(JSON.stringify(s)))).toThrow(/분기를 합친 노선 하나의 선형 점/)
 })
 
+it('reports whether any route has branches', () => {
   expect(scenarioHasBranches(branched())).toBe(true)
   expect(scenarioHasBranches(make())).toBe(false)
 })

@@ -1,6 +1,7 @@
 import CostReview from './CostReview'
 import type { RouteCostStudy } from '../lib/proposalCosts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ChevronDown, CircleHelp, GitBranch, LoaderCircle, Plus, RefreshCw, Route, Search, Signpost, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { Baseline } from '../lib/baseline'
 import TransferEditor from './TransferEditor'
 import { MAX_SCENARIO_ROUTES, routeColor } from '../lib/scenario'
@@ -17,6 +18,8 @@ import type { BaselineStation, RailLine, Scenario, ScenarioStation, Warning, Coo
 export type PointDragTarget = { kind: 'vertex' | 'station' | 'control'; index: number; handle?: number }
 export type DragTarget = PointDragTarget | { kind: 'route'; origin: Coordinate }
 export type Selected = PointDragTarget | { kind: 'segment'; index: number } | null
+/** 노선 분기 편집 조작. activeBranchId 가 null 이면 본선을 편집 중이다. */
+export type SectionControls = { branches: { id: string; label: string; name: string }[]; activeBranchId: string | null; pending: boolean; canAdd: boolean; onSelect: (branchId: string | null) => void; onStart: () => void; onRename: (name: string) => void; onDelete: () => void }
 const lineNames = (station: BaselineStation, lines: RailLine[]) => station.lineIds.map(id => lines.find(line => line.id === id)?.name ?? '노선명 미확인')
 
 export function StationSearchResults({ stations, lines, selectedId, onSelect }: { stations: BaselineStation[]; lines: RailLine[]; selectedId: string | null; onSelect: (id: string) => void }) {
@@ -43,6 +46,13 @@ export function RouteColorField({ color, onChange, onCommit }: { color: string; 
     <input ref={inputRef} type="color" value={color.toLowerCase()} disabled={!onChange} aria-label="가상 노선 색상 선택" onChange={event => onChange?.(event.target.value)} onBlur={() => onCommit?.()}/>
     <code className="route-color-hex">{hex}</code>
   </span></label>
+}
+/** 분기 이름은 입력을 마칠 때(포커스 이동·Enter) 한 번에 바꿔 실행 취소가 글자마다 쌓이지 않게 한다. Esc 는 되돌린다. */
+export function BranchNameField({ name, placeholder, onRename }: { name: string; placeholder: string; onRename: (name: string) => void }) {
+  const [draft, setDraft] = useState(name)
+  useEffect(() => { setDraft(name) }, [name])
+  const commit = () => { if (draft.trim() !== name) onRename(draft) }
+  return <label className="field-label">분기 이름<input value={draft} maxLength={100} placeholder={placeholder} onChange={event => setDraft(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); else if (event.key === 'Escape') { setDraft(name); event.stopPropagation() } }}/></label>
 }
 const ROAD_PHASE_LABEL = { index: '도로 색인 확인 중', tiles: '주변 도로 자료 읽는 중', search: '도로 경로 찾는 중' } as const
 /** 선택 구간을 주요도로에 맞추는 버튼. 진행 중에는 단계와 취소를, 적용 뒤에는 한계 고지를 보여 준다. */
@@ -145,6 +155,10 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
   const roadActive = segmentIndex !== null && !!route.alignment?.paths?.[segmentIndex]
   const roadBusy = roadStatus !== null && roadStatus.segment === segmentIndex
   const hasLine = (route.alignment?.anchors.length ?? route.geometry.coordinates.length) > 1
+  const activeBranch = sections?.activeBranchId ? sections.branches.find(branch => branch.id === sections.activeBranchId) ?? null : null
+  // 한도는 본선과 분기를 합친 노선 하나 기준이다(구간 뷰의 branches 에는 나머지 구간이 모두 들어 있다).
+  const routeStations = route.stations.length + (route.branches ?? []).reduce((n, branch) => n + branch.stations.length, 0)
+  const routePoints = route.geometry.coordinates.length + (route.branches ?? []).reduce((n, branch) => n + branch.geometry.coordinates.length, 0)
   return <aside className={collapsed ? 'panel right-panel collapsed' : 'panel right-panel'} aria-label="기존 역 조회 및 시나리오 편집">
     <div className="panel-heading">
       <RailIcon className="heading-tile" icon={Route} color={VISUAL_TOKENS.virtualIcon}/>
@@ -160,6 +174,15 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
           <button className="text-button danger route-delete-button" type="button" aria-label="선택한 노선 삭제" title={scenario.routes.length > 1 ? '선택한 노선을 삭제합니다. 실행 취소로 되돌릴 수 있습니다.' : '시나리오에는 노선이 하나 이상 필요합니다.'} disabled={scenario.routes.length <= 1} onClick={onDeleteRoute}><Trash2 size={14} aria-hidden="true"/>노선 삭제</button>
         </div>
         {scenario.routes.length <= 1 && <p className="small-note">노선은 하나 이상 남아 있어야 합니다.</p>}
+        {sections && sections.branches.length > 0 && <div className="section-tabs" role="group" aria-label="편집할 구간">
+          <button type="button" aria-pressed={!activeBranch} onClick={() => sections.onSelect(null)}>본선</button>
+          {sections.branches.map(branch => <button type="button" key={branch.id} aria-pressed={activeBranch?.id === branch.id} aria-label={`분기: ${branch.label}`} title={`분기: ${branch.label}`} onClick={() => sections.onSelect(branch.id)}><GitBranch size={13} aria-hidden="true"/>{branch.label}</button>)}
+        </div>}
+        {sections && activeBranch && <div className="branch-detail">
+          <BranchNameField key={activeBranch.id} name={activeBranch.name} placeholder={route.name} onRename={sections.onRename}/>
+          <button className="text-button danger" type="button" onClick={sections.onDelete} title="이 분기와 여기서 갈라진 하위 분기를 함께 지웁니다."><Trash2 size={14} aria-hidden="true"/>분기 삭제</button>
+          <p className="small-note">분기의 첫 점은 분기역에 고정됩니다. 분기역을 옮기면 분기가 따라옵니다.</p>
+        </div>}
       </section>
       <section className="station-search-section" aria-label="기존 역 검색">
         <div className="section-title station-search-heading"><h3>기존 역 찾기</h3><span className="count-pill">{baseline.stations.length}개</span></div>
@@ -179,11 +202,15 @@ function WarningGroupCard({ group, onSelect }: { group: WarningGroup; onSelect: 
       <label className="field-label">시나리오 이름<input value={scenario.name} maxLength={100} onChange={event => onChangeScenarioName(event.target.value)}/></label>
       <label className="field-label">노선 이름<input value={route.name} maxLength={100} onChange={event => onChangeRouteName(event.target.value)}/></label>
       <RouteColorField color={color} onChange={onChangeRouteColor} onCommit={onCommitRouteColor}/>
+      {activeBranch ? <p className="small-note">수요·공사비 검토는 본선 기준입니다. 본선을 고르면 볼 수 있습니다.</p> : <>
         <PlanningReview route={route} scenario={scenario} baseline={baseline} onSuggestStations={onSuggestStations}/>
         <CostReview route={route} selectedSegment={segmentIndex} onApply={onApplyCostStudy}/>
+      </>}
       <p className="small-note">선을 클릭해 앵커 추가와 곡선 편집을 선택하세요.</p>
+      <div className="section-title"><h3>{activeBranch ? `${activeBranch.label} 정차역` : '정차역'}</h3><span className="count-pill">{route.stations.length}개</span></div>
       <div className="station-list" style={{ '--route-color': color } as CSSProperties}>{route.stations.length ? route.stations.map((station, index) => <button key={station.id} className={selected?.kind === 'station' && selected.index === index ? 'selected' : ''} onClick={() => onSelectStation(index)}><span className="station-number" style={badgeStyle}>{index + 1}</span><span>{station.name}<small>{station.interchangeId ? '가상 환승역' : station.connectsToStationId ? '기존 역 연결됨' : '연결 없음'}{station.along ? '' : ' (선 밖 역)'}</small></span></button>) : <p className="empty-note">역 추가를 눌러 첫 정차역을 배치하세요.</p>}</div>
       {/* 한도: 저장 검증에서 막히기 전에 남은 여유를 보여 준다. */}
+      <p className="limit-meter" aria-label="편집 한도">{([['역', routeStations, MAX_ROUTE_STATIONS], ['선형 점', routePoints, MAX_ALIGNMENT_POINTS], ['노선', scenario.routes.length, MAX_SCENARIO_ROUTES]] as const).map(([label, used, max]) => { const meter = limitMeter(used, max); return <span key={label} className={meter.full ? 'full' : meter.warn ? 'warn' : undefined}>{label} {meter.text}</span> })}</p>
       {!selected && !existingStation && <p className="empty-note inspector-selection selection-empty">지도나 정차역 목록에서 역·선형 점·구간을 고르면 여기에 속성이 나타납니다.</p>}
       <div className="section-title warning-heading"><h3>검토 결과</h3><span className="count-pill">{warnings.length}건</span></div>
       <p className="small-note">설계 적합 판정은 아닙니다.</p>
