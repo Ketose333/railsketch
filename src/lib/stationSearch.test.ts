@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { existingStationPickAction, searchStations, stationLineNames } from './stationSearch'
 import type { BaselineStation, RailLine } from '../types'
 
 const line = (id: string, name: string) => ({ id, name } as RailLine)

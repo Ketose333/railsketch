@@ -1,3 +1,4 @@
+import type { BaselineStation, RailLine } from '../types'
 
 /** 검색 결과는 역 ID를 유지한다. 동명이역과 좌표가 없는 역도 조회 대상이다. */
 export function searchStations(stations: BaselineStation[], lines: RailLine[], query: string, limit = 40): BaselineStation[] {

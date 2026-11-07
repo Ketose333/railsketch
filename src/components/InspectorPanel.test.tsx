@@ -170,8 +170,24 @@ describe('road follow control', () => {
   const routeWith = (paths?: ([number, number][] | null)[]) => ({ ...scenario.routes[0], geometry: { type: 'LineString' as const, coordinates: paths?.[0] ?? [[127, 37], [127.02, 37]] as [number, number][] }, alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [null], ...(paths && { paths }) } })
   const render = (data: Scenario, roadStatus: { segment: number; phase: 'index' | 'tiles' | 'search' } | null = null) => renderToStaticMarkup(<InspectorPanel {...routeManagement} scenario={data} baseline={baseline} mode="select" selected={{ kind: 'segment', index: 0 }} selectedExistingStationId={null} warnings={[]} canRetryTiles={false} onRetryTiles={() => {}} onSelectStation={() => {}} onSelectExistingStation={() => {}} onChangeScenarioName={() => {}} onChangeRouteName={() => {}} onChangeStationName={() => {}} onRemove={() => {}} onSetCurved={() => {}} roadStatus={roadStatus} onFollowRoad={() => {}} onCancelRoad={() => {}} onDisconnect={() => {}} onWarningClick={() => {}} collapsed={false} onToggleCollapsed={() => {}}/>)
 
+  it('offers road-guided curve drawing for a selected segment with the honesty notice', () => {
     const html = render({ ...scenario, routes: [routeWith()] })
+    expect(html).toMatch(/<button class="road-button">.*도로에 맞춰 곡선 그리기<\/button>/)
+    expect(html).toContain('최소 곡선 반경 이상의 곡선과 S자 곡선을 넣습니다')
+    expect(html).toContain('손잡이로 다듬을 수 있는 참고 형상')
     expect(html).toMatch(/aria-pressed="true"[^>]*>직선/)
+    // 직선 구간에는 반경 표시가 없다.
+    expect(html).not.toContain('class="radius-note')
+  })
+
+  it('shows the minimum radius of a selected curve against the route standard', () => {
+    const curved = (minCurveRadius?: number) => ({ ...scenario, routes: [{ ...routeWith(), ...(minCurveRadius && { minCurveRadius }), alignment: { anchors: [[127, 37], [127.02, 37]] as [number, number][], controls: [[127.01, 37.003] as [number, number]] } }] })
+    const html = render(curved())
+    expect(html).toMatch(/class="radius-note[^"]*" role="status">최소 반경 약 [\d,]+m · 기준 250m (이상|보다 급합니다)/)
+    expect(render(curved(5000))).toContain('class="radius-note warn-text"')
+    expect(render(curved(5000))).toContain('기준 5,000m보다 급합니다')
+    expect(html).toContain('최소 곡선 반경(m)')
+    expect(html).toContain('placeholder="250"')
   })
 
   it('shows progress with a cancel button while searching', () => {
