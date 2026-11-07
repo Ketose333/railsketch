@@ -96,23 +96,6 @@ function parseBranches(raw: unknown, trunk: ScenarioStation[], stationIds: Set<s
   })
 }
 
-export const BRANCH_JUNCTION_EDIT_MESSAGE = '분기가 시작되는 역은 아직 옮기거나 지울 수 없습니다. 분기 편집은 다음 업데이트에서 지원합니다.'
-/**
- * 편집 결과가 노선 분기(#99)를 끊는지 가볍게 확인한다. 1단계 편집기는 본선만 바꾸므로, 분기역이 사라지거나 선 밖이 되거나
- * 분기 선형 첫 점과 어긋나면 그 편집을 거부해 저장·재로드가 실패하는 상태를 만들지 않는다. 문제가 없으면 null.
- */
-export function branchJunctionError(scenario: Pick<Scenario, 'routes'>): string | null {
-  for (const route of scenario.routes) {
-    if (!route.branches?.length) continue
-    const onLine = new Map(route.stations.filter(station => station.along).map(station => [station.id, station]))
-    for (const branch of route.branches) {
-      const junction = onLine.get(branch.fromStationId)
-      if (!junction || !branch.geometry.coordinates[0] || planarDistance(branch.geometry.coordinates[0], junction.coordinate) > ALONG_TOLERANCE_METRES) return BRANCH_JUNCTION_EDIT_MESSAGE
-      for (const station of branch.stations) if (station.along) onLine.set(station.id, station)
-    }
-  }
-  return null
-}
 /** 노선 분기가 하나라도 있으면 true. 아직 분기를 반영하지 않는 화면(분석·이미지)의 안내에 쓴다. */
 export const scenarioHasBranches = (scenario: Pick<Scenario, 'routes'>) => scenario.routes.some(route => (route.branches?.length ?? 0) > 0)
 
