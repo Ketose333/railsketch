@@ -8,9 +8,10 @@ import { blankScenario } from '../lib/scenario'
 import { ANCHOR_MARKER_ID, anchorMarkerImage } from '../lib/anchorMarker'
 import { setSegmentShape } from '../lib/alignment'
 import { reconcileInterchanges } from '../lib/interchanges'
+import { editSectionKey } from '../lib/mapFeatures'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean; routeId?: string; stationId?: string; handle?: number }; geometry: { type: string; coordinates: Coordinate } }
+type Hit = { layer: { id: string }; properties: { kind: string; index: number; inactive?: boolean; routeId?: string; stationId?: string; handle?: number; section?: string }; geometry: { type: string; coordinates: Coordinate } }
 type Mouse = { point: { x: number; y: number }; lngLat: { lng: number; lat: number }; originalEvent: { button: number; shiftKey: boolean }; preventDefault: () => void }
 let instance: FakeMap
 class FakeMap {
@@ -248,8 +249,14 @@ it('몸통 드래그는 시작 좌표를 유지하고 mouseup 뒤 click을 한 �
   await emit('mousedown', event(0)); await emit('mouseup', event(0)); await emit('click', event(0))
   expect(props.onSelect).toHaveBeenCalledWith({ kind: 'segment', index: 0 })
 })
+it('노선·구간을 바꾼 직후 지도에 남은 이전 구간의 편집점은 끌지 않는다(#99 2단계)', async () => {
+  instance.points = [{ layer: { id: 'vertices' }, properties: { kind: 'vertex', index: 0, section: 'other-route:' }, geometry: { type: 'Point', coordinates: [0, 0] } }]
+  await emit('mousedown', event(0)); await emit('mousemove', event(8)); await emit('mouseup', event(8))
+  expect(props.onSelect).not.toHaveBeenCalledWith({ kind: 'vertex', index: 0 })
+  expect(props.onDrag).not.toHaveBeenCalledWith({ kind: 'vertex', index: 0 }, expect.anything(), expect.anything())
+})
 it('겹친 역을 바로 끌 수 있고 Shift 드래그는 앵커를 잡는다', async () => {
-  instance.points = ['virtual-station-hit', 'vertices'].map(id => ({ layer: { id }, properties: { kind: id === 'vertices' ? 'vertex' : 'station', index: 0 }, geometry: { type: 'Point', coordinates: [0, 0] } }))
+  instance.points = ['virtual-station-hit', 'vertices'].map(id => ({ layer: { id }, properties: { kind: id === 'vertices' ? 'vertex' : 'station', index: 0, section: editSectionKey(props.scenario) }, geometry: { type: 'Point', coordinates: [0, 0] } }))
   await emit('mousedown', event(0)); await emit('mousemove', event(3)); await emit('mouseup', event(3))
   expect(props.onDrag).toHaveBeenLastCalledWith({ kind: 'station', index: 0 }, [127.003, 37.5], expect.any(Function))
   await emit('mousedown', event(0, true)); await emit('mousemove', event(3, true)); await emit('mouseup', event(3, true))
