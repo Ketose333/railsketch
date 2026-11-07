@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, SymbolLayerSpecification, FilterSpecification, GeoJSONSource, Map as MapInstance } from 'maplibre-gl'
 import type { Baseline } from '../lib/baseline'
-import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, dimmedOpacity, dimWhenSelected, proposalReferenceFeatures, scenarioLineFeatures, scenarioPointFeatures, scenarioControlGuides, selectedScenarioSegmentFeature, selectedBaselinePointFeature, selectedFilter } from '../lib/mapFeatures'
+import { baselineLineFeatures, baselinePointFeatures, buildStationTrackSpatialIndex, dimmedOpacity, dimWhenSelected, proposalReferenceFeatures, editSectionKey, scenarioLineFeatures, scenarioPointFeatures, scenarioControlGuides, selectedScenarioSegmentFeature, selectedBaselinePointFeature, selectedFilter } from '../lib/mapFeatures'
 import type { StationNameMode } from '../lib/editorView'
 import { initialView } from '../lib/initialView'
 import { blankStyle, EDITOR_MAP_ATTRIBUTION, editHandlePaint, fetchMapStyle, lineCasingWidth, lineWidth, RAIL_LINE_LAYOUT, selectionCasingWidth, selectionWidth, STATION_LABEL_MINZOOM, stationCirclePaint, stationLabelLayout, stationLabelPaint, THEME_PAINT, VIRTUAL_STATION_HIT_PAINT, virtualStationCirclePaint, zoomedWidth, type Theme } from '../lib/theme'
@@ -17,6 +17,7 @@ import { screenNearTest, type NearTest } from '../lib/stationEditing'
 import type { DragTarget, Selected } from './InspectorPanel'
 import { ANCHOR_MARKER_ID, refreshAnchorMarker } from '../lib/anchorMarker'
 import { routeColor } from '../lib/scenario'
+import { sectionBranchId, TRUNK_SECTION_ID } from '../lib/routeSections'
 import { VIRTUAL_LINE_COLOR } from '../config'
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -25,7 +26,7 @@ type Props = {
   /** '이 노선만 보기'(#65) 대상 기준망 노선. null 이면 전체. */
   soloLineId?: string | null
   stationNameMode?: StationNameMode; viewing?: boolean
-  mapRef: RefObject<MapInstance | null>; onAddVertex: (point: Coordinate) => void; onAddStation: (point: Coordinate, isNear: NearTest, isAnchorNear?: NearTest) => void; onInsertAnchor?: (index: number, point: Coordinate) => void; onConnectVirtual?: (routeId: string, stationId: string) => void; onSelectVirtualStation?: (routeId: string, stationId: string) => void; onSelectRoute?: (routeId: string) => void
+  mapRef: RefObject<MapInstance | null>; onAddVertex: (point: Coordinate) => void; onAddStation: (point: Coordinate, isNear: NearTest, isAnchorNear?: NearTest) => void; onInsertAnchor?: (index: number, point: Coordinate) => void; onConnectVirtual?: (routeId: string, stationId: string) => void; onSelectVirtualStation?: (routeId: string, stationId: string) => void; onSelectRoute?: (routeId: string) => void; onSelectBranch?: (branchId: string | null) => void
   onConnect: (id: string, name: string) => void; onSelect: (selection: Selected) => void; onSelectExistingStation: (id: string | null) => void; onDragStart: () => void
   onDragEnd: () => void; onDrag: (selection: DragTarget, point: Coordinate, isAnchorNear?: NearTest) => void; onMessage: (message: string) => void
 }
@@ -183,7 +184,13 @@ export default function MapCanvas(props: Props) {
     map.on('style.load', () => { backgroundText.current.clear(); for (const layer of map.getStyle().layers) if (layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined) backgroundText.current.set(layer.id, layer.layout['text-field']); addOverlay(map, latest.current.theme, routeColor(latest.current.scenario.routes[0])); refreshBaseline(map); applySelection(map); refreshScenario(map); applyView(map) })
     loadBackground(map, theme)
     // setStyle ~ style.load 사이에는 사용자 레이어가 없으므로 조회 전에 확인한다.
-    const hitEditPoints = (point: maplibregl.PointLike) => EDIT_LAYERS.every(id => map.getLayer(id)) ? map.queryRenderedFeatures(point, { layers: EDIT_LAYERS }).filter(feature => !feature.properties?.inactive) : []
+    const hitEditPoints = (point: maplibregl.PointLike) => EDIT_LAYERS.every(id => map.getLayer(id)) ? map.queryRenderedFeatures(point, { layers: EDIT_LAYERS }).filter(feature => !feature.properties?.inactive && feature.properties?.section === editSectionKey(latest.current.scenario)) : []
+    // 같은 노선의 다른 구간(본선·분기, #99)은 branchId 를 가진다. 편집 대상은 branchId 없는 routes[0] 선뿐이다.
+    const isActiveSection = (feature: maplibregl.MapGeoJSONFeature) => feature.properties?.id === latest.current.scenario.routes[0].id && feature.properties?.branchId === undefined
+    const hitOtherSection = (point: maplibregl.PointLike) => {
+      const layers = ['virtual-casing', 'virtual-line', 'branch-stations'].filter(id => map.getLayer(id))
+      return layers.length ? map.queryRenderedFeatures(point, { layers }).find(feature => feature.properties?.branchId !== undefined && !feature.properties?.inactive && (feature.properties?.id ?? feature.properties?.routeId) === latest.current.scenario.routes[0].id) : undefined
+    }
     const hitExistingStation = (point: maplibregl.PointLike) => {
       const layers = ['selected-existing-station', 'selected-existing-station-label', 'existing-stations', 'existing-station-labels'].filter(id => map.getLayer(id))
       return layers.length ? map.queryRenderedFeatures(point, { layers })[0] : undefined
@@ -194,7 +201,7 @@ export default function MapCanvas(props: Props) {
       if (!current.viewing && !drag.current && current.mode === 'station') {
         const preview = stationPreview(current.scenario.routes[0], point, event.point, coordinate => map.project(coordinate))
         setData(map, 'edit-preview', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { label: preview.label, color: current.scenario.routes[0].color ?? '#004A85' }, geometry: { type: 'Point', coordinates: preview.coordinate } }] })
-      } else if (!current.viewing && !drag.current && current.mode === 'draw' && map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === current.scenario.routes[0].id)) {
+      } else if (!current.viewing && !drag.current && current.mode === 'draw' && map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(isActiveSection)) {
         const projection = projectToSegments(routeSegments(current.scenario.routes[0]), point)
         if (projection) setData(map, 'edit-preview', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { label: '앵커 추가', color: current.scenario.routes[0].color ?? '#004A85' }, geometry: { type: 'Point', coordinates: projection.coordinate } }] })
       } else setData(map, 'edit-preview', EMPTY)
@@ -222,7 +229,8 @@ export default function MapCanvas(props: Props) {
         latest.current.onSelect(drag.current)
       } else {
         // 기존 역 클릭은 그대로 두고, 가상 선 몸통만 전체 이동 대상으로 잡는다.
-        if (hitExistingStation(event.point) || !map.getLayer('virtual-line') || !map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === latest.current.scenario.routes[0].id)) return
+        // 분기는 첫 점이 분기역에 고정돼 통째로 옮길 수 없으므로 몸통 끌기 대상에서 뺀다(#99).
+        if (sectionBranchId(latest.current.scenario) || hitExistingStation(event.point) || !map.getLayer('virtual-line') || !map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(isActiveSection)) return
         drag.current = { kind: 'route', origin: [event.lngLat.lng, event.lngLat.lat] }
       }
       dragHasMoved.current = false
@@ -238,7 +246,7 @@ export default function MapCanvas(props: Props) {
       if (current.mode === 'draw') {
         const vertex = hitEditPoints(event.point).find(hit => hit.properties?.kind === 'vertex')
         if (vertex) { current.onSelect({ kind: 'vertex', index: Number(vertex.properties?.index) }); return }
-        const line = map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === current.scenario.routes[0].id)
+        const line = map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(isActiveSection)
         const index = line ? nearestRouteSegment(current.scenario.routes[0], point) : null
         if (index !== null && current.onInsertAnchor) current.onInsertAnchor(index, point)
         else current.onAddVertex(point)
@@ -256,9 +264,12 @@ export default function MapCanvas(props: Props) {
         if (other && current.onSelectVirtualStation) { current.onSelectVirtualStation(String(other.properties?.routeId), String(other.properties?.stationId)); return }
         const id = hitExistingStation(event.point)?.properties?.id as string | undefined
         if (id) current.onSelectExistingStation(id)
-        else if (map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(feature => feature.properties?.id === latest.current.scenario.routes[0].id)) {
+        else if (map.getLayer('virtual-line') && map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).some(isActiveSection)) {
           const index = nearestRouteSegment(current.scenario.routes[0], point)
           current.onSelect(index === null ? null : { kind: 'segment', index })
+        } else if (hitOtherSection(event.point) && current.onSelectBranch) {
+          const branchId = String(hitOtherSection(event.point)!.properties?.branchId)
+          current.onSelectBranch(branchId === TRUNK_SECTION_ID ? null : branchId)
         } else {
           const otherLine = map.getLayer('virtual-line') ? map.queryRenderedFeatures(event.point, { layers: ['virtual-casing', 'virtual-line'] }).find(feature => feature.properties?.id !== current.scenario.routes[0].id) : undefined
           if (otherLine) current.onSelectRoute?.(String(otherLine.properties?.id))
