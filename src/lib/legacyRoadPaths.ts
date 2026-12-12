@@ -14,16 +14,16 @@ const allStations = (route: ScenarioRoute) => [...route.stations, ...(route.bran
  * - 변환으로 분기역이 움직이는 경우(분기 첫 곡선의 접선·반경이 말없이 깨지지 않게)
  * - 환승·분기·저장 검증 규칙을 깨는 경우
  */
-export function convertScenarioRoadPaths(scenario: Scenario): { scenario: Scenario; converted: number; failed: number; movedStations: number; maxMoveMetres: number } {
-  let current = scenario, converted = 0, failed = 0, movedStations = 0, maxMoveMetres = 0
+export function convertScenarioRoadPaths(scenario: Scenario): { scenario: Scenario; converted: number; failed: number; movedStations: number; maxMoveMetres: number; unmatched: number } {
+  let current = scenario, converted = 0, failed = 0, movedStations = 0, maxMoveMetres = 0, unmatched = 0
   for (const { id } of scenario.routes) {
     const original = current.routes.find(route => route.id === id)!
     const minRadius = routeMinCurveRadius(original)
     const trunk = convertSectionRoadPaths(original, minRadius)
-    let routeConverted = trunk.converted, routeFailed = trunk.failed
+    let routeConverted = trunk.converted, routeFailed = trunk.failed, routeUnmatched = trunk.unmatched
     const branches = original.branches?.map(branch => {
       const result = convertSectionRoadPaths(branch, minRadius)
-      routeConverted += result.converted; routeFailed += result.failed
+      routeConverted += result.converted; routeFailed += result.failed; routeUnmatched += result.unmatched
       return result.section
     })
     if (!routeConverted) { failed += routeFailed; continue }
@@ -38,20 +38,21 @@ export function convertScenarioRoadPaths(scenario: Scenario): { scenario: Scenar
       parseScenario(JSON.parse(JSON.stringify(settled)))
       const moved = stationMoves({ stations: before }, { stations: after })
       current = settled
-      converted += routeConverted; failed += routeFailed
+      converted += routeConverted; failed += routeFailed; unmatched += routeUnmatched
       movedStations += moved.count; maxMoveMetres = Math.max(maxMoveMetres, moved.maxMetres)
     } catch { failed += routeConverted + routeFailed }
   }
-  return { scenario: current, converted, failed, movedStations, maxMoveMetres }
+  return { scenario: current, converted, failed, movedStations, maxMoveMetres, unmatched }
 }
 
 /** 변환 결과 안내(바꾼 구간이 없으면 빈 문자열). */
-export function roadPathConversionMessage(result: { converted: number; failed: number; movedStations?: number; maxMoveMetres?: number }): string {
-  const { converted, failed, movedStations = 0, maxMoveMetres = 0 } = result
+export function roadPathConversionMessage(result: { converted: number; failed: number; movedStations?: number; maxMoveMetres?: number; unmatched?: number }): string {
+  const { converted, failed, movedStations = 0, maxMoveMetres = 0, unmatched = 0 } = result
   if (!converted && !failed) return ''
   const parts = [
     converted ? `도로 참고 경로 ${converted}구간을 손잡이로 고칠 수 있는 곡선으로 바꿨습니다.` : '',
     movedStations ? `그 구간의 역 ${movedStations}개가 새 선 위로 최대 약 ${Math.round(maxMoveMetres)}m 옮겨졌습니다.` : '',
+    unmatched ? `구간 끝 ${unmatched}곳은 이웃 구간과 방향이 크게 달라 매끄럽게 잇지 못했습니다.` : '',
     failed ? `바꾸지 못한 ${failed}구간은 원래 꺾은선으로 두었습니다.` : '',
     converted ? '저장하면 바뀐 선형이 보관됩니다.' : '',
   ]
