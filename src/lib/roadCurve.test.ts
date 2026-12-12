@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { applyRoadPath, routeAlignment } from './alignment'
-import { applyRoadCurves, convertSectionRoadPaths, DEFAULT_MIN_CURVE_RADIUS, fitCurvesToGuide, isBelowMinRadius, roadCurveMessage, segmentMinRadius } from './roadCurve'
+import { applyRoadPath, routeAlignment, sampleAlignmentSegments } from './alignment'
+import { applyRoadCurves, convertSectionRoadPaths, DEFAULT_MIN_CURVE_RADIUS, fitCurvesToGuide, isBelowMinRadius, neighbourTangents, roadCurveMessage, segmentMinRadius } from './roadCurve'
 import { convertScenarioRoadPaths, roadPathConversionMessage } from './legacyRoadPaths'
 import { parseScenario } from './scenario'
-import type { Coordinate, Scenario, ScenarioRoute } from '../types'
+import type { Coordinate, RouteAlignment, Scenario, ScenarioRoute } from '../types'
 
 const M = 6371000 * Math.PI / 180
 const LAT = 37.5
@@ -65,7 +65,7 @@ describe('fitCurvesToGuide (#114)', () => {
     }
   })
 
-  it('cuts a short city corner within 120m instead of following it with a tiny radius', () => {
+  it('cuts a short city corner within the 180m limit instead of following it with a tiny radius', () => {
     // 60m 다리의 직각 교차로: 250m 곡선이 들어갈 수 없으므로 모서리를 잘라 대각선으로 지난다.
     const fit = fitCurvesToGuide([at(0, 0), at(0, 1), at(60, 0), at(60, 59), at(60, 60)], 250)
     expect(fit.tight).toBe(0)
@@ -83,7 +83,7 @@ describe('fitCurvesToGuide (#114)', () => {
   })
 
   it('reports corners that stay too tight for the minimum radius instead of hiding them', () => {
-    // 1km 갔다가 거의 되돌아오는 길: 120m 안에서 잘라 낼 수 없다.
+    // 1km 갔다가 거의 되돌아오는 길: 180m 안에서 잘라 낼 수 없다.
     const fit = fitCurvesToGuide([at(0, 0), at(0, 1), at(1000, 0), at(200, 150), at(200, 151)], 250)
     expect(fit.tight).toBe(1)
     expect(roadCurveMessage(fit, 250)).toContain('최소 반경 250m를 지키지 못했습니다')
@@ -119,7 +119,7 @@ describe('applyRoadCurves and legacy conversion (#114)', () => {
     expect(Math.min(...radii(section))).toBeGreaterThanOrEqual(249.9)
     expect(roundTrip(scenarioOf(section))).toEqual(scenarioOf(section))
     const plain = route([at(0, 0), at(1, 1)])
-    expect(convertSectionRoadPaths(plain, 250)).toEqual({ section: plain, converted: 0, failed: 0 })
+    expect(convertSectionRoadPaths(plain, 250)).toEqual({ section: plain, converted: 0, failed: 0, unmatched: 0 })
   })
 
   it('stores a validated per-route minimum curve radius and fits with it', () => {
@@ -147,6 +147,7 @@ describe('convertScenarioRoadPaths on open (#114 리뷰 P2)', () => {
     expect(roundTrip(result.scenario)).toEqual(result.scenario)
     expect(roadPathConversionMessage(result)).toMatch(/2구간을 .*역 2개가 새 선 위로 최대 약 \d+m 옮겨졌습니다.*저장하면/)
     expect(roadPathConversionMessage({ converted: 0, failed: 0 })).toBe('')
+    expect(roadPathConversionMessage({ converted: 1, failed: 0, unmatched: 2 })).toContain('구간 끝 2곳은 이웃 구간과 방향이 크게 달라')
   })
 
   it('keeps a route unchanged when converting would move a branch junction station', () => {
@@ -170,5 +171,140 @@ describe('convertScenarioRoadPaths on open (#114 리뷰 P2)', () => {
     expect(result.scenario.routes[0].stations.find(station => station.id === 'b')!.coordinate).toEqual(anchor.coordinate)
     expect(result.scenario.routes[1].stations[0].coordinate).toEqual(anchor.coordinate)
     expect(() => roundTrip(result.scenario)).not.toThrow()
+  })
+})
+
+const xy = (p: Coordinate): [number, number] => [(p[0] - 127) * M * Math.cos(LAT * Math.PI / 180), (p[1] - LAT) * M]
+function segmentDistance(p: number[], a: number[], b: number[]): number {
+  const ab = [b[0] - a[0], b[1] - a[1]], span = ab[0] ** 2 + ab[1] ** 2
+  const t = span ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / span)) : 0
+  return Math.hypot(p[0] - a[0] - t * ab[0], p[1] - a[1] - t * ab[1])
+}
+/** 맞춘 조각들 앞뒤에 이웃 직선 구간(before→A, B→after)을 붙인 선형. 앵커 1 = A. */
+function framed(fit: ReturnType<typeof fitCurvesToGuide>, a: Coordinate, before: Coordinate, after: Coordinate | null): RouteAlignment {
+  const anchors = [before, a, ...fit.pieces.map(piece => piece.end), ...(after ? [after] : [])]
+  const controls = [null, ...fit.pieces.map(piece => piece.control), ...(after ? [null] : [])]
+  const cubicControls = [null, ...fit.pieces.map(piece => piece.cubic), ...(after ? [null] : [])]
+  return { anchors, controls, cubicControls }
+}
+/** 앵커 k 에서 앞 구간 끝 접선과 다음 구간 첫 접선 사이 각(°). */
+function kinkAt(alignment: RouteAlignment, k: number): number {
+  const k0 = Math.cos(LAT * Math.PI / 180)
+  const toXY = (p: Coordinate) => [p[0] * k0, p[1]]
+  const anchor = toXY(alignment.anchors[k])
+  const prev = alignment.cubicControls?.[k - 1]?.[1] ?? alignment.controls[k - 1] ?? alignment.anchors[k - 1]
+  const next = alignment.cubicControls?.[k]?.[0] ?? alignment.controls[k] ?? alignment.anchors[k + 1]
+  const [p, n] = [toXY(prev), toXY(next)]
+  const before = [anchor[0] - p[0], anchor[1] - p[1]], after = [n[0] - anchor[0], n[1] - anchor[1]]
+  return Math.abs(Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1])) * 180 / Math.PI
+}
+
+describe('end tangents matched to neighbouring segments (#118)', () => {
+  // 북북동으로 들어와 A(0,0)에 닿고, 도로는 북쪽으로 갔다가 동쪽으로 B(1000,1000)에 닿으며, 다음 구간은 B 에서 동남동으로 나간다(양끝 약 17°).
+  const guide = [at(0, 0), at(0, 1), at(0, 1000), at(999, 1000), at(1000, 1000)]
+  const anchors = [at(-300, -1000), at(0, 0), at(1000, 1000), at(2000, 700)]
+
+  it('leaves and reaches the end anchors along the neighbouring straight segments', () => {
+    const before = route(anchors)
+    // 이웃 접선을 주지 않으면(예전 동작) 도로 방향(북쪽)으로 출발해 앞 구간과 약 17° 꺾인다.
+    expect(kinkAt(framed(fitCurvesToGuide(guide, 250), anchors[1], anchors[0], null), 1)).toBeGreaterThan(15)
+    const { route: after, fit } = applyRoadCurves(before, 1, guide)
+    expect(fit.unmatched).toBe(0)
+    const alignment = routeAlignment(after)
+    const b = alignment.anchors.findIndex(point => point[0] === at(1000, 1000)[0] && point[1] === at(1000, 1000)[1])
+    expect(kinkAt(alignment, 1)).toBeLessThan(0.5)
+    expect(kinkAt(alignment, b)).toBeLessThan(0.5)
+    if (!fit.tight) expect(Math.min(...radii(after))).toBeGreaterThanOrEqual(250 * 0.995)
+    // 맞추느라 도로 안내선에서 상한(180m)보다 멀리 벗어나지 않는다.
+    const road = guide.slice(1, -1).map(xy)
+    for (const point of sampleAlignmentSegments(alignment).slice(1, b).flat().map(xy)) expect(Math.min(...road.slice(1).map((next, i) => segmentDistance(point, road[i], next)))).toBeLessThanOrEqual(181)
+    expect(roundTrip(scenarioOf(after))).toEqual(scenarioOf(after))
+  })
+
+  it('reads neighbour tangents from straight, curve and S segments and skips route ends and road polylines', () => {
+    const alignment: RouteAlignment = {
+      anchors: [at(0, 0), at(100, 0), at(200, 0), at(300, 0), at(400, 0)],
+      controls: [at(50, 30), null, null, null],
+      cubicControls: [null, null, null, [at(330, 10), at(370, -10)]],
+    }
+    expect(neighbourTangents(alignment, 1)).toEqual({ before: at(50, 30), after: at(300, 0) })
+    expect(neighbourTangents(alignment, 2)).toEqual({ before: at(100, 0), after: at(330, 10) })
+    expect(neighbourTangents(alignment, 0)).toEqual({ before: null, after: at(200, 0) })
+    expect(neighbourTangents({ ...alignment, paths: [null, null, [at(200, 0), at(250, 5), at(300, 0)], null] }, 1).after).toBeNull()
+  })
+
+  it('reports an end it cannot join smoothly when the neighbour heads back or the join would leave the road too far', () => {
+    // 동쪽으로 들어오는데 도로는 북쪽으로 1km 갔다가 동쪽으로 간다: 도로에서 180m 안에서는 이을 수 없다.
+    expect(fitCurvesToGuide(guide, 250, { before: at(-1000, 0) }).unmatched).toBe(1)
+    // 다음 구간이 B 에서 거의 되돌아 나가면 맞추지 않고 알린다.
+    const straight = [at(0, 0), at(0, 1), at(1000, 0), at(1000, 1)]
+    const fit = fitCurvesToGuide(straight, 250, { after: at(0, 5) })
+    expect(fit.unmatched).toBe(1)
+    expect(roadCurveMessage(fit, 250)).toContain('끝 1곳은 이웃 구간과 방향이 크게 달라')
+  })
+
+  it('does not bend an already matched start when matching the end of a short straight (#118 리뷰 P1)', () => {
+    // 300m 직선, 앞 구간은 같은 방향, 다음 구간은 B 에서 40° 꺾여 나간다. 끝을 맞추느라 A 접선을 틀면 안 된다.
+    for (const span of [300, 600, 900]) {
+      const a = at(0, 0), b = at(span, 0), turn = 40 * Math.PI / 180
+      const next = at(span + 500 * Math.cos(turn), -500 * Math.sin(turn))
+      const fit = fitCurvesToGuide([a, b], 250, { before: at(-500, 0), after: next })
+      const alignment = framed(fit, a, at(-500, 0), next)
+      expect(kinkAt(alignment, 1)).toBeLessThan(0.5)
+      // B 는 맞추거나, 못 맞추면 unmatched 로 알린다(조용히 꺾이지 않음).
+      if (kinkAt(alignment, alignment.anchors.length - 2) > 0.5) expect(fit.unmatched).toBe(1)
+      else expect(fit.unmatched).toBe(0)
+    }
+  })
+
+  it('keeps a start matched through the reverse curve when the end already points along the chord (#118 재검토 P1)', () => {
+    for (const span of [150, 300, 600]) for (const sa of [-50, -20, 20, 50]) {
+      const a = at(0, 0), b = at(span, 0), r = sa * Math.PI / 180
+      const before = at(-500 * Math.cos(r), -500 * Math.sin(r)), next = at(span + 500, 0)
+      const fit = fitCurvesToGuide([a, b], 250, { before, after: next })
+      const alignment = framed(fit, a, before, next)
+      if (kinkAt(alignment, 1) > 0.5) expect(fit.unmatched).toBeGreaterThan(0)
+      if (kinkAt(alignment, alignment.anchors.length - 2) > 0.5) expect(fit.unmatched).toBeGreaterThan(0)
+      // 시작을 맞췄다고 세었다면 시작은 반드시 이어진다.
+      if (fit.unmatched === 0) expect(kinkAt(alignment, 1)).toBeLessThan(0.5)
+    }
+  })
+
+  it('shrinks the reverse lead-in curve to the cut limit and counts it as tight instead of leaving a kink', () => {
+    // 앞 구간이 첫 다리와 30° 벌어짐. 상한 30m 로는 250m 반경을 넣을 수 없어 줄여 넣고 tight 로 센다.
+    const road = [at(0, 0), at(0, 1), at(0, 2000), at(0, 2001)]
+    const before = at(-500 * Math.sin(Math.PI / 6), -500 * Math.cos(Math.PI / 6))
+    const fit = fitCurvesToGuide(road, 250, { before, maxCut: 30 })
+    expect(fit.unmatched).toBe(0)
+    expect(fit.tight).toBeGreaterThan(0)
+    const alignment = framed(fit, road[0], before, null)
+    expect(kinkAt(alignment, 1)).toBeLessThan(0.5)
+    for (const point of sampleAlignmentSegments(alignment).slice(1).flat().map(xy)) expect(Math.abs(point[0])).toBeLessThanOrEqual(31)
+    // 기본 상한(180m)이면 반경을 지키며 첫 다리로 돌아온다.
+    expect(fitCurvesToGuide(road, 250, { before })).toMatchObject({ unmatched: 0, tight: 0 })
+  })
+
+  it('ignores a zero-length neighbour tangent (control on the anchor)', () => {
+    const fit = fitCurvesToGuide(guide, 250, { before: guide[0] })
+    expect(fit).toEqual(fitCurvesToGuide(guide, 250))
+  })
+
+  it('joins a straight road between two neighbours with a curve when the neighbours meet ahead', () => {
+    // 도로는 곧지만 앞 구간은 약 6° 위로, 다음 구간은 약 6° 아래로 이어진다: 두 접선 교점(도로에서 50m)을 꼭짓점으로 하는 곡선 하나.
+    const straight = [at(0, 0), at(0, 1), at(1000, 0), at(1000, 1)]
+    const fit = fitCurvesToGuide(straight, 250, { before: at(-1000, -99), after: at(2000, -99) })
+    expect(fit).toMatchObject({ unmatched: 0, curves: 1 })
+    expect(fit.pieces.at(-1)!.end).toEqual(at(1000, 1))
+  })
+
+  it('matches the already converted next segment when converting saved road polylines back to front', () => {
+    const second = [at(1000, 1000), at(1001, 1000), at(1500, 1000), at(1500, 1500), at(1500, 1501)]
+    let legacy = applyRoadPath(route([at(0, 0), at(1000, 1000), at(1500, 1501)]), 0, guide)
+    legacy = applyRoadPath(legacy, 1, second)
+    const { section, converted } = convertSectionRoadPaths(legacy, 250)
+    expect(converted).toBe(2)
+    const alignment = routeAlignment(section)
+    const b = alignment.anchors.findIndex(point => point[0] === at(1000, 1000)[0] && point[1] === at(1000, 1000)[1])
+    expect(kinkAt(alignment, b)).toBeLessThan(0.5)
   })
 })
