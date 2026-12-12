@@ -84,6 +84,8 @@ it('opens a fresh express comparison, then saves and reopens its questions and b
     const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
     expect(saved.id).toBe(original.id)
     expect(saved.operationalStudy).toEqual(original.operationalStudy)
+    await run(() => container.querySelector<HTMLButtonElement>('button[title="파일"]')!.click())
+    await run(() => document.querySelector<HTMLButtonElement>('[role="menuitem"][title="작업 열기"]')!.click())
     await run(() => container.querySelector<HTMLButtonElement>('.saved-row button')!.click())
     expect(map.scenario).toEqual(saved)
     await run(() => container.querySelector<HTMLButtonElement>('[aria-label="운행·대안 분석"]')!.click())
