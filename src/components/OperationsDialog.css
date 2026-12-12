@@ -56,6 +56,29 @@
 .operations-method p { margin: 10px 12px; }
 .operations-dialog .modal-footer .operations-actions { justify-content: flex-end; }
 .operations-dialog .modal-footer .operations-download { margin-right: auto; }
+.operations-question h3 { font-family: var(--font-display); font-size: 22px; }
+.operations-example-note { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); background: var(--surface-2); font-size: 12px; line-height: 1.6; }
+.operations-assumption-changes { margin: 12px 0; font-size: 12px; line-height: 1.6; }
+.operations-assumption-changes h4 { margin: 0 0 6px; font-size: 13px; }
+.operations-assumption-changes ul { padding-left: 20px; margin: 0; }
+.operations-journey-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 12px; }
+.operations-journey-card { min-width: 0; padding: 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
+.operations-journey-heading { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.operations-journey-heading h4 { margin: 0; font-size: 15px; }
+.operations-journey-heading button { flex: none; }
+.operations-endpoints { margin: 8px 0 14px; color: var(--text-muted); font-size: 12px; }
+.operations-trip-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 0; }
+.operations-trip-times dt { font-size: 11px; color: var(--text-muted); }
+.operations-trip-times dd { margin: 4px 0 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.operations-change { margin: 14px 0; border-left: 3px solid var(--border-strong); padding-left: 10px; font-size: 12px; line-height: 1.65; }
+.operations-change p { margin: 4px 0; }
+.operations-change[data-change="faster"] { border-color: var(--cat-green-fg); }
+.operations-change[data-change="slower"], .operations-change[data-change="unavailable"] { border-color: var(--caution); }
+.operations-inputs { border-bottom: 1px solid var(--border); }
+.operations-inputs > summary { padding: 16px 0; font-weight: 600; cursor: pointer; }
+.operations-inputs > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.operations-journey-save { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.operations-journey-save label { flex: 1; min-width: min(200px, 100%); }
 @media (prefers-reduced-motion: reduce) {
   .operations-method summary .lucide { transition: none; }
 }

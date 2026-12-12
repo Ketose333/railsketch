@@ -6,8 +6,9 @@ export type RouteBasis = { geometry: LineGeometry; stations: { id: string; name:
 export type OperationProfile = { routeId: string; serviceId?: string; serviceName?: string; serviceKind?: 'local' | 'express'; stopStationIds?: string[]; basis: RouteBasis; headwaySeconds: number; dwellSeconds: number; turnaroundStartSeconds: number; turnaroundEndSeconds: number; capacityPerTrain: number; serviceStartMinutes: number; serviceEndMinutes: number; segments: { fromStationId: string; toStationId: string; forwardSeconds: number; reverseSeconds: number }[]; evidence: Evidence }
 export type StudyConditions = { serviceDate: string; periodStartMinutes: number; periodEndMinutes: number; accessMinutes: number; egressMinutes: number; transferWalkMinutes: number; evidence: Evidence }
 export type Snapshot = { label: string; capturedAt: string; dataVersion: string; profiles: OperationProfile[]; routeNames: Record<string, string> }
-export type OperationsStudy = { schemaVersion: 1; conditions: StudyConditions; profiles: OperationProfile[]; snapshots: Snapshot[] }
 export type OperationEndpoint = { routeId: string; stationId: string }
+export type StudyJourney = { id: string; label: string; origin: OperationEndpoint; destination: OperationEndpoint }
+export type OperationsStudy = { schemaVersion: 1; conditions: StudyConditions; profiles: OperationProfile[]; snapshots: Snapshot[]; journeys?: StudyJourney[] }
 export type RouteOperationResult = { routeId: string; routeName: string; serviceId?: string; serviceName?: string; forwardSeconds: number | null; reverseSeconds: number | null; cycleSeconds: number | null; requiredTrainsets: number | null; departuresPerDirection: number | null; capacityPerDirection: number | null; valid: boolean; issues: string[] }
 export type JourneyResult = { totalMinutes: number; accessMinutes: number; egressMinutes: number; waitMinutes: number; inVehicleMinutes: number; transferMinutes: number; transfers: number; legs: { routeId: string; routeName: string; serviceId?: string; serviceName?: string; fromStationId: string; toStationId: string; seconds: number }[] }
 export type AnalysisResult = { issues: string[]; routes: RouteOperationResult[]; journey: JourneyResult | null }
@@ -155,9 +156,28 @@ function parseSnapshot(value: unknown): Snapshot {
 
 /** Strict bounded clone; importing a study never repairs or recalculates its stored basis. */
 export function parseOperationsStudy(value: unknown): OperationsStudy {
-  const data = record(value, ['schemaVersion', 'conditions', 'profiles', 'snapshots'], '운행 분석 자료 형식이 올바르지 않습니다.')
+  const data = record(value, ['schemaVersion', 'conditions', 'profiles', 'snapshots', 'journeys'], '운행 분석 자료 형식이 올바르지 않습니다.')
   if (data.schemaVersion !== 1 || !Array.isArray(data.snapshots) || data.snapshots.length > 2) return fail('운행 분석 버전 또는 비교안 2개 상한이 올바르지 않습니다.')
-  return { schemaVersion: 1, conditions: parseConditions(data.conditions), profiles: parseProfiles(data.profiles), snapshots: data.snapshots.map(parseSnapshot) }
+  return { schemaVersion: 1, conditions: parseConditions(data.conditions), profiles: parseProfiles(data.profiles), snapshots: data.snapshots.map(parseSnapshot), ...(data.journeys !== undefined && { journeys: parseStudyJourneys(data.journeys) }) }
+}
+
+/** Journey endpoints identify a question, even when a later alternative removes its station. */
+function parseStudyJourneys(value: unknown): StudyJourney[] {
+  if (!Array.isArray(value) || value.length > 20) return fail('저장한 비교 통행은 20개 이하여야 합니다.')
+  const ids = new Set<string>()
+  const endpoint = (value: unknown): OperationEndpoint => {
+    const data = record(value, ['routeId', 'stationId'], '비교 통행의 출발·도착 형식이 올바르지 않습니다.')
+    return { routeId: text(data.routeId, 128, '비교 통행의 노선 ID가 올바르지 않습니다.'), stationId: text(data.stationId, 128, '비교 통행의 역 ID가 올바르지 않습니다.') }
+  }
+  return value.map(raw => {
+    const data = record(raw, ['id', 'label', 'origin', 'destination'], '비교 통행 형식이 올바르지 않습니다.')
+    const id = text(data.id, 128, '비교 통행 ID가 올바르지 않습니다.')
+    if (ids.has(id)) return fail('비교 통행 ID가 중복되었습니다.')
+    ids.add(id)
+    const origin = endpoint(data.origin), destination = endpoint(data.destination)
+    if (origin.routeId === destination.routeId && origin.stationId === destination.stationId) return fail('비교 통행의 출발역과 도착역은 달라야 합니다.')
+    return { id, label: text(data.label, 100, '비교 통행 이름은 1~100자로 입력해 주세요.'), origin, destination }
+  })
 }
 
 /** The user's stored station order is the declared operating pattern; geometry is a revision fingerprint. */

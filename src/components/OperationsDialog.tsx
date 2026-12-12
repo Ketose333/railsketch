@@ -3,6 +3,7 @@ import { ChevronDown, Download } from 'lucide-react'
 import type { Scenario, ScenarioRoute } from '../types'
 import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, profileLabel, profileStopIds, routeBasis, serviceKey, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
 import { parseScenario, scenarioHasBranches } from '../lib/scenario'
+import { compareOperationJourneys, describeOperationChanges } from '../lib/operationsComparison'
 import Modal from './Modal'
 import './OperationsDialog.css'
 
@@ -81,6 +82,14 @@ export function operationsCsv(scenario: Scenario, study: OperationsStudy, origin
       rows.push(['선형·정차 패턴', p.routeId, JSON.stringify(p.basis), p.serviceId, profileLabel(p)])
     }
   }
+  for (const { journey, comparisons: columns } of compareOperationJourneys(scenario, study)) {
+    rows.push([], ['저장한 통행', journey.id, journey.label], ['출발', journey.origin.routeId, journey.origin.stationId], ['도착', journey.destination.routeId, journey.destination.stationId])
+    rows.push(['대안', '합계 (분)', '접근', '대기', '차내', '환승 보행', '이탈', '환승 횟수', '기준안 대비 (분)', '변경 이유', '검증'])
+    for (const column of columns) {
+      const j = column.result.journey
+      rows.push([column.label, j?.totalMinutes, j?.accessMinutes, j?.waitMinutes, j?.inVehicleMinutes, j?.transferMinutes, j?.egressMinutes, j?.transfers, column.change.deltaMinutes, column.change.explanation, column.result.issues.join(' / ') || (j ? '' : '계산 불가')])
+    }
+  }
   return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }
 
@@ -102,12 +111,16 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const [routeId, setRouteId] = useState(scenario.routes[0]?.id ?? '')
   const [selectedServices, setSelectedServices] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
-  const [origin, setOrigin] = useState<Stop | null>(null), [destination, setDestination] = useState<Stop | null>(null)
+  const [origin, setOrigin] = useState<Stop | null>(() => scenario.operationalStudy?.journeys?.[0]?.origin ?? null), [destination, setDestination] = useState<Stop | null>(() => scenario.operationalStudy?.journeys?.[0]?.destination ?? null)
+  const [journeyName, setJourneyName] = useState('')
+  const [inputsOpen, setInputsOpen] = useState(!scenario.operationalStudy?.journeys?.length)
   const route = scenario.routes.find(r => r.id === routeId), routeDrafts = Object.entries(drafts).filter(([, draft]) => draft.routeId === routeId)
   const draftKey = routeDrafts.some(([key]) => key === selectedServices[routeId]) ? selectedServices[routeId] : routeDrafts[0]?.[0] ?? ''
   const draft = drafts[draftKey]
   const stale = !!route && !!draft && profileIsStale({ routeId, basis: draft.basis } as OperationProfile, route)
   const results = useMemo(() => applied && !dirty ? comparisons(scenario, applied, origin, destination) : [], [scenario, applied, dirty, origin, destination])
+  const journeyComparisons = useMemo(() => applied && !dirty ? compareOperationJourneys(scenario, applied) : [], [scenario, applied, dirty])
+  const operationChanges = useMemo(() => applied && !dirty ? describeOperationChanges(scenario, applied) : [], [scenario, applied, dirty])
   const changed = () => { setDirty(true); setError(''); setNotice('') }
   const changeCommon = (next: ConditionsDraft) => { setCommon(next); changed() }
   const changeProfile = (next: ProfileDraft) => { setDrafts(previous => ({ ...previous, [draftKey]: next })); changed() }
@@ -148,7 +161,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
       const conditions: StudyConditions = { serviceDate: common.serviceDate, periodStartMinutes: timeInput(common.periodStart, '평가 시작'), periodEndMinutes: timeInput(common.periodEnd, '평가 종료'), accessMinutes: numberInput(common.access, '접근 시간'), egressMinutes: numberInput(common.egress, '이탈 시간'), transferWalkMinutes: numberInput(common.transfer, '환승 보행'), evidence: parseEvidence(common.evidence) }
       if (route && (!draft || !hasProfileInput(draft))) throw Error('선택 계통의 운행 가정을 입력해 주세요.')
       const profiles = scenario.routes.flatMap(r => Object.values(drafts).filter(item => item.routeId === r.id && (item.serviceId !== undefined || hasProfileInput(item))).map(item => { try { return parseProfile(r, item) } catch (e) { throw Error(`${r.name} ${profileLabel(item)}: ${e instanceof Error ? e.message : '운행 입력을 확인해 주세요.'}`) } }))
-      persist({ schemaVersion: 1, conditions, profiles, snapshots: applied?.snapshots ?? [] }); setNotice('운행 가정을 적용했습니다. 시나리오 저장·JSON에 함께 보존됩니다.')
+      persist({ schemaVersion: 1, conditions, profiles, snapshots: applied?.snapshots ?? [], ...(applied?.journeys !== undefined && { journeys: applied.journeys }) }); setNotice('운행 가정을 적용했습니다. 시나리오 저장·JSON에 함께 보존됩니다.')
     } catch (e) { setError(e instanceof Error ? e.message : '운행 가정 입력을 확인해 주세요.') }
   }
   const capture = (label: string) => {
@@ -159,6 +172,22 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
     if (!applied || dirty) return
     try { persist({ ...applied, snapshots: applied.snapshots.filter((_, i) => i !== index) }); setNotice('고정한 대안을 삭제했습니다.') } catch (e) { setError(e instanceof Error ? e.message : '대안을 삭제하지 못했습니다.') }
   }
+  const addJourney = () => {
+    if (!applied || dirty || !origin?.stationId || !destination?.stationId) return
+    try {
+      const journeys = applied.journeys ?? []
+      if (journeys.some(j => j.origin.routeId === origin.routeId && j.origin.stationId === origin.stationId && j.destination.routeId === destination.routeId && j.destination.stationId === destination.stationId)) throw Error('이미 비교 목록에 있는 통행입니다.')
+      const label = journeyName.trim() || `${scenario.routes.find(r => r.id === origin.routeId)?.stations.find(s => s.id === origin.stationId)?.name ?? '출발'} → ${scenario.routes.find(r => r.id === destination.routeId)?.stations.find(s => s.id === destination.stationId)?.name ?? '도착'}`
+      persist({ ...applied, journeys: [...journeys, { id: crypto.randomUUID(), label, origin: { ...origin }, destination: { ...destination } }] })
+      setJourneyName(''); setNotice('통행을 비교 목록에 추가했습니다. 시나리오 저장·JSON에 함께 보존됩니다.')
+    } catch (e) { setError(e instanceof Error ? e.message : '통행을 추가하지 못했습니다.') }
+  }
+  const removeJourney = (id: string) => {
+    if (!applied || dirty) return
+    try { persist({ ...applied, journeys: applied.journeys?.filter(j => j.id !== id) ?? [] }); setNotice('비교 목록에서 통행을 삭제했습니다.') }
+    catch (e) { setError(e instanceof Error ? e.message : '통행을 삭제하지 못했습니다.') }
+  }
+  const endpointName = (stop: Stop) => scenario.routes.find(r => r.id === stop.routeId)?.stations.find(s => s.id === stop.stationId)?.name || applied?.snapshots.flatMap(s => s.profiles).find(p => p.routeId === stop.routeId)?.basis.stations.find(s => s.id === stop.stationId)?.name || '삭제되거나 확인되지 않은 역'
   const exportCsv = () => {
     if (!applied || dirty) return
     let url: string | null = null
@@ -180,6 +209,21 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
     {error ? <p role="alert">{error}</p> : notice ? <p role="status">{notice}</p> : null}<div className="operations-actions"><button type="button" className="operations-download" onClick={exportCsv} disabled={!applied || dirty}><Download size={15} aria-hidden="true"/>비교 CSV 저장</button><button type="button" onClick={onClose}>닫기</button><button type="button" className="operations-apply modal-primary" disabled={!route} onClick={apply}>운행 가정 적용</button></div>
   </>}>
         {scenarioHasBranches(scenario) && <p className="small-note">노선 분기는 아직 운행 분석에 반영되지 않아 본선만 계산합니다.</p>}
+        <section className="operations-section operations-question" aria-labelledby="operations-question-title">
+          <h3 id="operations-question-title">어떤 통행이 달라졌나요?</h3>
+          <p className="operations-note">같은 조건에서 기준안과 대안을 비교합니다. 빨라지는 통행과 느려지는 통행을 함께 확인하세요.</p>
+          {applied?.conditions.evidence.sourceName.includes('합성') ? <p className="operations-example-note">합성 예제입니다. 역 위치와 운행시간은 비교 체험용 가정이며 실제 운행 자료가 아닙니다.</p> : null}
+          {operationChanges.length ? <div className="operations-assumption-changes"><h4>기준안에서 바꾼 운행 조건</h4><ul>{operationChanges.map((change, index) => <li key={index}>{change}</li>)}</ul></div> : null}
+          {dirty ? <p role="status" className="operations-warning">운행 가정을 적용하면 저장한 통행의 차이를 다시 계산합니다.</p> : journeyComparisons.length ? <div className="operations-journey-cards">{journeyComparisons.map(({ journey, comparisons: columns }) => <article className="operations-journey-card" key={journey.id}>
+            <div className="operations-journey-heading"><h4>{journey.label}</h4><button type="button" aria-label={`${journey.label} 비교 삭제`} onClick={() => removeJourney(journey.id)}>삭제</button></div>
+            <p className="operations-endpoints">{endpointName(journey.origin)} → {endpointName(journey.destination)}</p>
+            <dl className="operations-trip-times">{columns.map(column => <div key={column.label}><dt>{column.label}</dt><dd>{column.result.journey ? `${decimal(column.result.journey.totalMinutes)}분` : '계산 불가'}</dd></div>)}</dl>
+            {columns.filter(column => column.label !== '기준안').map(column => <div className="operations-change" data-change={column.change.status} key={column.label}><strong>{column.label}</strong><p>{column.change.explanation}</p>{!column.result.journey ? <p>{column.result.issues.join(' ') || '역·환승 연결·운행시간을 확인해 주세요.'}</p> : null}</div>)}
+            <button type="button" onClick={() => { setOrigin({ ...journey.origin }); setDestination({ ...journey.destination }); document.getElementById('operations-selected-journey')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }}>시간 분해 보기</button>
+          </article>)}</div> : <p className="operations-note">아래에서 출발역과 도착역을 고른 뒤 비교 목록에 추가하세요. 최대 20개 통행을 저장할 수 있습니다.</p>}
+          <p className="operations-note">통행별 차이는 승객 수로 가중한 전체 편익이 아닙니다. 각 계통의 기대 대기는 배차의 절반으로 계산하며 추월·선로 용량은 검증하지 않습니다.</p>
+        </section>
+        <details className="operations-inputs" open={inputsOpen} onToggle={event => setInputsOpen(event.currentTarget.open)}><summary>운행 조건 바꾸기</summary>
         <section className="operations-section" aria-labelledby="operations-common-title"><h3 id="operations-common-title">공통 평가 조건</h3>
           <div className="operations-grid"><label>평가일<input type="date" aria-label="평가일" value={common.serviceDate} onChange={e => changeCommon({ ...common, serviceDate: e.target.value })}/></label><ClockField label="평가 시작" value={common.periodStart} onChange={periodStart => changeCommon({ ...common, periodStart })}/><ClockField label="평가 종료" value={common.periodEnd} onChange={periodEnd => changeCommon({ ...common, periodEnd })}/><NumberField label="접근 시간 (분)" value={common.access} onChange={access => changeCommon({ ...common, access })}/><NumberField label="이탈 시간 (분)" value={common.egress} onChange={egress => changeCommon({ ...common, egress })}/><NumberField label="환승 보행 (분/회)" value={common.transfer} onChange={transfer => changeCommon({ ...common, transfer })}/></div>
           <p className="operations-note">평가일은 사용자가 정한 대표일입니다. 모든 대안에 같은 조건을 적용하며 24시 이후는 25:00처럼 입력합니다. 평가 종료시각의 출발은 제외합니다.</p>
@@ -198,6 +242,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
             <EvidenceFields value={draft.evidence} prefix="노선" onChange={evidence => changeProfile({ ...draft, evidence })}/>
           </> : <p>분석할 가상 노선을 먼저 만들어 주세요.</p>}
         </section>
+        </details>
         <section className="operations-section" aria-labelledby="operations-results-title"><h3 id="operations-results-title">기준안·대안 비교</h3>
           <div className="operations-actions"><button type="button" disabled={!canCapture || !!applied?.snapshots.some(s => s.label === '기준안')} onClick={() => capture('기준안')}>현재안을 기준안으로 고정</button><button type="button" disabled={!canCapture || !applied?.snapshots.some(s => s.label === '기준안') || !!applied?.snapshots.some(s => s.label === '대안 A')} onClick={() => capture('대안 A')}>현재안을 대안 A로 고정</button></div>
           {applied?.snapshots.map((snapshot, i) => <div key={`${snapshot.capturedAt}:${i}`} className="operations-snapshot"><span><strong>{snapshot.label}</strong> · {snapshot.capturedAt} · 자료 {snapshot.dataVersion}</span><button type="button" disabled={dirty} aria-label={`${snapshot.label} 삭제`} onClick={() => removeSnapshot(i)}>삭제</button></div>)}
@@ -206,7 +251,8 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
             <div className="operations-comparisons">{results.map((col, i) => <article className="operations-result" key={i}><h4>{col.label}</h4>{col.result.issues.length ? <ul className="operations-warning">{col.result.issues.map((issue, j) => <li key={j}>{issue}</li>)}</ul> : null}
               {col.result.routes.map((r, index) => <div className="operations-route-result" key={`${serviceKey(r)}:${index}`}><h5>{r.routeName}{r.serviceName ? ` · ${r.serviceName}` : ''}</h5>{r.valid ? <dl><div><dt>정방향 / 역방향</dt><dd>{decimal(r.forwardSeconds === null ? null : r.forwardSeconds / 60)} / {decimal(r.reverseSeconds === null ? null : r.reverseSeconds / 60)}분</dd></div><div><dt>왕복·회차</dt><dd>{decimal(r.cycleSeconds === null ? null : r.cycleSeconds / 60)}분</dd></div><div><dt>필요 편성</dt><dd>{decimal(r.requiredTrainsets, 0)}편성</dd></div><div><dt>기간 출발 / 방향</dt><dd>{decimal(r.departuresPerDirection, 0)}회</dd></div><div><dt>공급 정원 / 방향</dt><dd>{decimal(r.capacityPerDirection, 0)}명</dd></div></dl> : <p className="operations-warning">{r.issues.join(' · ') || '가정을 확인해 주세요.'}</p>}</div>)}
             </article>)}</div>
-            <h4>선택 통행</h4><div className="operations-od">{odSelect('출발', origin, setOrigin)}{odSelect('도착', destination, setDestination)}</div>
+            <h4 id="operations-selected-journey">선택 통행</h4><div className="operations-od">{odSelect('출발', origin, setOrigin)}{odSelect('도착', destination, setDestination)}</div>
+            <div className="operations-journey-save"><label>통행 이름 (선택)<input aria-label="통행 이름" maxLength={100} value={journeyName} onChange={event => setJourneyName(event.target.value)}/></label><button type="button" disabled={!origin?.stationId || !destination?.stationId || (applied.journeys?.length ?? 0) >= 20} onClick={addJourney}>비교 목록에 추가</button></div>
             <p className="operations-note">가상망의 명시적 환승 연결만 사용합니다. 기존 기준망의 실제 운행표는 포함하지 않습니다.</p>
             <div className="operations-table-wrap"><table className="operations-table operations-journey"><caption>통행 시간 분해 (분)</caption><thead><tr><th scope="col">항목</th>{results.map((col, i) => <th scope="col" key={i}>{col.label}</th>)}</tr></thead><tbody>{([['접근', 'accessMinutes'], ['대기', 'waitMinutes'], ['차내', 'inVehicleMinutes'], ['환승 보행', 'transferMinutes'], ['이탈', 'egressMinutes'], ['합계', 'totalMinutes']] as const).map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{results.map((col, i) => <td key={i}>{decimal(col.result.journey?.[key] ?? null)}</td>)}</tr>)}</tbody></table></div>
             {results.map((col, i) => col.result.journey ? <p key={i} className="operations-note">{col.label}: {col.result.journey.legs.map(l => `${l.routeName}${l.serviceName ? ` ${l.serviceName}` : ''} ${stationName(scenario, col, l.routeId, l.fromStationId)} → ${stationName(scenario, col, l.routeId, l.toStationId)}`).join(' · ')} · 환승 {col.result.journey.transfers}회</p> : origin?.stationId && destination?.stationId ? <p key={i} className="operations-warning">{col.label}: 선택 통행을 계산할 수 없습니다. 역·환승 연결·운행시간을 확인해 주세요.</p> : null)}

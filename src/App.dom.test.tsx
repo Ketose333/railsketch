@@ -59,6 +59,60 @@ it('mounts one map canvas for the editor', () => {
   expect(mapCanvasMountCount).toBe(1)
 })
 
+it('opens a fresh express comparison, then saves and reopens its questions and baseline without auto-saving', async () => {
+  const { saveScenario, listScenarios } = await import('./lib/storage')
+  vi.mocked(saveScenario).mockClear()
+  await act(async () => root.unmount())
+  window.history.replaceState(null, '', '/editor?example=express&keep=1#section')
+  root = createRoot(container)
+  try {
+    await act(async () => root.render(<App/>))
+    expect(map.scenario.name).toContain('합성 예제')
+    expect(map.scenario.routes[0].stations).toHaveLength(6)
+    expect(operations.scenario.id).toBe(map.scenario.id)
+    expect(operations.scenario.operationalStudy?.journeys).toHaveLength(3)
+    expect(window.location.search).toBe('?keep=1')
+    expect(window.location.hash).toBe('#section')
+    expect(saveScenario).not.toHaveBeenCalled()
+    expect(parseScenario(JSON.parse(JSON.stringify(map.scenario)))).toEqual(map.scenario)
+    const original = structuredClone(map.scenario)
+    await run(() => operations.onClose())
+    vi.mocked(saveScenario).mockImplementationOnce(async item => {
+      vi.mocked(listScenarios).mockResolvedValueOnce({ items: [structuredClone(item)], skipped: 0 })
+    })
+    await run(() => container.querySelector<HTMLButtonElement>('button[title="저장"]')!.click())
+    const saved = vi.mocked(saveScenario).mock.calls.at(-1)![0]
+    expect(saved.id).toBe(original.id)
+    expect(saved.operationalStudy).toEqual(original.operationalStudy)
+    await run(() => container.querySelector<HTMLButtonElement>('button[title="파일"]')!.click())
+    await run(() => document.querySelector<HTMLButtonElement>('[role="menuitem"][title="작업 열기"]')!.click())
+    await run(() => container.querySelector<HTMLButtonElement>('.saved-row button')!.click())
+    expect(map.scenario).toEqual(saved)
+    await run(() => container.querySelector<HTMLButtonElement>('[aria-label="운행·대안 분석"]')!.click())
+    expect(operations.scenario.operationalStudy).toEqual(original.operationalStudy)
+  } finally { window.history.replaceState(null, '', '/editor') }
+})
+
+it('gives saved work precedence when both entry parameters are present and preserves the saved record', async () => {
+  const { saveScenario, listScenarios } = await import('./lib/storage')
+  const saved = structuredClone(map.scenario)
+  saved.name = '기존 사용자 작업'
+  vi.mocked(saveScenario).mockClear()
+  await act(async () => root.unmount())
+  window.history.replaceState(null, '', '/editor?example=express&open=saved')
+  vi.mocked(listScenarios).mockResolvedValueOnce({ items: [saved], skipped: 0 })
+  root = createRoot(container)
+  try {
+    await act(async () => root.render(<App/>))
+    expect(map.scenario.name).toBe('새 시나리오')
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('저장된 작업')
+    expect(window.location.search).toBe('')
+    expect(saveScenario).not.toHaveBeenCalled()
+    await run(() => container.querySelector<HTMLButtonElement>('.saved-row button')!.click())
+    expect(map.scenario).toEqual(saved)
+  } finally { window.history.replaceState(null, '', '/editor') }
+})
+
 it('opens operations for freehand routes and applies one undoable, exportable analysis edit', async () => {
   const open = [...container.querySelectorAll('button')].find(button => button.textContent === '운행·대안 분석')
   expect(open, '분석 진입 버튼').toBeDefined()

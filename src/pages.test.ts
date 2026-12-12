@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest'
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 describe('multi-page entries (#63)', () => {
+  it('describes the express comparison in the editor while the landing keeps the drawing framing (#73, #87)', () => {
+    const landing = read('../index.html'), editor = read('../editor.html')
+    expect(landing).toContain('<title>레일스케치 | 가상 철도 노선 설계</title>')
+    expect(editor).toContain('content="가상 철도 노선을 그리고 정차역과 배차를 바꿔 보세요. 여러 통행의 이동시간과 필요한 편성을 같은 조건에서 비교하는 레일스케치 편집기입니다."')
+  })
   it('makes the landing the root page and moves the editor to editor.html (/editor)', () => {
     const landing = read('../index.html')
     const editor = read('../editor.html')

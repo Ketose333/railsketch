@@ -33,7 +33,8 @@ import { useRouteColorSession } from './lib/useRouteColorSession'
 import { findRoadPath, RoadTileStore } from './lib/roads'
 import { ROAD_CANCEL_MESSAGE, useRoadFollow } from './lib/useRoadFollow'
 import BrandHeader from './components/BrandHeader'
-import { opensSavedOnStart } from './lib/site'
+import { opensExpressExampleOnStart, opensSavedOnStart } from './lib/site'
+import { createExpressExample } from './lib/expressExample'
 import { useEditorKeys } from './lib/useEditorKeys'
 import { type StationNameMode } from './lib/editorView'
 import MapViewControls from './components/MapViewControls'
@@ -69,7 +70,7 @@ function downloadScenario(scenario: Scenario) {
 
 function App() {
   const [baseline, setBaseline] = useState<Baseline>(EMPTY_BASELINE)
-  const [storedHistory, setStoredHistory] = useState<History>(() => ({ past: [], current: blankScenario('unavailable'), future: [] }))
+  const [storedHistory, setStoredHistory] = useState<History>(() => ({ past: [], current: typeof location !== 'undefined' && opensExpressExampleOnStart(location.search) ? createExpressExample('example-express-v1') : blankScenario('unavailable'), future: [] }))
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null)
   // 저장 상태 표시(#85): 마지막으로 저장하거나 연 시나리오. 편집하면 updatedAt 이 바뀌어 '저장 안 된 변경'이 된다.
   const [saveBase, setSaveBase] = useState<SaveBase>(() => ({ key: scenarioKey(storedHistory.current), savedAt: null, source: 'new' }))
@@ -117,7 +118,7 @@ function App() {
   const [soloLineId, setSoloLineId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [showGenerate, setShowGenerate] = useState(false)
-  const [showOperations, setShowOperations] = useState(false)
+  const [showOperations, setShowOperations] = useState(() => typeof location !== 'undefined' && opensExpressExampleOnStart(location.search))
   const [showSaved, setShowSaved] = useState(() => typeof location !== 'undefined' && opensSavedOnStart(location.search))
   const [busy, setBusy] = useState(false)
   const [imageExport, setImageExport] = useState<{ viewport: Size; busy: boolean; error: string | null } | null>(null)
@@ -157,11 +158,13 @@ function App() {
   }, [message])
 
   useEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme) }, [theme])
-  // 대문의 '저장한 작업 열기'(?open=saved)는 한 번만 적용하고 주소에서 지운다(새로고침 때 다시 열리지 않게).
+  // 대문의 시작 동작은 한 번만 적용한다. 저장 작업과 예제가 함께 요청되면 저장 목록이 우선이다.
   useEffect(() => {
-    if (!opensSavedOnStart(location.search)) return
     const url = new URL(location.href)
-    url.searchParams.delete('open')
+    const saved = opensSavedOnStart(url.search), example = url.searchParams.get('example') === 'express'
+    if (!saved && !example) return
+    if (saved) url.searchParams.delete('open')
+    if (example) url.searchParams.delete('example')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }, [])
   useEffect(() => { loadBaseline().then(data => {
