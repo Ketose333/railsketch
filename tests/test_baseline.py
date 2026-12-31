@@ -98,17 +98,17 @@ class BaselineDataTest(unittest.TestCase):
         self.assertEqual(daejang["sourceName"], "국가철도공단")
         self.assertEqual(daejang["sourceUrl"], "https://www.kr.or.kr/sub/info.do?m=05010402")
         self.assertIsNone(daejang["sourceDate"])
-        self.assertEqual(daejang["verifiedAt"], "2026-09-30")
-        self.assertIn("공정률 9.7%('26.6월 기준)", daejang["note"])
+        self.assertEqual(daejang["verifiedAt"], "2026-12-31")
+        self.assertIn("공정률 11.6%('26.9월 기준)", daejang["note"])
         cheonan = lines["cheonan-cheongju-airport-double-track"]
         self.assertEqual((cheonan["mode"], cheonan["status"]), ("conventional", "construction"))
         self.assertEqual(cheonan["sourceUrl"], "https://www.kr.or.kr/sub/info.do?m=05010302")
         self.assertIsNone(cheonan["sourceDate"])
-        self.assertEqual(cheonan["verifiedAt"], "2026-09-30")
+        self.assertEqual(cheonan["verifiedAt"], "2026-12-31")
         self.assertIsNone(cheonan["geometry"])
         self.assertEqual(cheonan["trackSegmentIds"], [])
         self.assertEqual(cheonan["geometryQuality"], "unknown")
-        self.assertIn("공정률 7.7%('26.6월 기준)", cheonan["note"])
+        self.assertIn("공정률 7.8%('26.9월 기준)", cheonan["note"])
         for line_id in ("gg-wolgot-baegot", "gg-deokjeong-okjeong", "ic-circular-3", "ic-gajwa-songdo",
                         "ic-line-1-songdo-8", "seoul-wirye-sinsa"):
             self.assertEqual(lines[line_id]["status"], "network_plan")
@@ -136,8 +136,7 @@ class BaselineDataTest(unittest.TestCase):
                 self.assertEqual((line["sourceName"], line["sourceUrl"]),
                                  ("국가철도공단", "https://www.kr.or.kr/sub/info.do?m=05010302"))
                 self.assertIsNone(line["sourceDate"])
-                expected_verified_at = "2026-10-05" if line_id == "seokmun-industrial-access" else "2026-09-30"
-                self.assertEqual(line["verifiedAt"], expected_verified_at)
+                self.assertEqual(line["verifiedAt"], "2026-12-31")
                 self.assertIsNone(line["geometry"])
                 self.assertEqual(line["geometryQuality"], "unknown")
                 self.assertEqual(line["trackSegmentIds"], [])
@@ -188,7 +187,7 @@ class BaselineDataTest(unittest.TestCase):
         self.assertTrue(all(station["id"].startswith("kr15041332-incheon-airport-maglev-") for station in maglev))
         self.assertTrue(all(station["sourceName"] == "국가철도공단"
                             and station["sourceUrl"] == "https://www.data.go.kr/data/15041332/fileData.do"
-                            and station["sourceDate"] == "2024-10-15"
+                            and station["sourceDate"] == "2026-06-30"
                             for station in maglev))
         self.assertTrue(all(station["nameSourceName"] == "인천국제공항공사"
                             and station["nameSourceUrl"] == "https://www.airport.kr/ap_ko/985/subview.do"

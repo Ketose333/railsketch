@@ -13,18 +13,18 @@ const text = html.replace(/<(script|style|svg)[^>]*>[\s\S]*?<\/\1>/g, '').replac
 const callout = html.match(/<aside class="callout"[\s\S]*?<\/aside>/)?.[0] ?? ''
 const officialSources: [string, string, string][] = [
   ['서울교통공사', '15099316', '2025-08-14'], ['인천교통공사', '15083751', '2026-06-30'],
-  ['국가철도공단', '15041300', '2025-06-30'], ['국가철도공단', '15041301', '2025-12-30'], ['국가철도공단', '15041302', '2025-06-30'], ['국가철도공단', '15041303', '2025-06-30'],
-  ['국가철도공단', '15041304', '2025-06-30'], ['국가철도공단', '15041305', '2024-09-30'], ['국가철도공단', '15041306', '2024-09-30'], ['국가철도공단', '15041334', '2025-06-30'],
-  ['국가철도공단', '15041335', '2025-06-30'], ['국가철도공단', '15041333', '2025-06-30'], ['국가철도공단', '15041337', '2022-11-17'], ['국가철도공단', '15041325', '2024-10-15'],
-  ['국가철도공단', '15041326', '2024-10-15'], ['국가철도공단', '15041331', '2024-10-15'], ['국가철도공단', '15041332', '2024-10-15'], ['국가철도공단', '15041483', '2024-10-22'],
-  ['국가철도공단', '15041486', '2024-10-22'], ['국가철도공단', '15041487', '2025-06-30'], ['국가철도공단', '15067652', '2025-07-11'], ['한국철도공사', '15127532', '2024-04-01'],
+  ['국가철도공단', '15041300', '2026-06-30'], ['국가철도공단', '15041301', '2025-12-30'], ['국가철도공단', '15041302', '2026-06-30'], ['국가철도공단', '15041303', '2026-06-30'],
+  ['국가철도공단', '15041304', '2026-06-30'], ['국가철도공단', '15041305', '2026-06-30'], ['국가철도공단', '15041306', '2026-06-30'], ['국가철도공단', '15041334', '2026-06-30'],
+  ['국가철도공단', '15041335', '2026-06-30'], ['국가철도공단', '15041333', '2026-06-30'], ['국가철도공단', '15041337', '2026-06-30'], ['국가철도공단', '15041325', '2026-06-30'],
+  ['국가철도공단', '15041326', '2026-06-30'], ['국가철도공단', '15041331', '2026-06-30'], ['국가철도공단', '15041332', '2026-06-30'], ['국가철도공단', '15041483', '2026-06-30'],
+  ['국가철도공단', '15041486', '2026-06-30'], ['국가철도공단', '15041487', '2025-06-30'], ['국가철도공단', '15067652', '2025-07-11'], ['한국철도공사', '15127532', '2024-04-01'],
 ]
 
 describe('data sources page', () => {
   it('keeps the official dataset source links and dates in a compact disclosure', () => {
     expect(html).toContain('<details class="source-records">')
     expect(text).toContain('공공데이터포털의 22개 역 위치 자료')
-    expect(text).toContain('2026-10-02 확인 당시 이용허락범위')
+    expect(text).toContain('2026-12-31 확인 당시 이용허락범위')
     for (const [org, id, date] of officialSources) {
       const row = html.match(new RegExp(`<li><a href="https://www\\.data\\.go\\.kr/data/${id}/fileData\\.do">[\\s\\S]*?</li>`))?.[0]
       expect(row, id).toBeTruthy()
@@ -38,14 +38,14 @@ describe('data sources page', () => {
       'data/coverage.json', 'data/rail-lines.json', 'data/stations.json', 'data/track-segments.json', 'data/roads/index.json',
       'https://download.geofabrik.de/asia/south-korea.html', 'https://opendatacommons.org/licenses/odbl/1-0/',
       'https://openfreemap.org/', 'https://openmaptiles.org/', 'https://www.openstreetmap.org/copyright',
-      'https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904', 'https://www.kr.or.kr/sub/info.do?m=05010402',
+      'https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904', 'https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1123252', 'https://www.humetro.busan.kr/homepage/cyberstation/map.do',
     ]
     for (const link of essentialLinks) expect(hrefs.has(link), link).toBe(true)
     expect(text).toContain('ODbL 1.0')
-    expect(text).toContain('Geofabrik 대한민국 추출 2026-09-28')
-    expect(text).toContain('자료 묶음 기준일 2026-10-05')
+    expect(text).toContain('Geofabrik 대한민국 추출 2026-12-30')
+    expect(text).toContain('자료 묶음 기준일 2026-12-31')
     expect(text).toContain('중앙선 KTX-이음은 2025-12-30부터 북울산역에 하루 4회 추가 정차합니다')
-    expect(text).toContain('국가철도공단은 2026-06 기준 공사 중')
+    expect(text).toContain('2026-12-31부터 운행하는 동해선 광역전철 태화강~북울산 연장')
   })
   it('keeps the verified Gyeongju name and Bukulsan station identity with their sources', () => {
     const stations = data('stations') as { id: string; name: string; lineIds: string[]; coordinate: [number, number] | null; nameSourceUrl?: string; nameSourceDate?: string }[]
@@ -61,6 +61,9 @@ describe('data sources page', () => {
     expect(bukulsan?.coordinate).toEqual([129.371775, 35.614725])
     expect(bukulsan?.nameSourceUrl).toContain('nttNo=25904')
     expect(bukulsan?.nameSourceDate).toBe('2025-12-15')
+    const metro = stations.find(station => station.name === '북울산')
+    expect(metro?.lineIds).toEqual(['korail-donghae-metro'])
+    expect(metro?.nameSourceDate).toBe('2026-12-30')
   })
   it('shows bundle counts as data-item totals rather than service totals', () => {
     const fmt = (value: number) => value.toLocaleString('en-US')

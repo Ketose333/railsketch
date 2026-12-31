@@ -16,7 +16,7 @@ class SharedStationMembershipTest(unittest.TestCase):
         station = {"id": "kr15041486-korail-gyeonggang-부발", "name": "부발",
                    "lineIds": ["korail-gyeonggang"], "coordinate": [127.490303, 37.260411],
                    "sourceName": "국가철도공단", "sourceUrl": "https://www.data.go.kr/data/15041486/fileData.do",
-                   "sourceDate": "2024-10-22"}
+                   "sourceDate": "2026-06-30"}
         canonical = {"name": "부발", "coordinate": [127.490328, 37.260402],
                      "tags": {"railway": "station", "public_transport": "station", "train": "yes", "operator": "한국철도공사"}}
         stop = {"name": "부발", "coordinate": [127.490029, 37.260439],

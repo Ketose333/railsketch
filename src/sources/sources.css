@@ -103,7 +103,3 @@
   .sources-pill { border-radius: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .sources .dataset { transition: none; } .sources .dataset:hover { transform: none; } }
-.font-terms { margin: 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 13.5px; line-height: 1.65; }
-.font-terms p { margin: 0; }
-.font-terms footer { margin-top: 4px; color: var(--text-faint); font-size: 12px; }
-.font-terms-note { color: var(--text-muted); font-size: 13px; }

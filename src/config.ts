@@ -27,6 +27,8 @@ export const BUSAN_TRANSIT_MAP = 'https://www2.humetro.busan.kr/homepage/manage/
 export const KORAIL_DAEGU_TRANSIT_MAP = 'https://info.korail.com/info/contents.do?key=2952'
 /** 한국철도공사 경남권 광역철도 노선도. */
 export const KORAIL_GYEONGNAM_TRANSIT_MAP = 'https://info.korail.com/info/contents.do?key=2951'
+/** 양산선이 실린 부산교통공사의 현행 사이버스테이션 노선도. */
+export const BUSAN_CYBER_STATION = 'https://www.humetro.busan.kr/homepage/cyberstation/map.do'
 /** 부산김해경전철 운영사의 공식 노선도. */
 export const BUSAN_GIMHAE_TRANSIT_MAP = 'https://www.bglrt.com/00012.web'
 
@@ -74,6 +76,7 @@ export const LINE_COLORS: Record<string, LineColor> = {
   'busan-metro-2': { color: '#B7D45E', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 2호선 노선도 색, RGB 183/212/94' },
   'busan-metro-3': { color: '#DDA62F', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 3호선 노선도 색, RGB 221/166/47' },
   'busan-metro-4': { color: '#7891C7', source: BUSAN_TRANSIT_MAP, sourceNote: '부산교통공사 4호선 노선도 색, RGB 120/145/199' },
+  'yangsan-line': { color: '#59C3B8', source: BUSAN_CYBER_STATION, sourceNote: '부산교통공사 사이버스테이션 노선도의 양산선 색, RGB 89/195/184' },
   'busan-gimhae-lrt': { color: '#863CB5', source: BUSAN_GIMHAE_TRANSIT_MAP, sourceNote: '부산김해경전철 운영사 노선도 색, RGB 134/60/181' },
   'korail-donghae-metro': { color: '#005BAC', source: KORAIL_GYEONGNAM_TRANSIT_MAP, sourceNote: '한국철도공사 경남권 광역철도 노선도 동해선 색, RGB 0/91/172' },
   'korail-daegyeong': { color: '#0065B3', source: KORAIL_DAEGU_TRANSIT_MAP, sourceNote: '한국철도공사 대구권 광역철도 노선도 대경선 색, RGB 0/101/179' },

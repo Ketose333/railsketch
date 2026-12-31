@@ -7,8 +7,8 @@
 | 항목 | 값 |
 |---|---|
 | 원천 | OpenStreetMap contributors / Geofabrik 대한민국 추출 (`https://download.geofabrik.de/asia/south-korea.html`) |
-| 파일·기준일 | `south-korea-260928.osm.pbf` · 2026-09-28 |
-| SHA-256 | `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff` (생성 시 검증, 불일치면 중단) |
+| 파일·기준일 | `south-korea-261230.osm.pbf` · 2026-12-30 |
+| SHA-256 | `caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad` (생성 시 검증, 불일치면 중단) |
 | 범위 | WGS84 `[126.1, 36.7, 127.9, 38.3]` (도로·하천·건물 참고 자료 범위, 확장된 철도 조사 범위와 별개) |
 | 라이선스 | ODbL 1.0 (출처 안내 `public/data-sources.html` "도로 참고 선형 자료" 절) |
 | 재생성 | `python scripts/build_roads.py --osm <PBF 경로>` → `public/data/roads/` |
@@ -27,8 +27,8 @@
 
 ```json
 {"schemaVersion":1,"kind":"road-reference","bbox":[126.1,36.7,127.9,38.3],"origin":[126.0,36.5],"tileSize":0.04,
- "sourceName":"…","sourceUrl":"https://download.geofabrik.de/asia/south-korea.html","sourceDate":"2026-09-28",
- "sourceSha256":"7ca2…00ff","license":"ODbL-1.0","roadKinds":["primary","secondary","tertiary","primary_link","secondary_link","tertiary_link"],
+ "sourceName":"…","sourceUrl":"https://download.geofabrik.de/asia/south-korea.html","sourceDate":"2026-12-30",
+ "sourceSha256":"caa4…9bad","license":"ODbL-1.0","roadKinds":["primary","secondary","tertiary","primary_link","secondary_link","tertiary_link"],
  "nodeFields":["id","lonE6","latE6"],"edgeFields":["wayId","segment","fromNode","toNode","kind","bridge","tunnel","layer","shape"],
  "coordinateScale":1000000,"tiles":{"x_y":{"edges":N,"nodes":M,"bytes":B,"sha256":"…"}}}
 ```
@@ -85,5 +85,5 @@
 
 - 주요도로 후보망일 뿐 전수 도로망이나 차량 길찾기가 아닙니다. 고속도로·자동차전용도로·생활도로를 따라가지 않습니다.
 - 거리 기준 양방향 기하 경로입니다. 일방통행·회전 제한·통행 허가·차로 폭·고도·철도 곡선반경·구배를 반영하지 않습니다.
-- OSM의 누락·오류·태그 차이가 그대로 반영됩니다. 2026-09-28 이후 변경은 반영되지 않습니다.
+- OSM의 누락·오류·태그 차이가 그대로 반영됩니다. 2026-12-30 이후 변경은 반영되지 않습니다.
 - 공식 철도 선형 자동 보정, 설계 적합, 충돌·운행 가능 인증이 아닙니다. 기관 자료와 `completeness: draft`, 수요 예측 제한은 그대로 유지합니다.

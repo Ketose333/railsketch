@@ -20,7 +20,7 @@ class FacilityLineCandidatesTest(unittest.TestCase):
         committed = json.loads((ROOT / "docs/audit/facility-line-candidates.json").read_text(encoding="utf-8"))
         self.assertEqual(generated, committed)
         summary = generated["summary"]
-        self.assertEqual(summary["pendingTrackCount"], 1145)
+        self.assertEqual(summary["pendingTrackCount"], 1174)
         self.assertEqual(summary["candidateTrackCount"], 0)
         self.assertEqual(summary["ordinaryCandidateCount"], 0)
         self.assertEqual(summary["boundaryTrimRemovedCandidateCount"], 0)
@@ -60,7 +60,7 @@ class FacilityLineCandidatesTest(unittest.TestCase):
             self.assertEqual(destination.read_text(encoding="utf-8"), "preserve")
 
     def test_boundary_trim_track_ids_must_be_arrays(self):
-        row = {"lineId": "line-a", "sourceDate": "2026-09-28", "boundaryTrim": {}}
+        row = {"lineId": "line-a", "sourceDate": "2026-12-30", "boundaryTrim": {}}
         for field in ("removedTrackIds", "splitTrackIds"):
             with self.subTest(field=field):
                 evidence = {"rows": [{**row, "boundaryTrim": {field: "osm-way-1-0"}}]}

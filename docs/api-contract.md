@@ -140,7 +140,7 @@ ScenarioRoute의 선택 필드 `alignment`는 `{anchors: Coordinate[], controls:
 
 RouteAlignment의 선택 필드 `paths?: (Coordinate[] | null)[]`는 각 앵커 구간의 사용자가 적용한 도로 참고 polyline이다. paths 길이는 controls와 같고, non-null path는 유효좌표 2점 이상·정확한 양끝 앵커·해당 control null을 요구한다. geometry는 paths/Bezier/null 직선의 결정적 합성과 정확히 일치해야 한다. 기존 paths 없는 파일은 그대로 유지한다. 내부 도로점은 편집 앵커로 모두 노출하지 않는다. 곡선/직선 전환은 해당 path를 명시적으로 해제하며, 앵커 이동은 붙어 있는 해당 paths만 해제한다. 다른 구간/역·색상은 보존한다. 전체 샘플점2000 상한, 실패/JSON 불일치 시 원본 보존.
 
-선택 구간의 두 앵커 사이에 도로 참고 경로를 적용하는 버튼을 제공한다. 고정2026-09-28 OSM PBF SHA256 `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff`, bbox `[126.1,36.7,127.9,38.3]`, 주요도로(primary/secondary/tertiary 및각_link)만 사용한다. motorway/trunk/생활진입로는 이번 후보망 제외이며 전수 도로·차량 길찾기가 아니다. 원 OSM 공유node ID로만 접속한다. 좌표 동일/평면 교차만으로 고가/지하를 연결하지 않는다. 원edge를 타일별 복제해도 ID로 중복제거한다. 경계에서는 원edge/node를 유지하고 좌표기반 새 접속을 만들지 않는다.
+선택 구간의 두 앵커 사이에 도로 참고 경로를 적용하는 버튼을 제공한다. 고정2026-12-30 OSM PBF SHA256 `caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad`, bbox `[126.1,36.7,127.9,38.3]`, 주요도로(primary/secondary/tertiary 및각_link)만 사용한다. motorway/trunk/생활진입로는 이번 후보망 제외이며 전수 도로·차량 길찾기가 아니다. 원 OSM 공유node ID로만 접속한다. 좌표 동일/평면 교차만으로 고가/지하를 연결하지 않는다. 원edge를 타일별 복제해도 ID로 중복제거한다. 경계에서는 원edge/node를 유지하고 좌표기반 새 접속을 만들지 않는다.
 
 도로 색인은 `/data/roads/index.json`, 타일은 같은 디렉터리의 숫자 타일 경로만 허용한다. schemaVersion1·bbox·tileSize·원천명/URL/날짜/PBF SHA·허용종류·각타일 bytes/SHA/count를 기록한다. 노드는 OSM safe integer ID와 WGS84좌표, edge는 원way/segment 식별자와 양끝node ID·도로종류 및grade관련태그를 보존한다. compact JSON 상세 형식은 생성기와 회귀 테스트를 기준으로 확인한다. 도로는 초기 필수 로딩과 분리하고 적용 때만 가져온다. 정적 공개색인/타일·ODbL·재생성명령·범위와 제외사항을 출처 안내에 추가한다.
 

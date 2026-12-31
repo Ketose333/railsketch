@@ -82,7 +82,7 @@ export function RoadFollowControl({ active, busy, phase, onFollow, onCancel }: {
   return <div className="road-follow">
     {busy ? <div className="road-progress" role="status"><LoaderCircle className="spin" size={14} aria-hidden="true"/><span>{phase ? ROAD_PHASE_LABEL[phase] : '준비 중'}…</span><button className="text-button" onClick={onCancel} disabled={!onCancel}><X size={13} aria-hidden="true"/>취소</button></div>
       : <button className={active ? 'road-button active' : 'road-button'} disabled={!onFollow} onClick={onFollow}><Signpost size={14} aria-hidden="true"/>도로에 맞춰 곡선 그리기</button>}
-    <p className="small-note">두 앵커 사이 주요 도로(OpenStreetMap, 2026-09-28 기준)를 안내선으로 삼아, 꺾이는 곳마다 노선의 최소 곡선 반경 이상의 곡선과 S자 곡선을 넣습니다. 결과는 손잡이로 다듬을 수 있는 참고 형상이며, 높낮이와 시공 가능성은 따지지 않습니다.</p>
+    <p className="small-note">두 앵커 사이 주요 도로(OpenStreetMap, 2026-12-30 기준)를 안내선으로 삼아, 꺾이는 곳마다 노선의 최소 곡선 반경 이상의 곡선과 S자 곡선을 넣습니다. 결과는 손잡이로 다듬을 수 있는 참고 형상이며, 높낮이와 시공 가능성은 따지지 않습니다.</p>
   </div>
 }
 /** 선택한 가상 역이 선 위에 있는지 알리고, 선 밖 역이면 선에 붙이는 버튼을 준다. 선이 없으면 버튼은 비활성. */

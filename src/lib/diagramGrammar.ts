@@ -104,7 +104,7 @@ const DIAGRAM_LINE_NAMES: Record<string, string> = {
   'incheon-metro-1': '인천1', 'incheon-metro-2': '인천2',
   'ui-sinseol': '우이신설', 'sillim': '신림', 'uijeongbu-lrt': '의정부', 'yongin-everline': '용인', 'gimpo-goldline': '김포골드',
   'gtx-a-north': 'GTX-A', 'gtx-a-suseo-dongtan': 'GTX-A', 'korail-ktx-gyeongbu-seoul': 'KTX',
-  'korail-daegyeong': '대경', 'busan-gimhae-lrt': '부산김해', 'korail-donghae-metro': '동해',
+  'korail-daegyeong': '대경', 'busan-gimhae-lrt': '부산김해', 'yangsan-line': '양산', 'korail-donghae-metro': '동해',
 }
 /** 등록된 계통 약칭, 없으면 단일 이름의 끝 '선'만 생략한다(지선·괄호 표기는 원문 유지). */
 export function diagramLineName(badge: Pick<TransferBadge, 'lineId' | 'text'>): string {

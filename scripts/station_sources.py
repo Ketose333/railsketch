@@ -9,6 +9,7 @@ ids, de-duplication and the OSM cross-check.
 import csv
 import hashlib
 import io
+import json
 import re
 from pathlib import Path
 
@@ -30,29 +31,36 @@ KORAIL_FACILITY_STATIONS = {
     "서대전": ("korail-honam-line", ("https://www.kr.or.kr/sub/info.do?m=05010402", "국가철도공단", None)),
 }
 
+# The portal's current files for these datasets are unusable: 15041487 (경의중앙선)
+# holds Busan Line 1 rows and 15067652 drops operating stations. Their reviewed
+# records are kept in the repository; the pinned hash is that of the JSON file.
+RECORDS_PATH = Path(__file__).with_name("station_records.json")
+RECORDS_SHA = "a4b77d302f36a7fb601bcf69652b90a09a30c935f1ae8dc51548d984621aa85c"
+RECORD_DATASETS = {15041487, 15067652}
+
 # (dataset id, sha256, parser, line id or None, publisher, dataset reference date)
 SOURCES = [
     (15099316, "30e2eb633ac78904029b69fb0b9c48d3aee74b1493e93469af42837697421d08", "seoul_metro", None, "서울교통공사", "2025-08-14"),
     (15083751, "4fd138ac74d3e937b18762f0eb9b0013b5fc910380474dd0ef023affc2868d54", "incheon_metro", None, "인천교통공사", "2026-06-30"),
-    (15041300, "efb93d60fa3371aa92a6e7af588f59a49b205bbe2530e7cd896efdca599281a3", "kr_line", "seoul-metro-1", KR, "2025-06-30"),
+    (15041300, "79ddb61887749ac4c3b8729865d34ae61e25462ce16cc839921f8405b3149bf3", "kr_line", "seoul-metro-1", KR, "2026-06-30"),
     (15041301, "3715ca7cd8795311ec7634bcd9b7af7d3e3d83d57bdf56f324d8a093ec93b5f5", "kr_line", "seoul-metro-2", KR, "2025-12-30"),
-    (15041302, "9804901597246e359171900ec8e7adbfbc3c692079dad7e8c5785673d95c8696", "kr_line", "seoul-metro-3", KR, "2025-06-30"),
-    (15041303, "16704ce1772144a179d2d0ae4693f0eb88344736cab4f0c4d6e77df6edfbc1f9", "kr_line", "seoul-metro-4", KR, "2025-06-30"),
-    (15041304, "de64c799e0427d572cbca8a44aed86d356b3f98ea9ab82bdb42371f83e8a63e8", "kr_line", "seoul-metro-5", KR, "2025-06-30"),
-    (15041305, "e9f24744ca4761370e09181c21737222a85e35f5f0d7b2685bc6caad5d753cb0", "kr_line", "seoul-metro-6", KR, "2024-09-30"),
-    (15041306, "e92b59ffd3797f4d920f43cc2a26c7f0fe3e4239915cb8e0bb419df7dff0cf7a", "kr_line", "seoul-metro-7", KR, "2024-09-30"),
-    (15041334, "dc8a0abc2078816c8a5ae84c003f74d0bb912fd93cbf9bce173f3cc4fc3bf24b", "kr_line", "seoul-metro-8", KR, "2025-06-30"),
-    (15041335, "78b7cc63659f0869558e95bf6118a65732b9d417c124a843ab7af9fa0c17162d", "kr_line", "seoul-metro-9", KR, "2025-06-30"),
-    (15041333, "f585d51216bede8efdb76f2a7c30f0f858c2daa63afa780a37d443dc5023d127", "kr_line", "korail-suin-bundang", KR, "2025-06-30"),
-    (15041337, "f32e6e581f61e98f9258258928b746906cccb9a75ceeaa478a70cb7dd94e0620", "kr_line", "shinbundang", KR, "2022-11-17"),
-    (15041325, "8751683a33d193db10679598cb46346e71316c8bec46bbfc0691f2db72f54bf9", "kr_line", "uijeongbu-lrt", KR, "2024-10-15"),
-    (15041326, "7125ad55a72d3cf17c57a36f2afbffc654558f8c1c9416ce66548fc0e6d08574", "kr_line", "yongin-everline", KR, "2024-10-15"),
-    (15041331, "6705919a7d142ec143f6392d382e2946be1fc1b3ceebddd874de6071146606c1", "kr_line", "arex-airport-railroad", KR, "2024-10-15"),
-    (15041332, "081e20b660a39614f2bb652952a4d0ecdc23459b2f3a8481f2ae4507094aa5ed", "kr_line", "incheon-airport-maglev", KR, "2024-10-15"),
-    (15041483, "ccc30ea151a6d70d0447ad64da73e7be179842a323f81b4f5f1921f7c3b5e132", "kr_line", "korail-gyeongchun", KR, "2024-10-22"),
-    (15041486, "5529b539f6e0f914fbdaa84354e6d1bbded0b4c3fc5874c8939ac6036567f7df", "kr_line", "korail-gyeonggang", KR, "2024-10-22"),
-    (15041487, "6af25921c7b49d7ff9a3484d6954680513b55aba59f46c63e37519818989ed21", "kr_line", "korail-gyeongui-jungang-main", KR, "2025-06-30"),
-    (15067652, "4a44a840d08aa942ed63eb7c73b711eb217c3aca177f05ca16a7f48edd0cee98", "kr_stations", None, KR, "2025-07-11"),
+    (15041302, "a6aff1a1d804dc8449cb1b1551700842f0c6203b421133425ed0eb42a0996c9b", "kr_line", "seoul-metro-3", KR, "2026-06-30"),
+    (15041303, "b25df17de552cb2a7b87dd354f36b8109618ff1dca3bd7e638583e4b6546154a", "kr_line", "seoul-metro-4", KR, "2026-06-30"),
+    (15041304, "5e7f70fa0b6ee255989610c62ceaea4b1343f891071c24f25a0193358310dde0", "kr_line", "seoul-metro-5", KR, "2026-06-30"),
+    (15041305, "7b1e8d59eec0b4caa426720c89b1e09da8e39655d6cb3b94a2fc23d6214a2abb", "kr_line", "seoul-metro-6", KR, "2026-06-30"),
+    (15041306, "1a5b268420a48b76c54082ecd40e958b2c3e7e994fef04424ae6ad8935edeed2", "kr_line", "seoul-metro-7", KR, "2026-06-30"),
+    (15041334, "1ce51e7805f1a2ed6d2ea13c4810492547e97127943be15d06e61b69a55102ec", "kr_line", "seoul-metro-8", KR, "2026-06-30"),
+    (15041335, "b10885a53fd68bb4434e45429697083762a73586bcbcf10a873616513f59088a", "kr_line", "seoul-metro-9", KR, "2026-06-30"),
+    (15041333, "c459229480a6d47340631368d2dddb3fe1d5c6ae067c903a2b015687e8850132", "kr_line", "korail-suin-bundang", KR, "2026-06-30"),
+    (15041337, "9df8f183e050f3f6444df9cfa0c70bda31b8f9a3aac4e7d379efb1ef97d27ee7", "kr_line", "shinbundang", KR, "2026-06-30"),
+    (15041325, "3efc6b7ccc168c1cd24222d7e755198e5e6566324ad3720bb82e70d7b2ee1d62", "kr_line", "uijeongbu-lrt", KR, "2026-06-30"),
+    (15041326, "f091a53aa4523dca73ed653b5dc90d93f0011de9e1775469b8535727cb7f146c", "kr_line", "yongin-everline", KR, "2026-06-30"),
+    (15041331, "4c9fa28feff7d5dd58bc58be5a33d566610693e52a81db727898d55f1ada60dc", "kr_line", "arex-airport-railroad", KR, "2026-06-30"),
+    (15041332, "bb92cde44b7f1f13134dbaa8092448aab22d5224a704d6aa5f7753d34e6d45bf", "kr_line", "incheon-airport-maglev", KR, "2026-06-30"),
+    (15041483, "8125636700b6ba063a1fdbb83cab416f041af48ee3c6e2359619f788601fd440", "kr_line", "korail-gyeongchun", KR, "2026-06-30"),
+    (15041486, "9752fabd6cece654a9d7375c7c25f8da50be41c542d456121fcc0c3de7af308f", "kr_line", "korail-gyeonggang", KR, "2026-06-30"),
+    (15041487, RECORDS_SHA, "kr_line", "korail-gyeongui-jungang-main", KR, "2025-06-30"),
+    (15067652, RECORDS_SHA, "kr_stations", None, KR, "2025-07-11"),
     (15127532, "5efb7af37f800b6632c19bb050ce81dce4ab0ae54998b718e581c377e2f232aa", "korail_facility", None, "한국철도공사", "2024-04-01"),
 ]
 
@@ -103,6 +111,8 @@ def normalize(name: str) -> str:
 
 
 def file_path(directory: Path, dataset_id: int) -> Path:
+    if dataset_id in RECORD_DATASETS:
+        return RECORDS_PATH
     return directory / f"raw{dataset_id}"
 
 
@@ -186,7 +196,9 @@ def load(directory: Path) -> list[dict]:
         actual = sha256(path)
         if actual != expected:
             raise ValueError(f"Changed station source {path.name}: {actual}")
-        for record in parse(kind, _rows(path), line_id):
+        rows = (json.loads(path.read_text(encoding="utf-8"))[str(dataset_id)] if dataset_id in RECORD_DATASETS
+                else parse(kind, _rows(path), line_id))
+        for record in rows:
             record.update({"datasetId": dataset_id, "sourceName": publisher, "sourceUrl": DATA_GO.format(dataset_id), "sourceDate": date})
             records.append(record)
     return records

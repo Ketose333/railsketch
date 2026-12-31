@@ -171,8 +171,8 @@ describe('road reference data gate', () => {
   const tileText = JSON.stringify({ schemaVersion: 1, tile: '37_58', nodes: [[1, 127250000, 37030000], [2, 127260000, 37030000]], edges: [[10, 0, 1, 2, 0, 0, 0, 0, []]] }) + '\n'
   const roadIndex = (overrides = {}, meta = {}) => ({
     schemaVersion: 1, kind: 'road-reference', coverageMode: 'observed-features-only', scope, bbox: ROAD_BBOX, origin: ROAD_ORIGIN, tileSize: ROAD_TILE_SIZE,
-    sourceName: 'OSM', sourceUrl: 'https://download.geofabrik.de/asia/south-korea.html', sourceDate: '2026-09-28',
-    sourceSha256: '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff', license: 'ODbL-1.0',
+    sourceName: 'OSM', sourceUrl: 'https://download.geofabrik.de/asia/south-korea.html', sourceDate: '2026-12-30',
+    sourceSha256: 'caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad', license: 'ODbL-1.0',
     roadKinds: ['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link'], nodeFields: ['id', 'lonE6', 'latE6'],
     edgeFields: ['wayId', 'segment', 'fromNode', 'toNode', 'kind', 'bridge', 'tunnel', 'layer', 'shape'], coordinateScale: 1000000,
     tiles: { '37_58': { edges: 1, nodes: 2, bytes: Buffer.byteLength(tileText), sha256: createHash('sha256').update(tileText).digest('hex'), ...meta } }, ...overrides,

@@ -1,6 +1,6 @@
 # 철도 기준망 자료 감사와 변경 이력
 
-> **현재 범위(2026-10-06): 대한민국 전국.** 철도·도로·건물·수계가 같은 국가 범위를 쓰며 원장163·역1,308·선로24,600을 수록한다. 기존 역 ID와 좌표는 보존하고 경주역의 현재 명칭, 북울산역, 주요 KTX역 4곳 및 중앙선 KTX-이음 정차 근거를 반영했다. `completeness:draft` 및 원천 품질 한계는 유지한다. 자세한 원천과 범위는 [전국 확장 조사](audit/radial-coverage-sources.md)와 [최신 계약](api-contract.md#대한민국-전국-범위-확장-15-2026-10-05)을 참조한다. 아래 이전 사각형·133개 원장·891/892역 수치는 당시 감사 이력이며 현재 수록 범위를 뜻하지 않는다.
+> **현재 범위(2026-12-31): 대한민국 전국.** 철도·도로·건물·수계가 같은 국가 범위를 쓰며 원장164·역1,317·선로24,910을 수록한다. 기존 역 ID는 보존하고 동해선 광역전철 북울산 연장, 양산선, 부산 2호선 양산중앙 연장, 경주역의 현재 명칭, 북울산역, 주요 KTX역 4곳 및 중앙선 KTX-이음 정차 근거를 반영했다. `completeness:draft` 및 원천 품질 한계는 유지한다. 자세한 원천과 범위는 [전국 확장 조사](audit/radial-coverage-sources.md)와 [최신 계약](api-contract.md#대한민국-전국-범위-확장-15-2026-10-05)을 참조한다. 아래 이전 사각형·133개 원장·891/892역 수치는 당시 감사 이력이며 현재 수록 범위를 뜻하지 않는다.
 
 
 > **현재 출시 조건(2026-10-02, 사용자 승인):** 1차 목표는 검증 범위를 명시한 공개 베타다. 전수성 감사는 후속 품질 감사로 계속하며 베타의 일괄 공개 차단 조건에서 분리한다. completeness:draft·시설 근거·절대 인원 예측 제한은 유지한다. 아래의 기존 공개 보류 문구는 승인 전 이력이며 현재 베타 출시 판단은 [출시 계약](api-contract.md#공개-베타-출시-계약-2026-10-02)을 따른다.
@@ -24,28 +24,28 @@
 | 공식 원장 전수 대조 | 원장 133행(운영 45·공사 21·승인 1·기본계획 4·망 계획 50·구상 12), 공식 URL 61개다. 최신 공단 사업현황에서 장항선·월곶~판교·인덕원~동탄·석문산단 상태를 다시 확인했다. 전 기관의 동일 기준일 전체 운영·공사·계획 목록은 확보하지 못했다. | 133행 전수성은 입증되지 않아 `completeness:draft` 유지. [`원장 최신성 검토`](audit/official-line-ledger-review.md) |
 | 주포·합덕 및 조건부 연장 | 공단 자료는 주포 관련 사업 단계는 구분하지만 새 주포역 공식 좌표나 확정 선형을 제공하지 않는다. 합덕~석문산단은 2026년 6월 기본설계 단계이며 합덕역 대표 좌표가 없다. 조건부 서울 9호선 추가 연장의 조건 충족 근거는 확인되지 않았다. | 주포 선형·합덕 대표 좌표 미확정, `geometry:null` 유지, 조건부 9호선 추가연장은 제외 유지. |
 
-PBF SHA256은 `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff`이고 공식 파일별 해시는 [`station_sources.py`](../scripts/station_sources.py)에 고정돼 있다. 노선 원장에는 석문산단 사업의 공단 페이지를 2026-10-05에 다시 확인한 날짜만 갱신했다. 입력 자료에서 확인하지 못한 식별 정보·공식 좌표·세부 선형은 채워 넣지 않았다.
+이 조사의 입력은 2026-09-28 추출(SHA256 `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff`)이고 공식 파일별 해시는 [`station_sources.py`](../scripts/station_sources.py)에 고정돼 있다. 노선 원장에는 석문산단 사업의 공단 페이지를 2026-10-05에 다시 확인한 날짜만 갱신했다. 입력 자료에서 확인하지 못한 식별 정보·공식 좌표·세부 선형은 채워 넣지 않았다.
 
 ## 원천·권리·재생성
 
 | 자료 | 원천·기준일 | 권리·가공 |
 | --- | --- | --- |
-| 선로, OSM 정차 노드, 건물, 하천 | [Geofabrik South Korea PBF](https://download.geofabrik.de/asia/south-korea.html), `south-korea-260928.osm.pbf`, OSM 추출 기준 2026-09-28 | [OSM ODbL](https://www.openstreetmap.org/copyright). `© OpenStreetMap contributors`와 ODbL 링크를 지도·배포물에 표시하고 결합 데이터베이스의 의무를 확인한다. PBF SHA256: `7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff` |
-| 공식 역사 좌표 | [공공데이터포털](https://www.data.go.kr/), 서울교통공사·인천교통공사·국가철도공단·한국철도공사 22개 파일 | 각 파일 상세 페이지의 `이용허락범위 제한 없음`을 기준으로 사용. 데이터셋 ID, 발행기관, 실제 자료 기준일, **각 파일 SHA256**은 [`scripts/station_sources.py`](../scripts/station_sources.py)의 `SOURCES`에 고정했다. 원본 도면·이미지는 복제하지 않는다. |
+| 선로, OSM 정차 노드, 건물, 하천 | [Geofabrik South Korea PBF](https://download.geofabrik.de/asia/south-korea.html), `south-korea-261230.osm.pbf`, OSM 추출 기준 2026-12-30 | [OSM ODbL](https://www.openstreetmap.org/copyright). `© OpenStreetMap contributors`와 ODbL 링크를 지도·배포물에 표시하고 결합 데이터베이스의 의무를 확인한다. PBF SHA256: `caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad` |
+| 공식 역사 좌표 | [공공데이터포털](https://www.data.go.kr/), 서울교통공사·인천교통공사·국가철도공단·한국철도공사 22개 자료(2026-12-31 최신 파일 재확인). 15041487·15067652는 최신 파일의 역 목록 오류로 이전 기준일 레코드를 [`station_records.json`](../scripts/station_records.json)에 고정 | 각 파일 상세 페이지의 `이용허락범위 제한 없음`을 기준으로 사용. 데이터셋 ID, 발행기관, 실제 자료 기준일, **각 파일 SHA256**은 [`scripts/station_sources.py`](../scripts/station_sources.py)의 `SOURCES`에 고정했다. 원본 도면·이미지는 복제하지 않는다. |
 | 운영·계획 상태 | 기관별 공식 자료 | 노선마다 `sourceName`, `sourceUrl`, 실제 자료 날짜(`sourceDate`), 확인일(`verifiedAt`)을 [`scripts/rail_line_ledger.py`](../scripts/rail_line_ledger.py)에 기록했다. 날짜를 알 수 없는 상시 페이지는 `sourceDate:null`로 둔다. 계획 도면은 재배포하지 않는다. |
 
-원천 파일은 저장소 밖의 로컬 캐시에 둔다(예: `<data-cache>/`). PBF 원본 288,170,835바이트. 고정 해시가 다르면 생성 스크립트가 중단된다. 좌표는 WGS84 소수 6자리 이하로 반올림한다. 물리 선로와 하천은 bbox 및 타일 경계로 자른다. 노선의 `geometry:null`은 확인된 단일 선형을 제공하지 않는다는 뜻이며 운영 선로 조각과 계획 노선을 임의로 연결하지 않는다.
+원천 파일은 저장소 밖의 로컬 캐시에 둔다(예: `<data-cache>/`). PBF 원본 296,831,472바이트. 고정 해시가 다르면 생성 스크립트가 중단된다. 좌표는 WGS84 소수 6자리 이하로 반올림한다. 물리 선로와 하천은 bbox 및 타일 경계로 자른다. 노선의 `geometry:null`은 확인된 단일 선형을 제공하지 않는다는 뜻이며 운영 선로 조각과 계획 노선을 임의로 연결하지 않는다.
 
 재생성 순서(로컬에 `osmium`, `shapely` 필요):
 
 ```powershell
-python scripts/build_baseline.py --osm <data-cache>/south-korea-260928.osm.pbf --stations-dir <data-cache>/stations
-python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-260928.osm.pbf
-python scripts/audit_track_evidence.py --osm <data-cache>/south-korea-260928.osm.pbf
-python scripts/build_routing_network.py --osm <data-cache>/south-korea-260928.osm.pbf
+python scripts/build_baseline.py --osm <data-cache>/south-korea-261230.osm.pbf --stations-dir <data-cache>/stations
+python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-261230.osm.pbf
+python scripts/audit_track_evidence.py --osm <data-cache>/south-korea-261230.osm.pbf
+python scripts/build_routing_network.py --osm <data-cache>/south-korea-261230.osm.pbf
 python scripts/audit_facility_line_candidates.py
 python scripts/audit_station_coordinates.py --stations-dir <data-cache>/stations
-python scripts/build_obstacles.py --osm <data-cache>/south-korea-260928.osm.pbf
+python scripts/build_obstacles.py --osm <data-cache>/south-korea-261230.osm.pbf
 python scripts/validate_baseline.py
 python scripts/validate_routing_network.py
 python -m unittest discover -s tests -v
@@ -87,9 +87,9 @@ python -m unittest discover -s tests -v
 초기 생성 환경에서는 PBF 호스트 접근 제한으로 보정 전 생성본이 남아 있었다. 2026-10-04 통합 작업에서 로컬의 고정 PBF와 공식 역 원천을 사용해 아래 순서로 재생성했다. 물리 선로는 11,609개에서 분할 후 11,624개가 됐다. 수인분당선과 장항선의 단절 보정은 적용되며 호남선의 경계 밖 구간은 여전히 미수록이다.
 
 ```powershell
-python scripts/build_baseline.py --osm <data-cache>/south-korea-260928.osm.pbf --stations-dir <data-cache>/stations
-python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-260928.osm.pbf
-python scripts/audit_track_evidence.py --osm <data-cache>/south-korea-260928.osm.pbf
+python scripts/build_baseline.py --osm <data-cache>/south-korea-261230.osm.pbf --stations-dir <data-cache>/stations
+python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-261230.osm.pbf
+python scripts/audit_track_evidence.py --osm <data-cache>/south-korea-261230.osm.pbf
 python scripts/validate_baseline.py; python -m unittest discover -s tests
 ```
 
@@ -172,7 +172,7 @@ python scripts/validate_baseline.py; python -m unittest discover -s tests
 
 보류 119조각의 [raw OSM 보조 증거](audit/track-evidence.json)와 병목·필요 증거 원장이 있다. 태그·route relation·매핑 way와 공유 node ID 및 다중 소속을 고정 원천에서 추출했고 기존 분류와 기준망은 유지한다. raw way는 bbox로 잘린 물리 조각보다 범위가 넓을 수 있으므로 공유 node를 실제 조각 접속·시설 소속·여객 운행 확정으로 해석하지 않는다. 119행 중 공유 원본 노드 66행과 route relation 14행은 겹칠 수 있는 단서 수이며 해결 건수가 아니다. 공개 게이트의 보류 119조각은 그대로다.
 
-`python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-260928.osm.pbf`로 미귀속 5,147조각을 하나씩 분류했다. 결과는 [`docs/audit/unassigned-tracks.json`](audit/unassigned-tracks.json)에 있다. 이 파일에는 조각별 범주·판정 근거·원본 `name:ko`를 포함한 OSM 태그·relation을 기록하며, CI는 미귀속 조각마다 범주가 정확히 하나인지 검사한다. 범주는 OSM 태그와 이름을 근거로 한 **감사 분류**다. 공식 기관이 확인했다는 뜻이 아니고 노선 원장 행을 만들지도 않는다.
+`python scripts/audit_unassigned_tracks.py --osm <data-cache>/south-korea-261230.osm.pbf`로 미귀속 5,147조각을 하나씩 분류했다. 결과는 [`docs/audit/unassigned-tracks.json`](audit/unassigned-tracks.json)에 있다. 이 파일에는 조각별 범주·판정 근거·원본 `name:ko`를 포함한 OSM 태그·relation을 기록하며, CI는 미귀속 조각마다 범주가 정확히 하나인지 검사한다. 범주는 OSM 태그와 이름을 근거로 한 **감사 분류**다. 공식 기관이 확인했다는 뜻이 아니고 노선 원장 행을 만들지도 않는다.
 
 | 범주 | 조각 | 판정 근거 | 누락 노선 판단 |
 | --- | ---: | --- | --- |

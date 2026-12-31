@@ -25,7 +25,7 @@ const line = value => record(value) && value.type === 'LineString' && Array.isAr
 const ring = value => Array.isArray(value) && value.length >= 4 && value.every(coordinate)
 const polygon = value => Array.isArray(value) && value.length > 0 && value.every(ring)
 const geometry = value => record(value) && (line(value) || value.type === 'Polygon' && polygon(value.coordinates) || value.type === 'MultiPolygon' && Array.isArray(value.coordinates) && value.coordinates.length > 0 && value.coordinates.every(polygon))
-const ROAD_SOURCE_SHA256 = '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff'
+const ROAD_SOURCE_SHA256 = 'caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad'
 const ROAD_TILE_KEY = /^(0|[1-9]\d{0,5})_(0|[1-9]\d{0,5})$/
 const SCOPE = JSON.parse(await readFile(new URL('../src/data/coverage-scope.json', import.meta.url), 'utf8'))
 // Keep aligned with parseRoadIndex/ROAD_LIMITS in src/lib/roads.ts.

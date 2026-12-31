@@ -757,7 +757,7 @@
   }
  },
  "limitations": "대한민국 고정 OSM 추출 범위 내 자료만 수록. 북한·바다와 원천 누락은 전수 조사 또는 자료 없음으로 확정하지 않습니다.",
- "asOf": "2026-10-05",
+ "asOf": "2026-12-31",
  "completeness": "draft",
  "reviewedSources": [
   "https://cis.seoul.go.kr/TotalAlimi_new/PopInfo.action?cmd=info1&pjt_cd=1112018081798",
@@ -821,6 +821,7 @@
   "https://www.djtc.kr/kor/index.do",
   "https://www.gg.go.kr/bbs/boardView.do?bsIdx=469&bIdx=64457047&page=1&menuId=1547&bcIdx=599",
   "https://www.grtc.co.kr/cyber?timetable=07",
+  "https://www.humetro.busan.kr/homepage/cyberstation/map.do",
   "https://www.incheon.go.kr/IC010205/view?beginDt=&curPage=1&endDt=&repSeq=DOM_0000000014168612&srchMainManagerDeptNm=&srchRepContents=&srchRepTitle=",
   "https://www.incheon.go.kr/IC010205/view?curPage=88&repSeq=DOM_0000000014168594",
   "https://www.incheon.go.kr/iurail/IU010301",
@@ -828,7 +829,7 @@
   "https://www.korea.kr/news/policyNewsView.do?newsId=148927267",
   "https://www.korea.kr/news/policyNewsView.do?newsId=148935758",
   "https://www.korea.kr/news/policyNewsView.do?newsId=148938415",
-  "https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1122368&page=8",
+  "https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1123252",
   "https://www.kr.or.kr/sub/info.do?m=05010202",
   "https://www.kr.or.kr/sub/info.do?m=05010302",
   "https://www.kr.or.kr/sub/info.do?m=05010402",

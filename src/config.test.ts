@@ -28,7 +28,7 @@ describe('LINE_COLORS', () => {
   it('records a hex colour and an official https source for every entry', () => {
     const officialSourceHosts = new Set([
       'news.seoul.go.kr', 'www.gtx-a.com', 'www.djtc.kr', 'www.airport.kr', 'www.grtc.co.kr', 'www.dtro.or.kr',
-      'www2.humetro.busan.kr', 'www.bglrt.com', 'info.korail.com',
+      'www2.humetro.busan.kr', 'www.humetro.busan.kr', 'www.bglrt.com', 'info.korail.com',
     ])
     for (const [id, entry] of Object.entries(LINE_COLORS)) {
       expect(entry.color, id).toMatch(/^#[0-9A-F]{6}$/)
@@ -66,7 +66,7 @@ describe('LINE_COLORS', () => {
       'gwangju-metro-1': '#009088',
       'daegu-metro-1': '#FF1658', 'daegu-metro-2': '#01B695', 'daegu-metro-3': '#FEC100',
       'busan-metro-1': '#F39801', 'busan-metro-2': '#B7D45E', 'busan-metro-3': '#DDA62F', 'busan-metro-4': '#7891C7',
-      'busan-gimhae-lrt': '#863CB5', 'korail-donghae-metro': '#005BAC', 'korail-daegyeong': '#0065B3',
+      'yangsan-line': '#59C3B8', 'busan-gimhae-lrt': '#863CB5', 'korail-donghae-metro': '#005BAC', 'korail-daegyeong': '#0065B3',
     }
     for (const [id, color] of Object.entries(verified)) {
       expect(LINE_COLORS[id].color, id).toBe(color)

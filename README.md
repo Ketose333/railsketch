@@ -128,7 +128,7 @@ MapLibre는 설치된 패키지의 공식 main·shared·worker ESM을 빌드 전
 
 ## 데이터와 정확도
 
-현재 공개 묶음에는 대한민국 전국의 163개 노선 항목, 1,308개 역, 24,600개 선로 구간이 포함됩니다. 노선 항목은 운행 서비스 수와 같지 않습니다. 기준망은 모든 시설을 빠짐없이 담거나 측량 수준의 좌표를 제공한다고 보장하지 않습니다. 역 좌표는 시설 대표점일 수 있어 선로 중심선과 어긋날 수 있습니다.
+현재 공개 묶음에는 대한민국 전국의 164개 노선 항목, 1,317개 역, 24,910개 선로 구간이 포함됩니다. 노선 항목은 운행 서비스 수와 같지 않습니다. 기준망은 모든 시설을 빠짐없이 담거나 측량 수준의 좌표를 제공한다고 보장하지 않습니다. 역 좌표는 시설 대표점일 수 있어 선로 중심선과 어긋날 수 있습니다.
 
 공식 기관의 역 좌표와 표시명, OpenStreetMap의 선로·역·도로·하천 자료 등을 사용합니다. OpenStreetMap 자료에는 ODbL 1.0이 적용됩니다. 기준일, 개별 원천, 이용 조건과 범위 한계는 [데이터 출처 페이지](https://railsketch.pages.dev/data-sources)와 `public/data/coverage.json`을 확인해 주세요.
 
@@ -163,7 +163,7 @@ python -m unittest discover -s tests
 
 ### 전국 자료 재생성
 
-철도·도로·건물·수계는 `src/data/coverage-scope.json`의 전국 범위와 `src/data/source-boundary.json`의 Geofabrik 추출 경계를 함께 사용합니다. 서울역 중심300km 후보를 전국 범위로 대체했습니다. 고정 원천은 기존 `south-korea-260928.osm.pbf`와 SHA256을 그대로 유지합니다. 공식 추출 `.poly`는2026-10-05 취득, SHA256 `2d79a5bab097f4ef1272a5ac18d4bcd3b880ceca7b2c47eecc01f8d4e14bfed5`이며 OSM 원천과 독립된 경계 참조입니다. 원장·좌표 근거와 새 계통은 `docs/audit/radial-coverage-sources.md`를 참조하세요. 공식 원천별 날짜 및 재배포 조건을 유지합니다.
+철도·도로·건물·수계는 `src/data/coverage-scope.json`의 전국 범위와 `src/data/source-boundary.json`의 Geofabrik 추출 경계를 함께 사용합니다. 서울역 중심300km 후보를 전국 범위로 대체했습니다. 고정 원천은 `south-korea-261230.osm.pbf`이며 SHA256은 생성기가 검사합니다. 공식 추출 `.poly`는2026-10-05 취득, SHA256 `2d79a5bab097f4ef1272a5ac18d4bcd3b880ceca7b2c47eecc01f8d4e14bfed5`이며 OSM 원천과 독립된 경계 참조입니다. 원장·좌표 근거와 새 계통은 `docs/audit/radial-coverage-sources.md`를 참조하세요. 공식 원천별 날짜 및 재배포 조건을 유지합니다.
 
 도로·수계는0.08°, 건물은0.02° 격자를 씁니다. 건물은 기존처럼 생성 후 배포에 포함하는 비커밋 자료입니다. 색인에 없는 타일을 객체0개로 처리하지 않습니다. 북한·원천 밖 구간과 확인되지 않은 시설은 자료 공백으로 유지하며 전국 전수성과 설계 적합을 보장하지 않습니다.
 

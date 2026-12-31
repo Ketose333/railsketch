@@ -14,13 +14,23 @@ from types import SimpleNamespace
 from collections import defaultdict
 from pathlib import Path
 
+from opened_services import BUKULSAN_STATION_NODE, BUKULSAN_STOPS, DONGHAE_OPENING, extended_members, opened_members, opened_tags
+
 ROOT = Path(__file__).resolve().parents[1]
-OSM_SHA = '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff'
-SOURCE_DATE = '2026-09-28'
+OSM_SHA = 'caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad'
+SOURCE_DATE = '2026-12-30'
 
 
 def evidence(relation_id):
     return dict(sourceName='OpenStreetMap contributors', sourceUrl=f'https://www.openstreetmap.org/relation/{relation_id}', sourceDate=SOURCE_DATE)
+
+
+def ride_evidence(relation_id, start, end):
+    # The pinned relation ends at 태화강, so the extension cites its opening notice.
+    if {start, end} & BUKULSAN_STOPS:
+        url, name, date = DONGHAE_OPENING
+        return dict(sourceName=name, sourceUrl=url, sourceDate=date)
+    return evidence(relation_id)
 
 
 def extract(path, wanted_ways):
@@ -37,8 +47,8 @@ def extract(path, wanted_ways):
             if way.id in wanted_ways:
                 self.ways[way.id] = [(n.ref, [round(n.lon, 6), round(n.lat, 6)]) for n in way.nodes]
         def relation(self, relation):
-            tags = dict(relation.tags)
-            members = [(m.type, m.ref, m.role) for m in relation.members]
+            tags = opened_tags(relation.id, dict(relation.tags))
+            members = extended_members(relation.id, opened_members(relation.id, [(m.type, m.ref, m.role) for m in relation.members]))
             if tags.get('public_transport') == 'stop_area':
                 self.areas.append((relation.id, members))
             elif tags.get('route') in {'train', 'subway', 'light_rail', 'monorail', 'tram'}:
@@ -99,7 +109,13 @@ def build(lines, stations, tracks, coverage, handler):
     line_map = {line['id']: line for line in lines if line['status'] == 'operating' and line.get('kind') != 'infrastructure' and rules.get(line['id'],{}).get('method') == 'route_relation'}
     node_stations = defaultdict(list)
     reviewed = {'seoul-metro-1-151':5935738063,'seoul-metro-1-152':5863335699,'seoul-metro-1-153':7207442616,'seoul-metro-1-154':3426724598,'seoul-metro-1-159':5916874394,'seoul-metro-1-156':2028051082,'seoul-metro-1-157':355172758,'seoul-metro-1-158':7176735174,'seoul-metro-1-150': 8829280690, 'seoul-metro-4-426': 6036160343, 'seoul-metro-2-234': 6033314425, 'kr15041300-seoul-metro-1-신도림': 11237829305, 'seoul-metro-1-155': 5812233465, 'seoul-metro-4-421': 9454775467}
+    # The official points of these stations are now used for display. Their stop
+    # identity stays the OSM stop node that was published and reviewed before.
+    reviewed_stops = {'kr15041483-korail-gyeongchun-광운대': 5887905555, 'kr15041483-korail-gyeongchun-망우': 3990991809, 'kr15041483-korail-gyeongchun-상봉': 5887905554}
     for station in stations:
+        if station['id'] in reviewed_stops:
+            node_stations[reviewed_stops[station['id']]].append(station)
+            continue
         if station['id'] in reviewed:
             node = reviewed[station['id']]
             if node not in handler.facilities: raise ValueError('Reviewed canonical facility disappeared')
@@ -119,6 +135,10 @@ def build(lines, stations, tracks, coverage, handler):
                               and tags.get('name', '').split('(')[0].strip() == station['name'].split('(')[0].strip()]
                 if len(candidates) == 1:
                     node_stations[candidates[0][0]].append(station)
+    # 북울산 has no mapped stop position; the track nodes beside its platforms are
+    # reviewed stops of that one station node.
+    for node in BUKULSAN_STOPS:
+        node_stations[node].extend(s for s in node_stations.get(BUKULSAN_STATION_NODE, []) if s['lineIds'] == ['korail-donghae-metro'])
     area_nodes, areas_by_node = {}, defaultdict(list)
     for area_id, members in handler.areas:
         nodes = {ref for kind, ref, role in members if kind == 'n'}
@@ -202,7 +222,7 @@ def build(lines, stations, tracks, coverage, handler):
                     section_refs.append(dict(stationId=sa,nodeId=a,role=ar))
                 section.append(sb)
                 section_refs.append(dict(stationId=sb,nodeId=b,role=br))
-                section_edges.append(dict(id=f'ride-{relation["id"]}-{run_index}-{len(edges)}-{len(section_edges)}', patternId='', fromStationId=sa, toStationId=sb, geometry=dict(type='LineString', coordinates=geometry), trackPath=traversal, bidirectional=False, **evidence(relation['id'])))
+                section_edges.append(dict(id=f'ride-{relation["id"]}-{run_index}-{len(edges)}-{len(section_edges)}', patternId='', fromStationId=sa, toStationId=sb, geometry=dict(type='LineString', coordinates=geometry), trackPath=traversal, bidirectional=False, **ride_evidence(relation['id'], a, b)))
             flush()
     # stop_area explicitly groups station facilities; no name/nearby inference.
     transfers = []

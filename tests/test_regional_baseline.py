@@ -43,7 +43,7 @@ class RegionalBaselineTest(unittest.TestCase):
     def test_national_city_station_counts_and_missing_donghae_stop_are_evidenced(self):
         stations = self.read("stations.json")
         expected = {"gwangju-metro-1": 20, "daegu-metro-1": 35, "daegu-metro-2": 29, "daegu-metro-3": 30, "korail-daegyeong": 8,
-                    "busan-metro-1": 40, "busan-metro-2": 43, "busan-metro-3": 17, "busan-metro-4": 14, "busan-gimhae-lrt": 21, "korail-donghae-metro": 23}
+                    "busan-metro-1": 40, "busan-metro-2": 44, "busan-metro-3": 17, "busan-metro-4": 14, "busan-gimhae-lrt": 21, "korail-donghae-metro": 24, "yangsan-line": 7}
         for line, count in expected.items():
             self.assertEqual(len([s for s in stations if line in s["lineIds"]]), count, line)
         missing = next(s for s in stations if s["id"] == "osm-korail-donghae-metro-7461024100")

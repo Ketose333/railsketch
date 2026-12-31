@@ -31,7 +31,7 @@ export const ROAD_LIMITS = {
 export type RoadLimits = { -readonly [K in keyof typeof ROAD_LIMITS]: number }
 
 export const ROAD_KINDS = ['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link'] as const
-export const ROAD_SOURCE_SHA256 = '7ca21942bb70064b12fa4b619d1bc123a99223bd3a8a207998691ef9bf0600ff'
+export const ROAD_SOURCE_SHA256 = 'caa422d1e8bd544a8531197bc553cdbfeb08a82de9012c61a416d6f19add9bad'
 export const ROAD_BBOX = scope.bbox as [number, number, number, number]
 /** 생성기(scripts/build_roads.py)와 정확히 같은 격자만 받는다. */
 export const ROAD_ORIGIN = scope.origin as Coordinate
