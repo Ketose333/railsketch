@@ -82,6 +82,34 @@ describe('운행·대안 분석 대화상자', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('입력')
   })
 
+  it('fills only blank run times unless recalculation is requested and records the assumption', () => {
+    const { onApply } = render(scenario(makeStudy()))
+    const value = (label: string) => (host.querySelector(`[aria-label="${label}"]`) as HTMLInputElement).value
+    input('1구간 역방향 주행 (초)', '')
+    act(() => button('빈칸 계산해 채우기').click())
+    expect(value('1구간 정방향 주행 (초)')).toBe('120')
+    const reverse = value('1구간 역방향 주행 (초)')
+    expect(Number(reverse)).toBeGreaterThan(50)
+    expect(onApply).not.toHaveBeenCalled()
+    act(() => button('모든 구간 다시 계산').click())
+    expect(value('1구간 정방향 주행 (초)')).toBe(reverse)
+    select('차량 성능', 'light')
+    act(() => button('모든 구간 다시 계산').click())
+    act(() => button('운행 가정 적용').click())
+    const note = onApply.mock.calls[0][0].profiles[0].evidence.note
+    expect(note).toContain('평일 첨두 가정')
+    expect(note.match(/\[주행시간 추정\]/g)).toHaveLength(1)
+    expect(note).toContain('경전철')
+  })
+
+  it('does not estimate run times on a changed alignment before review', () => {
+    const value = scenario(makeStudy())
+    value.routes[0].geometry.coordinates[1] = [127.02, 37]
+    render(value)
+    expect(button('빈칸 계산해 채우기').disabled).toBe(true)
+    expect(button('모든 구간 다시 계산').disabled).toBe(true)
+  })
+
   it('keeps edits for every route and applies minutes as seconds without dropping other profiles', () => {
     const { onApply } = render(scenario(makeStudy()))
     input('배차 간격 (분)', '6')

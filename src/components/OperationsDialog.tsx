@@ -4,6 +4,7 @@ import type { Scenario, ScenarioRoute } from '../types'
 import { analyzeOperations, analyzeSnapshot, parseOperationsStudy, profileIsStale, profileLabel, profileStopIds, routeBasis, serviceKey, snapshotOperations, type Evidence, type OperationProfile, type OperationsStudy, type StudyConditions } from '../lib/operationsAnalysis'
 import { parseScenario, scenarioHasBranches } from '../lib/scenario'
 import { compareOperationJourneys, describeOperationChanges } from '../lib/operationsComparison'
+import { estimateRunTimes, RUN_TIME_NOTE_PREFIX, runTimeNote, TRAIN_PRESETS } from '../lib/runTimeEstimate'
 import Modal from './Modal'
 import './OperationsDialog.css'
 
@@ -112,6 +113,7 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const [selectedServices, setSelectedServices] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   const [origin, setOrigin] = useState<Stop | null>(() => scenario.operationalStudy?.journeys?.[0]?.origin ?? null), [destination, setDestination] = useState<Stop | null>(() => scenario.operationalStudy?.journeys?.[0]?.destination ?? null)
+  const [trainId, setTrainId] = useState(TRAIN_PRESETS[0].id)
   const [journeyName, setJourneyName] = useState('')
   const [inputsOpen, setInputsOpen] = useState(!scenario.operationalStudy?.journeys?.length)
   const route = scenario.routes.find(r => r.id === routeId), routeDrafts = Object.entries(drafts).filter(([, draft]) => draft.routeId === routeId)
@@ -124,6 +126,22 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
   const changed = () => { setDirty(true); setError(''); setNotice('') }
   const changeCommon = (next: ConditionsDraft) => { setCommon(next); changed() }
   const changeProfile = (next: ProfileDraft) => { setDrafts(previous => ({ ...previous, [draftKey]: next })); changed() }
+  const train = TRAIN_PRESETS.find(item => item.id === trainId) ?? TRAIN_PRESETS[0]
+  const fillRunTimes = (overwrite: boolean) => {
+    if (!route || !draft || stale) return
+    try {
+      const estimates = estimateRunTimes(route, profileStopIds(draft), train)
+      let filled = 0
+      const fill = (current: string, seconds: number) => { if (!overwrite && current.trim()) return current; filled++; return String(seconds) }
+      const segments = draft.segments.map((segment, index) => { const estimate = estimates[index]; return estimate ? { ...segment, forward: fill(segment.forward, estimate.forwardSeconds), reverse: fill(segment.reverse, estimate.reverseSeconds) } : segment })
+      const missing = estimates.filter(estimate => !estimate).length, missingText = missing ? ` 선 위에 없는 역이 낀 ${missing}개 구간은 계산하지 못했습니다.` : ''
+      if (!filled) { setError(''); setNotice(`채울 칸이 없습니다.${missingText}`); return }
+      const note = [...draft.evidence.note.split('\n').filter(line => !line.startsWith(RUN_TIME_NOTE_PREFIX)), runTimeNote(train)].join('\n').replace(/^\n+/, '')
+      if (note.length > 2000) throw Error('노선 메모가 길어 계산 조건을 남길 수 없습니다. 메모를 줄여 주세요.')
+      changeProfile({ ...draft, segments, evidence: { ...draft.evidence, note } })
+      setNotice(`${train.label} 기준 추정값으로 ${filled}칸을 채웠습니다.${missingText} 확인한 뒤 운행 가정을 적용해 주세요.`)
+    } catch (e) { setError(e instanceof Error ? e.message : '주행시간을 계산하지 못했습니다.'); setNotice('') }
+  }
   const addExpress = () => {
     if (!route || Object.keys(drafts).length >= 50) return
     const basis = structuredClone(draft?.basis ?? routeBasis(route)), number = routeDrafts.filter(([, item]) => item.serviceKind === 'express').length + 1
@@ -238,6 +256,8 @@ export default function OperationsDialog({ scenario, onApply, onClose }: Props) 
             <h4>정차역</h4><div className="operations-stops" role="group" aria-label="계통 정차역">{draft.basis.stations.map((station, index) => <label key={station.id}><input type="checkbox" aria-label={`${station.name} 정차`} checked={profileStopIds(draft).includes(station.id)} disabled={draft.serviceKind !== 'express' || index === 0 || index === draft.basis.stations.length - 1} onChange={e => { const stops = new Set(profileStopIds(draft)); if (e.target.checked) stops.add(station.id); else stops.delete(station.id); changeProfile({ ...draft, stopStationIds: draft.basis.stations.filter(station => stops.has(station.id)).map(station => station.id) }) }}/><span>{station.name}</span></label>)}</div>
             <div className="operations-grid"><NumberField label="배차 간격 (분)" min={1 / 60} value={draft.headway} onChange={headway => changeProfile({ ...draft, headway })}/><NumberField label="중간역 정차 (초)" value={draft.dwell} onChange={dwell => changeProfile({ ...draft, dwell })}/><NumberField label="시점 회차 (초)" value={draft.turnStart} onChange={turnStart => changeProfile({ ...draft, turnStart })}/><NumberField label="종점 회차 (초)" value={draft.turnEnd} onChange={turnEnd => changeProfile({ ...draft, turnEnd })}/><NumberField label="차량 정원 (명/편성)" min={1} step="1" value={draft.capacity} onChange={capacity => changeProfile({ ...draft, capacity })}/><ClockField label="첫차 출발" value={draft.serviceStart} onChange={serviceStart => changeProfile({ ...draft, serviceStart })}/><ClockField label="운행 종료" value={draft.serviceEnd} onChange={serviceEnd => changeProfile({ ...draft, serviceEnd })}/></div>
             <p className="operations-note">양방향 첫차·배차가 같은 균등 운행을 가정합니다. 통과역 사이도 주행시간을 입력하며 정차시간은 제외합니다.</p>
+            <div className="operations-service-controls"><label>차량 성능<select aria-label="차량 성능" value={train.id} onChange={e => setTrainId(e.target.value)}>{TRAIN_PRESETS.map(item => <option key={item.id} value={item.id}>{item.label} · 최고 {item.maxSpeedKmh}km/h</option>)}</select></label><button type="button" disabled={stale || draft.segments.length === 0} onClick={() => fillRunTimes(false)}>빈칸 계산해 채우기</button><button type="button" disabled={stale || draft.segments.length === 0} onClick={() => fillRunTimes(true)}>모든 구간 다시 계산</button></div>
+            <p className="operations-note">선형 길이·곡선 반경과 차량 성능으로 추정한 값입니다. 기울기·신호는 반영하지 않으며, 꺾인 앵커는 급곡선으로 계산합니다. 정차역이나 차량 성능을 바꾸면 다시 계산해 주세요.</p>
             <div className="operations-table-wrap"><table className="operations-table"><caption>방향별 역간 주행시간</caption><thead><tr><th scope="col">구간</th><th scope="col">정방향 (초)</th><th scope="col">역방향 (초)</th></tr></thead><tbody>{draft.segments.map((segment, index) => <tr key={`${segment.fromStationId}:${segment.toStationId}`}><th scope="row">{draft.basis.stations[index]?.name} → {draft.basis.stations[index + 1]?.name}</th>{(['forward', 'reverse'] as const).map(direction => <td key={direction}><input type="number" min="0.001" step="any" aria-label={`${index + 1}구간 ${direction === 'forward' ? '정방향' : '역방향'} 주행 (초)`} value={segment[direction]} onChange={(e: ChangeEvent<HTMLInputElement>) => changeProfile({ ...draft, segments: draft.segments.map((s, i) => i === index ? { ...s, [direction]: e.target.value } : s) })}/></td>)}</tr>)}</tbody></table></div>
             <EvidenceFields value={draft.evidence} prefix="노선" onChange={evidence => changeProfile({ ...draft, evidence })}/>
           </> : <p>분석할 가상 노선을 먼저 만들어 주세요.</p>}
